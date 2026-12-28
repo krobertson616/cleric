@@ -1,6 +1,7 @@
 import {itemIcons} from './art.js';
+import {spawns} from './depths.js';
 
-const items={
+export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
  sword:{name:'Vigil Sword',icon:1,slot:'Weapon',damage:1,speed:.3,reach:2.6,charge:.56,detail:'A short blade for fast strikes at close range.'},
  mace:{name:'Ember Mace',icon:2,slot:'Weapon',damage:2,speed:.45,reach:3,charge:.7,detail:'A coal from the Cinder Forge still burns inside its head.'},
@@ -13,6 +14,10 @@ const items={
  bell:{name:'Silver Clapper',icon:9,slot:'Bell',detail:'Extends the Mercy Bell’s stun radius by 3 meters.'},
  crown:{name:'Crown of Mercy',icon:10,slot:'Head',detail:'Restores 12 health every time you defeat an enemy.'},
  beads:{name:'Prayer Beads',icon:11,slot:'Relic',detail:'Shortens the Mercy Bell’s cooldown by half a second.'},
+ frost:{name:'Rimeblade',icon:16,slot:'Weapon',damage:2,speed:.36,reach:2.5,charge:.62,detail:'A quick, close-range blade forged from frost steel.'},
+ plate:{name:'Sentinel Plate',icon:17,slot:'Armor',detail:'Blocks 4 damage per hit. The heavy breastplate reduces Mend by 6 more than leather.'},
+ wing:{name:'Dawn Helm',icon:18,slot:'Head',detail:'Winged steel adds 15 maximum health and blocks 1 damage per hit.'},
+ ruby:{name:'Sunheart',icon:19,slot:'Relic',detail:'The ruby returns 5 health per kill. Stacks with the Crown of Mercy.'},
  red:{name:'Health Potion',icon:12,slot:'Potion',key:1,detail:'Restores up to 50 health. Press 1 during play to drink.'},
  blue:{name:'Grace Potion',icon:13,slot:'Potion',key:2,detail:'Restores up to 2 Grace. Press 2 during play to drink.'},
  sun:{name:'Sun Seal',icon:14,slot:'Key',detail:'The western key. Collect the Moon Seal to open the Vault of Vows.'},
@@ -21,12 +26,30 @@ const items={
 const basic={Weapon:'club',Armor:'robe',Head:null,Relic:'beads',Bell:null};
 const fallback={Weapon:'club',Armor:'robe'};
 const slots=Object.keys(basic);
-const owned=(s,id)=>Object.hasOwn(items,id)&&(!['mace','mail','book','bell','crown','hammer','sun','moon'].includes(id)||s.loot.includes(id==='hammer'?'crown':id));
+const starter=['club','sword','robe','hide','helm','beads'];
+export const prices={sword:24,frost:36,mace:48,hammer:72,hide:18,plate:52,helm:14,wing:38,mail:42,crown:64,red:6,blue:8,beads:18,ruby:32,book:30,bell:28};
+export function bounty(kind='husk'){
+ return {husk:8,hound:6,wraith:12,warden:48,drowner:25}[kind]||0
+}
+export function owned(s,id){
+ if(!Object.hasOwn(items,id))return false;
+ if(items[id].slot==='Key')return s.loot.includes(id);
+ return !!items[id].key||s.gear.includes(id)
+}
 
 export function kit(){
- return {equipment:{...basic},potions:{red:2,blue:1}}
+ return {gold:25,gear:[...starter],equipment:{...basic},potions:{red:2,blue:1}}
 }
 export function restoreKit(s,previous){
+ // Award old checkpoints the same gold as new runs, once.
+ if(!Number.isFinite(previous.gold)){
+  s.gold=25+(s.shell?bounty('drowner'):0);
+  for(const id of new Set(s.kills))if(spawns[id])s.gold+=bounty(spawns[id][2])
+ }
+ if(!previous.gear||!previous.equipment){
+  s.gear=starter.concat(s.loot.filter(id=>slots.includes(items[id]?.slot)));
+  if(s.loot.includes('crown'))s.gear.push('hammer')
+ }
  // Original saves stored every upgrade as a permanent effect.
  if(!previous.equipment){
   s.equipment={...basic};
@@ -41,9 +64,9 @@ export function restoreKit(s,previous){
 }
 export function stats(e){
  const w=items[e.Weapon];
- return {hp:e.Armor==='mail'?125:100,grace:e.Relic==='book'?4:3,range:e.Bell==='bell'?9.6:6.6,
-  guard:(e.Armor==='hide'?2:0)+(e.Head==='helm'?1:0),mend:e.Armor==='robe'?42:34,
-  ring:e.Relic==='beads'?1.8:2.3,drain:e.Head==='crown'?12:0,
+ return {hp:(e.Armor==='mail'?125:100)+(e.Head==='wing'?15:0),grace:e.Relic==='book'?4:3,range:e.Bell==='bell'?9.6:6.6,
+  guard:(e.Armor==='hide'?2:e.Armor==='plate'?4:0)+(['helm','wing'].includes(e.Head)?1:0),mend:e.Armor==='robe'?42:e.Armor==='plate'?28:34,
+  ring:e.Relic==='beads'?1.8:2.3,drain:(e.Head==='crown'?12:0)+(e.Relic==='ruby'?5:0),
   damage:w.damage,speed:w.speed,charge:w.charge,reach:w.reach}
 }
 function cap(s){
@@ -54,13 +77,21 @@ export function storeTreasure(s,id){
  if(s.loot.includes(id))return;
  s.loot.push(id);
  const slot=items[id].slot;
- if(slots.includes(slot))s.equipment[slot]=id;
- if(id==='mail')s.hp+=25;
- if(id==='book')s.grace++;
+ let coins=0;
+ if(slots.includes(slot)){
+  if(owned(s,id)){
+   coins=prices[id]/2;s.gold+=coins
+  }else{
+   s.gear.push(id);s.equipment[slot]=id;
+   if(id==='mail')s.hp+=25;
+   if(id==='book')s.grace++;
+   if(id==='crown')s.gear.push('hammer')
+  }
+ }
  if(id==='crown')s.hp=stats(s.equipment).hp;
  const drop=['book','moon','bell'].includes(id)?'blue':'red';
  s.potions[drop]++;cap(s);
- return items[drop].name
+ return {potion:items[drop].name,coins}
 }
 function nextGear(s,id){
  const slot=items[id].slot;
@@ -94,7 +125,7 @@ export const itemName=id=>items[id].name;
 const foundAt={mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
 const statLabels={damage:'Strike',speed:'Recovery',reach:'Reach',charge:'Charge',guard:'Damage blocked',hp:'Max health',grace:'Max Grace',range:'Bell radius',mend:'Mend',ring:'Bell cooldown',drain:'Health per kill'};
 const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
-function comparison(s,id){
+export function comparison(s,id){
  const item=items[id],slot=item.slot,current=stats(s.equipment);
  if(!slots.includes(slot))return '';
  const active=s.equipment[slot]===id;
@@ -108,7 +139,7 @@ function comparison(s,id){
    (change?current[k]+' → ':'')+target[k]+(units[k]||'')+'</span></p>'
  }).join('')
 }
-const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
+export const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
 export function inventoryPage(s,id,note=''){
  const selected=items[id],e=s.equipment,active=e[selected.slot]===id,available=owned(s,id);
  const st=stats(e),reason=available?blocked(s,id):'Not collected';
@@ -126,11 +157,11 @@ export function inventoryPage(s,id,note=''){
    '" aria-pressed="'+(id===key)+'">'+icon(key)+badge+'</button>'
  }).join('');
  const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Block',st.guard],['Bell',st.range+' m'],['Mend',st.mend]];
- return '<section class="metrics">'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
+ return '<section class="metrics"><span class="money"><small>Gold</small>'+s.gold+'</span>'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
  '<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
- '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are undiscovered</p></section>'+
+ '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+
  '<section class="inspect"><figure>'+icon(id)+'</figure><small>'+selected.slot+(active?' · Equipped':available&&selected.key?' · ×'+s.potions[id]:'')+'</small>'+
- '<h3>'+selected.name+'</h3><p>'+(available?(selected.slot==='Key'&&s.loot.includes('sun')&&s.loot.includes('moon')?'Both seals are in your keeping. The northern gate is open.':selected.detail):'Found in the '+foundAt[id]+'.')+'</p>'+
+ '<h3>'+selected.name+'</h3><p>'+(available?(selected.slot==='Key'&&s.loot.includes('sun')&&s.loot.includes('moon')?'Both seals are in your keeping. The northern gate is open.':selected.detail):(foundAt[id]&&!s.loot.includes(id==='hammer'?'crown':id)?'Found in the '+foundAt[id]+'.':'Available at Lantern Market from the '+({Weapon:'weaponsmith',Head:'armorer',Armor:'armorer'}[selected.slot]||'apothecary')+'.'))+'</p>'+
  '<section class="diff">'+comparison(s,id)+'</section><button data-use="'+id+'" '+(reason?'disabled':'')+'>'+action+'</button></section></section>'+
- '<p class="packNote" role="status">'+(note||'Potions &nbsp; · &nbsp; 1 Health &nbsp; / &nbsp; 2 Grace &nbsp; · &nbsp; Restock at the blue stall in Lantern Market.')+'</p>'
+ '<p class="packNote" role="status">'+(note||'Potions &nbsp; · &nbsp; 1 Health &nbsp; / &nbsp; 2 Grace &nbsp; · &nbsp; Buy or sell at the blue stall in Lantern Market.')+'</p>'
 }

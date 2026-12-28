@@ -166,7 +166,7 @@ function outerLowmere(W){
   shade(g,x,z,h*.72);wall(x,z,1.1,1.08,0)
  }
  function stall(x,z,id,width=4.5){
-  sprite(g,'town',id,x,width*.426,z,width,width,0xffffff,true);
+  sprite(g,'stall',id,x,width*.426,z,width,width,0xffffff,true);
   wall(x,z,width*.8,1.36,0);shade(g,x,z,width*1.36,3.4);
   halo(g,x,2.12,z+.31,3.63,0xff9039,.27);
   W.lamps.push({x,y:1.52,z:z+.81})
@@ -200,7 +200,7 @@ function outerLowmere(W){
   }
  }
  // Three merchant awnings facing the market.
- stall(21.35,-1.25,0);stall(26.25,-1.25,1);stall(31.16,-1.25,5);
+ stall(21.35,-1.25,0);stall(26.25,-1.25,1);stall(31.16,-1.25,2);
  for(let i=0;i<5;i++){
   const x=21+i*2.6;
   for(const z of [-3.7,-8.4]){
@@ -546,6 +546,16 @@ export function dungeon(){
  W.boss=foe(scene,true);W.boss.scale.setScalar(1.88);W.boss.body.material.fog=false;halo(W.boss,0,1.3,-.1,4.55,0xe74600,.39);
  W.boss.position.set(0,.15,-10.67);
  wings(W,ripples);
+ // Reuse a small pool of coin meshes for simultaneous kills.
+ W.coins=Array.from({length:24},()=>{
+  const coin=group(scene);coin.visible=false;
+  cyl(coin,0,0,0,.087,.087,.034,bright(0xffbd34),12);
+  for(const side of [-1,1]){
+   hoop(coin,0,side*.017,0,.071,.008,fire,12).rotation.x=PI/2;
+   box(coin,0,side*.019,0,.039,.007,.042,fire,0,PI/4)
+  }
+  return coin
+ });
  W.husks=spawns.map(([,,kind='husk'])=>{
  const {size,frame}=enemies[kind];
  const h=kind==='husk'?foe(scene):group(scene);

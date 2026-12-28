@@ -14,6 +14,11 @@ Open Inventory with I or the on-screen button. Time pauses while you compare and
 
 Use 1 for a health potion or 2 for a Grace potion. You can also select a potion and choose Drink potion. Find more in the foundry chests or restock at the blue market stall in Lowmere.
 
+## Gold and merchants
+Each journey begins with 25 gold. Enemy drops go straight into your purse. Hounds drop 6 gold, husks 8, wraiths 12, the Drowner shell 25 and the Warden 48. Older saves receive credit for prior kills once.
+
+Walk east to Lantern Market and press E at a stall. Garrick trades weapons under red, Linnea trades potions and relics under blue, and Oswin trades armor under gold. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
+
 ## Lowmere
 Press M or tap Town map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 

@@ -181,3 +181,39 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
  .inventory .metrics{margin-bottom:9px;padding:5px 0}
  .packNote{margin:9px 0 0}
 }
+/* Lantern Market */
+#wallet,.money{color:#ffda72}
+#wallet{padding-right:10px;border-right:1px solid #9d78437a}
+#gain{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);color:#ffde7d;font:600 20px var(--royal);padding:7px 32px;background:linear-gradient(90deg,transparent,#060918de 32%,#060918de 68%,transparent)}
+#gain:before,.money:before,#wallet:before{content:"";display:inline-block;width:.71em;height:.71em;margin-right:.45em;border-radius:50%;vertical-align:baseline;background:linear-gradient(135deg,#ffefab 25%,#ffb638 48%,#ae581e 88%);border:1px solid #ffd876;box-shadow:inset 0 0 0 1px #b7722a,0 1px 3px #070915}
+.inventory .metrics{grid-template-columns:repeat(7,1fr)}
+.metrics span:first-child{color:#ffda72}.metrics span:nth-child(2){color:#ff9986}.metrics span:nth-child(3){color:#8edafd}
+.inventory .metrics .money:before{display:none}
+.satchel .tiles{grid-template-columns:repeat(5,1fr)}
+.tradeHead{display:flex;justify-content:space-between;align-items:center;background:#050914a8;padding:11px 17px;margin-bottom:18px;border-block:1px solid #92744785;color:#ebcc92;font:18px var(--royal)}
+.tradeHead .money{font:18px DM}
+.pack.market{grid-template-columns:.92fr 1.35fr 1.15fr;gap:18px}
+.portrait{align-self:start;text-align:center;padding:14px 0}
+.portrait img{width:100%;image-rendering:pixelated;background:radial-gradient(ellipse at bottom,#a271376b,transparent 75%);border-bottom:1px solid #a27c46}
+.portrait h3{font-size:22px;margin:10px 0 4px}
+.portrait p{font:italic 16px/1.46 Georgia;color:#e7d1ae}
+.wares .worn{width:100%;padding:5px 8px;text-align:left;min-height:55px;gap:8px;justify-content:flex-start}
+.wares .worn b{margin-left:auto;white-space:nowrap}
+.wares .worn[aria-pressed=true]{background:linear-gradient(90deg,#5c412385,#3a3024);outline:1px solid #c59754;outline-offset:-1px}
+.wares .worn img{width:42px;height:42px}
+.wares .modes{display:flex;background:#070d19;margin-bottom:8px}
+.wares .modes button{flex:1;padding:8px;font:17px var(--royal);border-bottom:2px solid #64523c;color:#c7b493}
+.wares .modes button[aria-pressed=true]{background:#49372377;border-color:#ffce75;color:#ffde9d}
+@media(max-width:830px){
+ .pack.market{grid-template-columns:1fr 1fr}
+ .portrait{grid-column:span 2;display:flex;align-items:center;padding:0;gap:12px}
+ .portrait img{width:60px}.portrait h3{margin:0;font-size:18px}.portrait p{font-size:14px}
+}
+@media(max-width:560px){
+ .inventory .metrics{grid-template-columns:repeat(4,1fr)}
+ .pack.market{display:flex;gap:8px}.trading .portrait{display:none}
+ .trading .wares .worn{min-height:40px;padding:1px 7px}.wares .worn img{width:36px;height:36px}
+ .wares .worn span{display:flex;align-items:center;gap:9px}
+ .tradeHead{margin-bottom:8px;padding:6px 10px;font-size:15px}
+ .market .inspect button{font-size:14px}
+}

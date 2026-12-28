@@ -9,8 +9,8 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,depths,town,walk,travel,items,arms,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),
+const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
@@ -55,11 +55,14 @@ export const itemIcons=Array.from({length:16},(_,i)=>{
  const tile=frame(items,x,y,313,313,96);
  return tile.image.toDataURL?.()
 });
-const weapons={club:cast[5],sword:frame(arms,0,0,512,1024,116),
+const stalls=makeSheet(market,176);
+export const merchants=stalls.slice(3).map(tex=>tex.image.toDataURL?.());
+for(let n=0;n<4;n++)itemIcons.push(frame(wares,512+n%2*512,n<2?0:512,512,512,96).image.toDataURL?.());
+const weapons={frost:frame(wares,0,0,512,1024,140),club:cast[5],sword:frame(arms,0,0,512,1024,116),
  mace:frame(arms,460,0,540,1024,120),hammer:frame(arms,1000,0,536,1024,120)};
 const memo=new Map();
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,flat=false){
- const tex=(kind==='people'?cast:kind==='depths'?loot:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,flat].join();
+ const tex=(kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,flat].join();
  if(!memo.has(key)){
   const C=flat?T.MeshBasicMaterial:T.SpriteMaterial;
   memo.set(key,new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))
