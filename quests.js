@@ -11,7 +11,7 @@ export const quests={
  herbs:{name:'Five for the Fever',giver:'Nell',role:'Millwright',home:'High Street',xp:50,gold:0,
   offer:'My brother and I took sick after drinking from the well. Will you gather five blue feverwort blooms and brew us two healing potions? Linnea will lend you her cauldron.',
   clue:'Look for blue flower clusters in open grass across Lowmere and the Marches. They grow back elsewhere. Bring five to Bluebell Remedies in Lantern Market.',
-  reply:'My hands have stopped shaking. Take the other dose to Tomas in the chapel. Please, hurry.',
+  reply:'My hands have stopped shaking. Take the other dose to Tomas in the cathedral. Please, hurry.',
   end:'Nell is back on her feet. Use three spare blooms at Bluebell Remedies to brew a Health Potion for yourself.'},
  graves:{name:'Earth to Earth',giver:'Silas',role:'Gravedigger',home:'Lion Square',xp:45,gold:30,
   offer:'I buried Osric, Lysa and Bramwell myself. Last night all three came walking out of the yard. Will you put them to rest?',
@@ -23,10 +23,10 @@ export const quests={
   clue:'Take the east road, then turn southeast. Search the jetty on the north shore of Mirror Tarn for the ferryman’s satchel.',
   reply:'Did you hear it too? The splash of his oar, just as the bell fell silent. I can put the candle out now.',
   end:'Ada heard an oar answer the bell across the still water.'},
- song:{name:'The Abbey Peal',giver:'Ivo',role:'Bell keeper',home:'Chapel steps',xp:60,gold:40,
+ song:{name:'The Abbey Peal',giver:'Ivo',role:'Bell keeper',home:'Cathedral steps',xp:60,gold:40,
   offer:'The bells of Briar Abbey once called travelers home before nightfall. Drive off the guardians and sound the old peal for me.',
   clue:'Follow the north road to Briar Abbey. Clear the guardians and ring the three bells in order. “First the lark, then the roots, last the heart.” A wrong note resets the peal.',
-  reply:'I heard it all the way from the chapel steps. Now even a stranger lost on the north road can find shelter.',
+  reply:'I heard it all the way from the cathedral steps. Now even a stranger lost on the north road can find shelter.',
   end:'The abbey sings again. The lark, the roots, the heart.'}
 };
 export function newQuests(){

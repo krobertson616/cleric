@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {buildings,buildingAt,stair} from './buildings.js?v=0.20.0';
-import {sprite,walkFrames,sleepers} from './art.js?v=0.20.0';
-import {vendors} from './market.js?v=0.20.0';
+import {buildings,buildingAt,stair} from './buildings.js?v=0.21.0';
+import {sprite,walkFrames,sleepers} from './art.js?v=0.21.0';
+import {vendors} from './market.js?v=0.21.0';
 
 export const sunrise=450,rate=2; // Game minutes per second, wake up at 7:30.
 export function clockLabel(minutes){
@@ -198,6 +198,8 @@ function night(r,m){return m>=r.leave||m<r.wake}
 export function startDay(w,s){
  if(!Number.isFinite(s.minutes)||s.minutes<0)s.minutes=1020;
  if(!Array.isArray(s.openDoors))s.openDoors=[];
+ // Pre-cathedral saves used the old church name as the door identifier.
+ s.openDoors=s.openDoors.map(t=>t==='Chapel of Mercy'?'Cathedral of Mercy':t);
  if(w.session===s)return;
  w.session=s;
  w.residents??=residents(w);

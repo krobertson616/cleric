@@ -1,23 +1,23 @@
-import {cinematic} from './look.js?v=0.20.0';
-import {cinemaRenderer} from './cinema.js?v=0.20.0';
+import {cinematic} from './look.js?v=0.21.0';
+import {cinemaRenderer} from './cinema.js?v=0.21.0';
 let film;
-import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.20.0';
-import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.20.0';
-import {elevation} from './terrain.js?v=0.20.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.20.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.20.0';
-import {questIcons} from './art.js?v=0.20.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.20.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.20.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.20.0';
-import {createSmite} from './smite.js?v=0.20.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.20.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.20.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.20.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.20.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.20.0';
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.21.0';
+import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.21.0';
+import {elevation} from './terrain.js?v=0.21.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.21.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.21.0';
+import {questIcons} from './art.js?v=0.21.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.21.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.21.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.21.0';
+import {createSmite} from './smite.js?v=0.21.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.21.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.21.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.21.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.21.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.21.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.20.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.21.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -477,8 +477,8 @@ function panel(type){
  guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
- death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
- win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the chapel, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered<br>'+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 4 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
+ death:['You have fallen','The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
+ win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the cathedral, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered<br>'+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 4 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
  }[type];
  $('heading').textContent=heading;$('copy').innerHTML=body;$('ok').firstElementChild.textContent=ok;
  $('back').hidden=!back;$('back').textContent=back
@@ -634,7 +634,7 @@ function damage(n){
 }
 function mend(){
  if(S.hp===maxHP())return message('You are already at full health.','Mend',1.7);
- if(!S.grace)return message('Rest at the chapel altar or the foundry font.','Grace spent',2.2);
+ if(!S.grace)return message('Rest at the cathedral altar or the foundry font.','Grace spent',2.2);
  if(inBattle()&&S.skills.includes('haven'))pulse(5,true);
  S.grace--;S.hp=Math.min(maxHP(),S.hp+attributes().mend);blessing();flash('#53ffc2',.21);progress('Your wounds close.','Mend')
 }
@@ -833,7 +833,7 @@ function goal(){
   if(!S.valve)return 'Open the sluice';
   if(!S.blessed)return 'Bless the water at the font';
   if(!S.shell)return lure?'Watch the crossing':'Strike the hanging bell';
-  return S.gate?'Climb to the chapel':'Unbolt the chapel stair'
+  return S.gate?'Climb to the cathedral':'Unbolt the cathedral stair'
  }
  if(rite)return rite===1?'Wait for the shadow':rite===2?'Strike the shadow':'Banish the Drowner';
  if(active(S,S.track))return questGoal(S,S.track,firstGrave);
@@ -846,7 +846,7 @@ function goal(){
  if(S.cured)return 'Leave Lowmere by wagon';
  if(!S.met)return 'Speak with Nell near the well';
  if(!S.nell)return 'Explore Lowmere';
- if(!S.treated)return 'Examine Tomas in the chapel';
+ if(!S.treated)return 'Examine Tomas in the cathedral';
  if(!S.shell&&!S.ward&&!S.free)return 'Enter the mill or ward Tomas first';
  if(!S.shell&&S.free)return 'Descend beneath the mill';
  if(!S.free)return S.ward?'Ring the bell at the golden seal':'Draw a ward around Tomas';
@@ -873,7 +873,7 @@ function updateSigns(){
 function talk(key){
  const q=quests[key];
  if(done(S,key)){
-  message(key==='herbs'&&!S.treated?'“Please take the second dose to Tomas in the chapel.”':q.end,q.giver);
+  message(key==='herbs'&&!S.treated?'“Please take the second dose to Tomas in the cathedral.”':q.end,q.giver);
   return
  }
  speakerKey=key;panel('request')
@@ -892,7 +892,7 @@ function resolveRequest(){
   if(key==='herbs')S.nell=true;
   if(S.track===key)S.track='';
   if(q.gold)payout(S.x,S.z,q.gold);
-  blessing();progress(key==='herbs'?'Take the second dose to Tomas in the chapel.':q.end,q.name+' · Complete')
+  blessing();progress(key==='herbs'?'Take the second dose to Tomas in the cathedral.':q.end,q.name+' · Complete')
  }else if(key==='ferry'&&S.post===1){
   S.post=2;progress('“Would you ring the south bell once for him?”','Ada')
  }
@@ -926,7 +926,7 @@ function questUse({quest,i}){
    S.peal=0;tone(92,.8);progress('The bells fall silent. “First the lark, then the roots, last the heart.”',title)
   }else{
    S.peal++;
-   if(ready(S,quest))progress('The peal echoes down the valley. Return to Ivo at the chapel steps.',title);
+   if(ready(S,quest))progress('The peal echoes down the valley. Return to Ivo at the cathedral steps.',title);
    else progress('The '+bells[i][2].toLowerCase()+' note holds. · '+S.peal+'/3',title)
   }
  }
@@ -1004,15 +1004,15 @@ function interact(which){
   S.post=3;progress('A single oar answers the bell. Speak with Ada.',quests.ferry.name);break
  }
  message('A deep note rolls over the rooftops.','South bell',2.4);break;
- case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Chapel altar');break;
+ case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Cathedral altar');break;
  case 'mill':
  travel(1,-7.6,13.25,0,'Dodge as the enemy flashes red. A perfect dodge empowers your next hit.');break;
  case 'river':travel(1,7.6,13.25,0,'Ring to stun the husk. Take the right arch into the archives for loot.');break;
  case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
  case 'backRiver':travel(0,13,-6.3,PI/2,'A whisper rises from the well.');break;
- case 'down':travel(1,0,5,0,'You descend the chapel stair.');break;
- case 'up':travel(0,2.75,-16.3,PI,'The chapel door swings open.');break;
- case 'gate':S.gate=true;tone(142,.6,.3,44);progress('The shortcut to the chapel is open.','Iron gate',2);break;
+ case 'down':travel(1,0,5,0,'You descend the cathedral stair.');break;
+ case 'up':travel(0,2.75,-16.3,PI,'The cathedral door swings open.');break;
+ case 'gate':S.gate=true;tone(142,.6,.3,44);progress('The shortcut to the cathedral is open.','Iron gate',2);break;
  case 'valve':S.valve=true;tone(90,1.63,.4,23,0,'triangle');progress('Water fills the casting channel. Bless it at the blue font.','Sluice');break;
  case 'font':S.grace=maxGrace();S.hp=maxHP();blessing();
  if(!S.valve)progress('Grace restored. Open the sluice to flood the channel.','Font');
@@ -1032,6 +1032,11 @@ function action(){
  }
  if(!S.zone){
  doorAction(W,S,at);
+ // Ivo walks across the forecourt. When aiming at the closed portal,
+ // let E open it even if he's closer behind the player.
+ const portal=actions[0]?.key.door;
+ if(portal?.title==='Cathedral of Mercy'&&portal.amount<.72&&
+    (S.x-portal.x)*Math.sin(S.yaw)+(S.z-portal.z)*Math.cos(S.yaw)>.86*actions[0].r)return actions[0];
  const building=buildingAt(S.x,S.z);
  if(building){
   const {merchant:i,x,z,face,kind}=building;
@@ -1070,7 +1075,7 @@ function action(){
  if(!S.cured)at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
  if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas a healing potion':'Draw a chalk ward',2.74);
  at('altar',0,-17.55,'Rest at the altar',1.9);
- if(S.gate)at('down',3,-18.52,'Descend the chapel stair',2.28);
+ if(S.gate)at('down',3,-18.52,'Descend the cathedral stair',2.28);
  if(S.ward&&!S.free){
  if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,S.offhand==='mercy'?'Q':'E');
  if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
@@ -1100,7 +1105,7 @@ function action(){
  if(!S.valve)at('valve',-7,-1,'Turn the sluice wheel');
  at('font',7,-1,S.valve&&!S.blessed?'Bless the channel':'Rest at the font');
  if(!S.shell&&S.blessed&&!lure)at('hit',0,-2.12,'Strike the hanging bell',2.75,'Click / F');
- at(S.gate?'up':'gate',0,7,S.gate?'Climb to the chapel':'Unbolt the gate',2.54)
+ at(S.gate?'up':'gate',0,7,S.gate?'Climb to the cathedral':'Unbolt the gate',2.54)
  }
  return actions.sort((a,b)=>a.r-b.r)[0]
 }
@@ -1360,7 +1365,7 @@ function combat(dt){
  if(!lure&&near(0,-10.6)<3.5)damage(14);
  if(f>=1){
  S.shell=true;lure=0;payout(0,-4.6,bounty('drowner'));growl();flash('#80ecff',.84);blessing();
- progress(S.free?'The Drowner is gone. Return to the well.':!S.nell?'The shell breaks. Find Nell on the road near the well.':'A shadow races toward the chapel. Follow it to Tomas.','The bronze shell breaks')
+ progress(S.free?'The Drowner is gone. Return to the well.':!S.nell?'The shell breaks. Find Nell on the road near the well.':'A shadow races toward the cathedral. Follow it to Tomas.','The bronze shell breaks')
  }
  }
 }

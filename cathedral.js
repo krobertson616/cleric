@@ -1,0 +1,340 @@
+import * as T from './vendor/three.module.min.js';
+import {stone,cathedralGlass} from './art.js?v=0.21.0';
+
+const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;
+const ivory=0xe1cba2, sand=0xb0a48d, lead=0x383750, brass=0xe2a44b;
+const masonry=0xffffff, slate=0x555b81, shadow=0xafa9ae, lit=0xffd077;
+const axis=new T.Vector3(0,1,0);
+
+// Assemble the ornament as static geometry. Each surface family is submitted
+// in one draw, including the many small stone ribs and repeated lancets.
+function builder(root){
+ const parts=new Map(),geos=new Map(),colors=new Map();
+ const face=new T.Matrix4(),matrix=new T.Matrix4(),v=new T.Vector3();
+ const position=new T.Vector3(),scale=new T.Vector3(),rotation=new T.Quaternion();
+ function wall(x=0,z=0,angle=0){face.makeRotationY(angle);face.setPosition(x,0,z)}
+ function begin(c){
+  const family=c==='glass'?'glass':c===masonry||c===slate||c===shadow?'stone':c===lit?'light':'trim';
+  if(!parts.has(family))parts.set(family,{p:[],uv:[],rgb:[],indices:[]});
+  if(!colors.has(c))colors.set(c,new T.Color(c==='glass'?0xffffff:c));
+  return [parts.get(family),colors.get(c)]
+ }
+ function solid(geo,c,x,y,z,w,h,d,q){
+  const [part,rgb]=begin(c),offset=part.p.length/3;
+  matrix.compose(position.set(x,y,z),q,scale.set(w,h,d)).premultiply(face);
+  const {position:xyz,uv}=geo.attributes;
+  for(let i=0;i<xyz.count;i++){
+   v.fromBufferAttribute(xyz,i).applyMatrix4(matrix);
+   part.p.push(v.x,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
+   // Dominant plane for blockwork. Conical roofs wrap at the back.
+   const a=geo.type==='BoxGeometry'?i<8?d:w:Math.PI*w;
+   part.uv.push(uv.getX(i)*a/2.7,uv.getY(i)*(i>=8&&i<16&&geo.type==='BoxGeometry'?d:h)/2.7)
+  }
+  for(const i of geo.index.array)part.indices.push(offset+i)
+ }
+ const cube=new T.BoxGeometry();
+ function block(x,y,z,w,h,d,c=masonry,a=0){
+  solid(cube,c,x,y,z,w,h,d,rotation.setFromAxisAngle(new T.Vector3(0,0,1),a))
+ }
+ function round(n,t){
+  const key=n+':'+t;
+  if(!geos.has(key))geos.set(key,new T.CylinderGeometry(t,1,1,n,1,false,Math.PI/n));
+  return geos.get(key)
+ }
+ function shaft(x,base,z,r,h,c,top=r,n=8){
+  solid(round(n,top/r),c,x,base+h/2,z,r,h,r,rotation.identity())
+ }
+ function rod(a,b,r,c=sand){
+  const dir=v.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),length=dir.length();
+  if(length<.0001)return;
+  solid(round(6,1),c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,length,r,rotation.setFromUnitVectors(axis,dir.normalize()))
+ }
+ function panel(points,c,tex){
+  const [part,rgb]=begin(c),offset=part.p.length/3;
+  points.forEach(([x,y,z],i)=>{
+   v.set(x,y,z).applyMatrix4(face);
+   part.p.push(v.x,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
+   part.uv.push(...(tex?tex[i]:[(x+z)/2.7,y/2.7]));
+   if(i>=2)part.indices.push(offset,offset+i-1,offset+i)
+  })
+ }
+ function finish(){
+  for(const [family,part] of parts){
+   const geo=new T.BufferGeometry();
+   for(const [key,data,n] of [['position',part.p,3],['uv',part.uv,2],['color',part.rgb,3]])
+    geo.setAttribute(key,new T.Float32BufferAttribute(data,n));
+   geo.setIndex(part.indices);geo.computeVertexNormals();
+   const opts={vertexColors:true,side:T.DoubleSide};
+   const mat=family==='glass'||family==='light'?
+    new T.MeshBasicMaterial({...opts,map:family==='glass'?cathedralGlass:null}):
+    new T.MeshLambertMaterial({...opts,flatShading:true,map:family==='stone'?stone:null});
+   // Keep the high silhouette legible across the foggy town square.
+   mat.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',
+     '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 0.62;\n#endif')
+   };
+   const m=new T.Mesh(geo,mat);m.name='Cathedral · '+family;root.add(m)
+  }
+  for(const g of geos.values())g.dispose();
+  cube.dispose()
+ }
+ return {wall,block,shaft,rod,panel,finish}
+}
+
+export function cathedral(W,halo){
+ const {wall,block,shaft,rod,panel,finish}=builder(W.base);
+ function cross(x,y,z,h){
+  block(x,y+h*.5,z,.083*h,h,.09*h,brass);
+  block(x,y+h*.68,z,.57*h,.082*h,.09*h,brass);
+  block(x,y+h*.68,z,.14*h,.14*h,.12*h,lit,Math.PI/4)
+ }
+ // Pointed arches use two arcs with vertical tangents at the spring line.
+ function arc(x,y,z,r,h,t){
+  return [x+Math.sign(t)*r*(2*cos((1-Math.abs(t))*Math.PI/3)-1),y+h*sin((1-Math.abs(t))*Math.PI/3)/.8660254,z]
+ }
+ function arch(x,y,z,r,h,thick,c){
+  let a=arc(x,y,z,r,h,-1);
+  for(let j=1;j<=12;j++){
+   const b=arc(x,y,z,r,h,j/6-1);rod(a,b,thick,c);a=b
+  }
+ }
+ function lancet(x,y,z,w,h,id){
+  const r=w/2,rise=Math.min(.84*w,h*.49),spring=y+h-rise,t=Math.min(.086,.074*w);
+  const edge=[[x-r,y,z],[x+r,y,z]];
+  for(let j=0;j<=12;j++)edge.push(arc(x,spring,z,r,rise,1-j/6));
+  const uv=edge.map(([a,b])=>[id*.25+.006+.238*((a-x)/w+.5),.005+.485*(b-y)/h]);
+  panel(edge,'glass',uv);
+  arch(x,spring,z+.02,r,rise,t,sand);
+  for(const s of both)shaft(x+s*r,y,z+.02,t,spring-y,sand);
+  block(x,y,z,w+t*3,t*2,t*3,ivory);
+  if(w>.64){
+   block(x,spring,z+.018,w,t*.66,.04,lead);
+   block(x,y+h*.46,z+.016,t*.61,h*.92,.04,lead)
+  }
+ }
+ function rose(x,y,z,r,id){
+  const edge=[],uv=[];
+  for(let j=0;j<60;j++){
+   const a=tau*j/60,u=cos(a),v=sin(a);
+   edge.push([x+r*u,y+r*v,z]);uv.push([.25+id*.5+.246*u,.75+.246*v])
+  }
+  panel(edge,'glass',uv);
+  for(const [size,t,c] of [[1,.049,brass],[1.065,.062,ivory],[1.15,.038,sand]]){
+   const rim=a=>[x+size*r*cos(a),y+size*r*sin(a),z+.045];
+   for(let j=0;j<36;j++)rod(rim(tau*j/36),rim(tau*(j+1)/36),r*t,c)
+  }
+  for(let i=0;i<12;i++){
+   const a=tau*i/12;
+   block(x+cos(a)*r*1.14,y+sin(a)*r*1.14,z+.07,r*.102,r*.102,.16,brass,a+Math.PI/4)
+  }
+ }
+ function pinnacle(x,y,z,r,h){
+  shaft(x,y,z,r,.18*h,ivory);
+  shaft(x,y+h*.16,z,r*1.25,.06*h,brass,r*1.11);
+  shaft(x,y+h*.22,z,r,h*.73,sand,.01);
+  shaft(x,y+h*.9,z,r*.28,h*.1,brass,.001)
+ }
+ function spire(x,y,z,r,h){
+  shaft(x,y,z,r*1.07,.28,ivory);
+  shaft(x,y+.28,z,r*1.09,.2,brass);
+  shaft(x,y+.48,z,r,h-.48,slate,.045);
+  for(let j=0;j<8;j++){
+   const a=tau*(j+.5)/8;
+   rod([x+r*cos(a),y+.48,z+r*sin(a)],[x,y+h,z],.047,sand)
+  }
+  for(const t of [.36,.61,.8,.94]){
+   const radius=r*(1-t)+.096;
+   shaft(x,y+h*t,z,radius,.11,brass,radius*.96)
+  }
+  shaft(x,y+h-.04,z,.17,.26,brass,.08);cross(x,y+h+.21,z,1.28)
+ }
+
+
+ // Entrance façade. Preserve the original clear opening and hinge travel.
+ const front=-7.65, back=-19.29;
+ block(0,9.44,-8,5.76,9.72,.70);
+ for(const s of both){
+  block(4*s,7.13,-8,2.8,14.26,.70);
+  block(2.13*s,2.3,-8,1.04,4.6,.7);
+  block(3.98*s,7.04,-7.85,2.93,14.08,.96);
+  W.wall(3.6*s,-7.62,3.86,.66,0);
+ }
+ // Keep the tower bases hollow below the springing of the nave.
+ function facade(inner=false){
+  for(const s of both){
+   for(let i=0;i<3;i++){
+    const r=1.71+.24*i,x=s*r;
+    shaft(x,0,.18-i*.061,.115,4.43,i===1?ivory:sand);
+    for(const h of [.17,4.24])shaft(x,h,.18-i*.061,.163,.185,ivory);
+    if(s>0)arch(0,4.43,.18-i*.061,r,1.97+.248*i,.124,i===1?ivory:sand)
+   }
+   block(s*2.58,7.07,.04,.19,14.14,.33,sand);
+   if(!inner){
+    const x=4*s;
+    lancet(x,.84,.31,1.43,4.95,s>0?2:1);
+    arch(x,4.61,.34,.89,1.6,.105,ivory);
+    for(const sign of both)lancet(x+sign*.49,7.35,.31,.72,3.78,sign>0?3:0);
+    arch(x,10.58,.33,.975,1.43,.088,ivory);
+    for(const h of [.36,6.75,12.44,14.18])block(x,h,.32,3.08,.22,.45,sand)
+   }
+  }
+  block(0,6.97,.05,5.19,.15,.28,ivory);
+  block(0,12.12,.05,5.19,.16,.28,ivory);
+  rose(0,9.54,.09,2.04,0);
+  cross(0,4.83,.11,1.25);
+  for(let i=-3;i<=3;i++)lancet(i*.678,12.4,.06,.47,1.52,(i+3)%4)
+ }
+ wall(0,front);facade();
+ wall(0,-8.35,Math.PI);facade(true);
+ wall();
+ // Crossing and end gables, steep slate roof and gilded ridge.
+ block(0,7,-19,10,14,.58);
+ for(const z of [-8,-19]){
+  for(const off of [-.26,.26])panel([[-5.23,14,z+off],[5.23,14,z+off],[0,18.44,z+off]],masonry);
+  for(const s of both){
+   rod([0,18.55,z+.37],[5.3*s,14.05,z+.37],.127,ivory);
+   rod([0,18.55,z-.37],[5.3*s,14.05,z-.37],.127,ivory)
+  }
+  cross(0,18.54,z,1.6)
+ }
+ for(const s of both)block(2.65*s,16.24,-13.5,7.13,.24,12.08,slate,-s*.7);
+ block(0,18.53,-13.5,.23,.26,12.06,brass);
+ wall(0,-7.59);
+ for(let i=-2;i<=2;i++)lancet(i*.65,14.55,0,.47,2.85-Math.abs(i)*.51,Math.abs(i));
+ wall(0,back,Math.PI);
+ rose(0,9.46,.09,2.62,1);
+ for(let i=-3;i<=3;i++)lancet(i*1.19,.84,.065,.86,4.88,(i+3)%4);
+ wall();
+ // Twin towers. Recessed belfry lights, projecting cornices and corner needles.
+ for(const s of both){
+  const x=s*4,z=-9.16;
+  block(x,17.61,z,2.94,7.3,3.58);
+  for(const y of [14.6,20.6,21.24]){
+   block(x,y,z,3.34,.21,3.89,ivory);
+   block(x,y-.17,z,3.15,.13,3.74,sand)
+  }
+  for(const dx of both)for(const dz of both){
+   const a=x+dx*1.36,b=z+dz*1.7;
+   const bottom=dz<0?14:0;
+   block(a,10.41+bottom/2,b,.4,20.82-bottom,.47,shadow);
+   for(const y of [.53,6.69,12.54,14.56,20.48])if(y>bottom)block(a,y,b,.51,.22,.62,ivory);
+   shaft(a,bottom,b+dz*.24,.084,20.47-bottom,sand);
+   pinnacle(a,20.65,b,.305,5.56);
+   if(dz>0)pinnacle(a,12.56,b+.29,.199,2.94)
+  }
+  for(const d of both){
+   wall(x,z+1.8*d,d<0?Math.PI:0);
+   for(const j of both)lancet(.49*j,15.32,.04,.78,4.38,j>0?0:2);
+   arch(0,18.94,.14,1.049,1.19,.12,sand);
+   for(let j=-2;j<=2;j++)block(j*.5,21.52,0,.28,.64,.32,sand);
+   wall(x+d*1.48,z,d*Math.PI/2);
+   for(const j of both)lancet(j*.57,15.32,.04,.81,4.43,j>0?1:3);
+   arch(0,18.94,.14,1.12,1.26,.1,ivory)
+  }
+  wall();spire(x,21.47,z,1.69,11.4);
+  halo(W.base,x,17.3,-7.21,5.1,0xff964a,.26)
+ }
+ shaft(0,15.96,-15.68,2.02,7.35,masonry);
+ for(let i=0;i<8;i++){
+  const a=i*tau/8;
+  wall(1.89*sin(a),-15.68+1.89*cos(a),a);
+  lancet(0,19.26,0,.84,3.35,i%4);
+  pinnacle(.73,22.49,0,.205,3.89)
+ }
+ wall();spire(0,23.31,-15.68,2.08,16.4);
+ halo(W.base,0,9.54,-7.3,7.55,0xffab50,.34);
+
+ // A buttress at each bay transfers the vault to the outer piers.
+ const spacing=2.6;
+ for(const s of both){
+  block(5*s,7,-13.52,.55,14,11.5);
+  for(const y of [.23,6.22,9.42,13.78])block(5*s,y,-13.5,.84,.29,11.72,sand);
+  for(let i=0;i<=4;i++){
+   const z=-8.37-spacing*i;
+   if(i){
+    W.wall(5.69*s,z,.94,.84,0);
+    block(5.69*s,4.04,z,.82,8.08,.64,shadow);
+    for(const h of [.4,4.44,7.95])block(5.69*s,h,z,.99,.28,.86,sand);
+    pinnacle(5.72*s,8.14,z,.395,4.55);
+    rod([5.77*s,8.05,z],[5.12*s,11.71,z],.213,ivory);
+    rod([5.77*s,6.25,z],[5.12*s,8.91,z],.169,sand);
+    block(5.22*s,11.04,z,.43,6.3,.34,sand)
+   }
+   if(i===4)continue;
+   const middle=z-spacing/2;
+   for(const d of both){
+    wall((d>0?5.286:4.707)*s,middle,s*d*Math.PI/2);
+    lancet(0,1.07,.025,1.68,4.66,(i+(s>0?2:0))%4);
+    for(const j of both)lancet(j*.47,6.71,.025,.77,2.28,(i+(j>0?1:2))%4);
+    if(d>0)lancet(0,10.04,.025,1.35,3.31,(i+2)%4)
+   }
+   wall()
+  }
+ }
+
+
+ // Four pointed stone vaults. Each web rises to the diagonal ribs and
+ // closes at the ridge, with a brass boss above the aisle.
+ const z0=-8.34,span=4.45;
+ const height=u=>8.95+5.02*Math.sqrt(Math.max(0,(1-u)*(3+u)/3));
+ for(let i=0;i<=4;i++){
+  const z=z0-i*spacing;
+  for(const s of both){
+   const x=s*span;
+   W.wall(x,z,.63,.67,0);
+   shaft(x,.14,z,.235,8.95,sand);
+   for(const d of both)shaft(x-.13*s,.47,z+.215*d,.089,8.47,ivory);
+   for(const y of [.18,.56,6.2,8.52,8.8])shaft(x,y,z,.343,.166,ivory);
+   shaft(x,8.97,z,.37,.23,sand,.46)
+  }
+  arch(0,8.95,z,span,5.02,.16,ivory);
+  if(i===4)continue;
+  const mid=z-spacing/2;
+  for(const s of both)for(const d of both){
+   const point=(x,v)=>[s*x*span,height(Math.min(x,v)),mid+d*v*spacing/2];
+   for(let k=0;k<12;k++){
+    const a=k*Math.PI/24,b=(k+1)*Math.PI/24,u=sin(a),v=sin(b);
+    panel([point(u,u),point(v,v),point(1,v),point(1,u)],shadow);
+    panel([point(u,u),point(u,1),point(v,1),point(v,v)],shadow);
+    rod(point(u,u),point(v,v),.113,sand)
+   }
+  }
+  rod([0,13.95,z],[0,13.95,z-spacing],.13,ivory);
+  shaft(0,13.65,mid,.16,.29,brass,.35)
+ }
+ // Gilded reredos and hanging candle crowns.
+ rose(0,9.5,-18.55,2.65,1);
+ halo(W.base,0,9.5,-18.12,9.5,0xff8739,.44);
+ for(const s of both){
+  lancet(s*3.62,5.15,-18.65,1.13,7.18,s>0?3:1);
+  lancet(s*1.25,1.33,-18.62,.88,4.02,s>0?1:2);
+  pinnacle(s*1.85,1.18,-18.25,.228,4.73);
+  shaft(s*1.85,.07,-18.25,.253,1.15,sand);
+  for(const z of [-10.5,-13,-15.5,-18]){
+   block(s*4.4,2.12,z,.43,.16,.24,brass);
+   block(s*4.16,2.3,z,.081,.4,.081,brass)
+  }
+ }
+ arch(0,4.37,-18.3,1.87,2.12,.116,ivory);
+ arch(0,4.32,-18.31,1.66,1.96,.05,brass);
+ shaft(0,1.13,-17.97,.47,.44,brass,.23);
+ cross(0,1.55,-17.97,3.92);
+ halo(W.base,0,4.11,-17.68,3.4,0xffae42,.47);
+ for(const z of [-10.94,-16.14]){
+  const y=z< -14?10.58:7.25;
+  shaft(0,y+1.72,z,.033,12.23-y,brass);
+  const ring=(a,h,r)=>[r*cos(a),h,z+r*sin(a)];
+  for(let i=0;i<16;i++){
+   const a=tau*i/16,b=tau*(i+1)/16;
+   rod(ring(a,y,1.09),ring(b,y,1.09),.074,brass);
+   rod(ring(a,y-.23,1.04),ring(b,y-.23,1.04),.045,brass);
+   if(i%4===0)rod(ring(a,y,1.09),[0,y+1.78,z],.019,brass);
+   const [x,,v]=ring(a,y,1.09);
+   shaft(x,y-.25,v,.029,.27,brass);
+   shaft(x,y+.04,v,.051,.29,ivory);
+   shaft(x,y+.32,v,.057,.161,lit,.009)
+  }
+  halo(W.base,0,y+.3,z,4.35,0xff9430,.38)
+ }
+ finish()
+}

@@ -1,4 +1,4 @@
-import {cinematic} from './look.js?v=0.20.0';
+import {cinematic} from './look.js?v=0.21.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
@@ -14,6 +14,11 @@ const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,r
  sheet('actors'),sheet('props'),sheet(cinematic?'slate':'surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),sheet('hearth'),sheet('sleep'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
+export const cathedralGlass=new T.Texture(await sheet('tracery'));
+cathedralGlass.colorSpace=T.SRGBColorSpace;
+cathedralGlass.magFilter=cinematic?T.LinearFilter:T.NearestFilter;
+cathedralGlass.anisotropy=4;
+cathedralGlass.needsUpdate=true;
 const [vigil,skyline,grove]=cinematic?await Promise.all([sheet('vigil'),sheet('vespers'),sheet('rowan')]):[];
 function frame(source,x,y,w,h,size){
  if(cinematic&&source!==items&&size!==96)size=Math.min(w,source===vigil?768:640);

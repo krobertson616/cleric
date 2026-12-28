@@ -41,7 +41,7 @@ export function mapPage(s){
  }).join('');
  return '<svg class="plan" viewBox="-176 -136 352 269" aria-label="Foundry map, north at top">'+
  '<path d="M-116 92V-41H116V92H33M-33 92H-116M0 -100V0"/><rect x="-48" y="-67" width="96" height="128" class="'+(!here?'here':'')+'"/>'+
- '<text y="-41">Casting Hall</text><text y="-19" class="sub">Sluice · Font</text><text y="39" class="sub">Chapel stair</text>'+
+ '<text y="-41">Casting Hall</text><text y="-19" class="sub">Sluice · Font</text><text y="39" class="sub">Cathedral stair</text>'+
  '<rect x="-49" y="59" width="35" height="61"/><rect x="14" y="59" width="35" height="61"/><text x="-32" y="113">Mill</text><text x="32" y="113">River</text>'+chambers+
  '<g transform="translate('+px+' '+py+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -9L6 6L0 3L-6 6Z"/></g></svg>'+
  '<small>'+s.kills.length+' / '+spawns.length+' defeated &nbsp; · &nbsp; '+s.loot.length+' / 7 treasures</small>'+

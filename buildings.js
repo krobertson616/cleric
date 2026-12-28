@@ -24,7 +24,7 @@ function home(title,x,z,face,kind='home',loft=false){
  buildings.push({title,x,z,face,kind,loft,color:dyes[buildings.length%dyes.length]})
 }
 home('Old Mill',-14.5,-6.5,1,'mill',true);
-// Cloister Lane faces the north side of the chapel and the parish garden.
+// Cloister Lane faces the north side of the cathedral and the parish garden.
 home('Yew Cottage',-33,-28,1);
 home('Violet House',-23.5,-28.5,1,'study',true);
 home('The Sexton’s Loft',-14,-28,1,'home',true);

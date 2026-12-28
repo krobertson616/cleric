@@ -7,7 +7,10 @@ Serve the repository root as a static website. For example, run `python3 -m http
 ## Graphics
 Choose Classic or Cinematic at the lower right of the title screen. Open `?look=cinematic` directly for the rainy version. Both modes use the same local checkpoint. Escape → Title Screen lets you switch during a journey. Press V in Cinematic to hide or restore the HUD. Opening a panel also restores it.
 
-Cinematic adds a panoramic Gothic skyline, higher resolution artwork, bump-mapped masonry, atmospheric lighting, directional shadows, bloom, rain and ripples. A lower-resolution mirror camera renders the flat streets of Lowmere. The distant cathedral is background scenery. Actors and first-person weapons still use illustrated frames. Reduced motion suppresses the falling rain and ripple animation. If frame rate is low, Classic is lighter on the GPU.
+Cinematic adds a panoramic Gothic skyline, higher resolution artwork, bump-mapped masonry, atmospheric lighting, directional shadows, bloom, rain and ripples. A lower-resolution mirror camera renders the flat streets of Lowmere. The city on the distant horizon is background scenery. Actors and first-person weapons still use illustrated frames. Reduced motion suppresses the falling rain and ripple animation. If frame rate is low, Classic is lighter on the GPU.
+
+## Cathedral of Mercy
+Follow High Street north from the well and press E at the double doors. The cathedral replaces the old chapel in both graphics modes. It has a rib-vaulted nave, two rose windows, twin entrance towers and a central spire just over 41 metres tall. The spires are architectural features. The altar, Tomas, the seal and the foundry shortcut remain in the nave. Older saves retain the door state.
 
 ## Controls
 Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q or right-click uses the equipped off hand, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
@@ -22,10 +25,10 @@ Press J or tap Quests for directions and progress. You can show one objective as
 - **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Once you accept her quest, search the grass anywhere in Lowmere and the Marches. There are 96 wild plants, with no assigned districts. Each picked plant grows back at least 30 metres away after 60 seconds of play. Reloading preserves locations, timers and your gathered herbs. Take five to Bluebell Remedies under the blue awning on the south side of Lantern Market. Use the bubbling cauldron on the left as you enter, then confirm to brew two healing potions. Bring Nell the first dose for 50 XP, then take the second dose to Tomas.
 - **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
 - **The Last Crossing** — Ada by the south belfry asks about Mirror Tarn. Bring her the letter, ring the south bell and talk to her again for 35 XP and 25 gold.
-- **The Abbey Peal** — Ivo at the chapel steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
+- **The Abbey Peal** — Ivo at the cathedral steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
 
 ## The Lowmere Marches
-Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the chapel or walking into a building. Outside town, the roads climb to terraces at Candle Farm, Ashen Graves, Eastwatch and Briar Abbey. The Foundry entrances automatically dismount you.
+Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the cathedral or walking into a building. Outside town, the roads climb to terraces at Candle Farm, Ashen Graves, Eastwatch and Briar Abbey. The Foundry entrances automatically dismount you.
 
 Press M to switch between the town plan and countryside map. The four gates lead north to Briar Abbey, east to Eastwatch, south to Candle Farm and west to Ashen Graves. Follow the lanterns to ride the circuit. Clear each shrine’s defenders, then press E near the flame to restore health and Grace and claim 35 gold. You can return to a lit shrine to rest.
 
@@ -66,12 +69,12 @@ Use 1 for a health potion or 2 for a Grace potion. You can also select a potion 
 ## Gold and merchants
 Each journey begins with 25 gold. Enemy drops go straight into your purse. Hounds drop 6 gold, husks 8, wraiths 12, the Drowner shell 25 and the Warden 48. Older saves receive credit for prior kills once.
 
-Walk east to Lantern Market. Open a striped storefront with E, step inside and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
+Walk east to Lantern Market. Open a striped storefront with E, step inside and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Cathedral Mace, Cathedral Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
 
 ## Lowmere
 Press M or tap Map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 
-Lowmere has 33 enterable buildings including the chapel. Cloister Lane runs behind the chapel. Hearth Row is south of the belfry. Follow East Walk or West Walk to travel between them. Press M to see the streets and entrances. On the map, gold thresholds show which side to approach and copper roofs indicate an upper floor.
+Lowmere has 33 enterable buildings including the cathedral. Cloister Lane runs behind the cathedral. Hearth Row is south of the belfry. Follow East Walk or West Walk to travel between them. Press M to see the streets and entrances. On the map, gold thresholds show which side to approach and copper roofs indicate an upper floor.
 
 Dismount with H and face a door. Press E or tap the interaction prompt to swing it open. Step clear of the doorway and face it again to close it. In a two-storey house, turn right just inside and walk up the stairs. Turn left at the landing to enter the bedroom. Across High Street from Pilgrim House, read the parish records in The Scriptorium for clues.
 

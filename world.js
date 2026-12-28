@@ -1,13 +1,14 @@
-import {cinematic} from './look.js?v=0.20.0';
-import {surface,basinWater} from './cinema.js?v=0.20.0';
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.20.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.20.0';
-import {population,cauldron} from './forage.js?v=0.20.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.20.0';
-import {roads,shrines,defenders} from './marches.js?v=0.20.0';
-import {populate} from './lowmere.js?v=0.20.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.20.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.20.0';
+import {cathedral} from './cathedral.js?v=0.21.0';
+import {cinematic} from './look.js?v=0.21.0';
+import {surface,basinWater} from './cinema.js?v=0.21.0';
+import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.21.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.21.0';
+import {population,cauldron} from './forage.js?v=0.21.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.21.0';
+import {roads,shrines,defenders} from './marches.js?v=0.21.0';
+import {populate} from './lowmere.js?v=0.21.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.21.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.21.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -794,28 +795,19 @@ export function village(){
  arch(g,13,2.15,-8.68,1.65,.5);for(let i of [-1,1])post(g,13+i*1.62,-8.7,2.3,.29);
  lamp(10.8,1.9,-8.25,true);box(g,13,.022,-5.8,2.7,.05,6,0x245768);
  for(let i=0;i<50;i++)box(g,12+rnd()*2,.05,-8+rnd()*5,.15+.32*rnd(),.016,.04,0x5c939c);
- // Chapel, bell tower and nave
- entrance(W,"Chapel of Mercy",0,-8,1.61,4.58);
+ // Keep the original aisle, pews, altar and stair clear for saved journeys.
+ entrance(W,"Cathedral of Mercy",0,-8,1.61,4.58);
+ cathedral(W,halo);
  box(g,0,-.06,-13.45,10.5,.18,11.5,tiled(11,12,paving));
- for(let sign of [-1,1]){
- wall(sign*5,-13.5,.55,11.5,6.2);wall(sign*3.4,-8,3.55,.7,6.6);post(g,sign*1.68,-7.65,3.3,.34);
- lamp(sign*2.25,2.45,-7.37);windowPane(g,sign*3.5,3.82,-7.59,1);post(g,sign*4.86,-7.62,6.65,.45);
- for(let z of [-10.5,-13,-15.5,-18]){
- post(g,sign*4.51,z,6,.32);lamp(sign*4.08,2.6,z);
- if(z>-14){bench(g,sign*2.95,z,2.55);wall(sign*2.95,z,2.55,.6,0,null,1.12)}
+ for(const s of [-1,1]){
+  wall(s*5,-13.5,.55,11.5,0);wall(s*3.4,-8,3.55,.7,0);
+  lamp(s*2.25,2.45,-7.24);
+  for(const z of [-10.5,-13,-15.5,-18]){
+   lamp(s*4.08,2.6,z);
+   if(z>-14){bench(g,s*2.95,z,2.55);wall(s*2.95,z,2.55,.6,0,null,1.12)}
+  }
  }
- box(g,sign*2.6,7.72,-13.6,6.9,.39,12.9,tiled(6,12,roof,0x826b79),-sign*.6);
- }
- wall(0,-19,10,.58,7.6);
- box(g,0,5.83,-8,3.36,2.45,.7,tiled(3.36,2.45));arch(g,0,3.08,-7.69,1.86,.57);
- box(g,0,7,-8,6,1.4,.59,tiled(6,1.4));box(g,0,8,-8,3,1.3,.59,steel);
- box(g,0,6.2,-13.5,10,.2,11,0x312933);rose(g,0,6.24,-7.37,1.03);rose(g,0,4.3,-18.62,1.47);
- box(g,0,9.25,-11.3,3.44,3,3.45,tiled(4,4));
- for(let i of [-1,1]){windowPane(g,i*.61,9.8,-9.5,.65);post(g,i*1.58,-9.56,11,.19)}
- box(g,0,11,-11.3,3.91,.38,3.91,0x454560);
- cyl(g,0,13.62,-11.3,.05,2.92,5.36,tiled(5,6,boards,0x7979ac),4).rotation.y=PI/4;
- box(g,0,16.6,-11.3,.13,1.7,.14,gold);box(g,0,16.94,-11.3,.87,.14,.14,gold);
- for(let z of [-10.5,-13,-15.5,-18])arch(g,0,1.63,z,4.53,.32);
+ wall(0,-19,10,.58,0);
  const fabric=texture((g,n)=>{
  g.fillStyle='#822138';g.fillRect(0,0,n,n);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -1104,7 +1096,7 @@ export function dungeon(){
  for(let i=0;i<6;i++)box(g,s*6.5,.11+i*.105,14.5+i*.44,6.75,.22+i*.21,.5,tiled(6,.6));
  }
  wall(0,17.3,21,.72);
- // Chapel stair passage
+ // Cathedral stair passage
  for(let z of [-10,2.8])arch(g,0,1.09,z,5,.57);
  for(let z of [6,9,12,15])arch(g,0,2.73,z,1.91,.47);
  

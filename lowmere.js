@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {buildings,beyond,streets,streetZ} from './buildings.js?v=0.20.0';
-import {sprite,walkFrames} from './art.js?v=0.20.0';
+import {buildings,beyond,streets,streetZ} from './buildings.js?v=0.21.0';
+import {sprite,walkFrames} from './art.js?v=0.21.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -20,12 +20,12 @@ const neighbours=[
  ['Ivo',2,.83,[[-2.7,-5.3],[-1.55,-5.3,3],[-3.15,-5.3,3]],'The peal carries all the way down the north road.'],
  ['Elin',1,1.3,[[-14.2,20.14],[14.35,20.14,2],[15.6,21.8],[-14.2,21.8,2]],'The pilgrims take this lane to stay clear of the market carts.'],
  ['Corin',0,1.14,[[.84,18.4],[.84,15.9,1.8],[1.94,16.5],[1.94,21.2],[9,21.2,2],[1,19.8]],'If you hear a hound, ready your mace before it turns the corner.'],
- ['Bess',1,1.08,[[-35,-21.6],[-13.8,-21.6,2],[0,-22],[14,-22,2],[-11,-22.7]],'Cloister Lane goes right around the back of the chapel.'],
+ ['Bess',1,1.08,[[-35,-21.6],[-13.8,-21.6,2],[0,-22],[14,-22,2],[-11,-22.7]],'Cloister Lane goes right around the back of the cathedral.'],
  ['Ansel',2,1.23,[[39,-22],[31,-22,2],[38.8,-21.5],[39,3],[39,21,2]],'Follow East Walk south for the cottages on Hearth Row.'],
  ['Eda',3,1.14,[[-39,-21],[-39,3,1],[-39,21],[-39,33],[-24,34,2],[-39,34]],'Take the stairs on your right at the Lion Inn. The bed upstairs is made up.'],
  ['Walt',0,1.22,[[-25,34],[-14,34,2],[2,34],[24,34,1],[33,34,2],[19,33.5],[-15,33.5]],'Hear that? Even down here, you can hear the wheel of the old mill.'],
  ['Greta',1,1.07,[[8,41.8],[8.1,34.4,2],[8,21.4],[19.5,21.4],[19.5,34],[8,34]],'The south road winds through the hills to Candle Farm.'],
- ['Jakob',0,1.18,[[-8,-30],[-8,-17,2],[-8,-3],[-8,3,2],[-8,-21]],'Follow the chapel wall north for the abbey road.']
+ ['Jakob',0,1.18,[[-8,-30],[-8,-17,2],[-8,-3],[-8,3,2],[-8,-21]],'Follow the cathedral wall north for the abbey road.']
 ];
 
 export function populate(W,shade){
@@ -83,7 +83,7 @@ export function neighbourhood({x,z,cured}){
  if(x>17)return z< -3?'Herb Gardens':'Lantern Market';
  if(x< -17)return z< -4.5?'Parish Yard':'Lion Square';
  if(x< -7&&z<1.5)return 'Old Mill';
- if(Math.abs(x)<5&&z< -8)return 'Chapel of Mercy';
+ if(Math.abs(x)<5&&z< -8)return 'Cathedral of Mercy';
  return cured?'Lowmere restored':'Lowmere'
 }
 
@@ -91,7 +91,7 @@ export function townMap(s){
  // Draw the very same roads, house footprints and front steps used in play.
  const rect=(x,z,w,h,style)=>'<rect class="'+style+'" x="'+((x-w/2)*5)+'" y="'+((z-h/2)*5)+'" width="'+w*5+'" height="'+h*5+'"/>';
  const labels=[
-  [-24,-22,'Cloister Lane'],[0,-14,'Chapel'],[25,-11,'Gardens'],
+  [-24,-22,'Cloister Lane'],[0,-14,'Cathedral'],[25,-11,'Gardens'],
   [-26,-10,'Parish Yard'],[-14,-4.3,'Mill'],[13,-7,'River'],
   [-26,3,'Lion Square'],[26,3,'Market'],[0,10.7,'High Street'],
   [-26,12,'Lion Inn'],[26,12,'Remedies'],[0,27.4,'Belfry'],

@@ -1,4 +1,4 @@
-import {buildingAt,beyond} from './buildings.js?v=0.20.0';
+import {buildingAt,beyond} from './buildings.js?v=0.21.0';
 
 export const population=96,regrowth=60;
 export const cauldron={a:-1.95,c:1.22}; // Local coordinates inside Bluebell Remedies.
@@ -10,7 +10,7 @@ function clear(w,x,z){
  const ax=Math.abs(x);
  if(buildingAt(x,z,1)||z>99&&z<104&&x> -1&&x<16)return false;
  if(!beyond(x,z)){
-  // Exclude the chapel, graveyard, canal and town paving.
+  // Exclude the cathedral, graveyard, canal and town paving.
   if(ax<5.8&&z< -7&&z> -20||x< -16&&x> -36&&z< -3&&z> -17||x>11&&x<15&&z< -2&&z> -10)return false;
   if(w.paved.some(([a,b,width,depth])=>Math.abs(x-a)<width/2+.6&&Math.abs(z-b)<depth/2+.6))return false
  }
