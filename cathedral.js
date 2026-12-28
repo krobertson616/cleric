@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {stone,cathedralGlass} from './art.js?v=0.22.0';
+import {stone,cathedralGlass} from './art.js?v=0.23.0';
 
 export const breadth=1.18,rise=1.10;
 const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;

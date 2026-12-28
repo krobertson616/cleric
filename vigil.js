@@ -12,7 +12,8 @@ export function cryptMap(s){
   const lit=s.votives.includes(i);
   return '<g transform="translate('+x*13+' '+z*10+')"><rect x="-36" y="-20" width="72" height="40" class="'+(lit?'here':'')+'"/><text y="-2">'+name+'</text><text y="13" class="sub">'+(lit?'Lit':'Tomb')+'</text></g>'
  }).join('');
- return '<svg class="plan" viewBox="-132 -163 264 240" aria-label="Priests’ crypt, north at top"><rect x="-107" y="-153" width="214" height="165"/><path d="M-21 12V61H21V12"/><text y="-132">Chapel of Rest</text>'+stones+
+ const path=s.passage?'<path d="M45 -151V-219"/><text x="45" y="-226">Catacombs</text>':'';
+ return '<svg class="plan" viewBox="'+(s.passage?'-132 -242 264 320':'-132 -163 264 240')+'" aria-label="Priests’ crypt, north at top">'+path+'<rect x="-107" y="-153" width="214" height="165"/><path d="M-21 12V61H21V12"/><text y="-132">Chapel of Rest</text>'+stones+
  '<text y="40">Stair up</text><g transform="translate('+s.x*13+' '+s.z*10+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -9L6 6L0 3L-6 6Z"/></g></svg>'+
  '<small>'+s.votives.length+' / 4 memorial candles lit</small><p>Take the south stair back to Brother Ciaran in the north cloister.</p>'
 }

@@ -1,15 +1,16 @@
-import {priests} from './vigil.js?v=0.22.0';
-import {cathedral,breadth,rise} from './cathedral.js?v=0.22.0';
-import {cinematic} from './look.js?v=0.22.0';
-import {surface,basinWater} from './cinema.js?v=0.22.0';
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.22.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.22.0';
-import {population,cauldron} from './forage.js?v=0.22.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.22.0';
-import {roads,shrines,defenders} from './marches.js?v=0.22.0';
-import {populate} from './lowmere.js?v=0.22.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.22.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.22.0';
+import {halls,buried,caches} from './catacombs.js?v=0.23.0';
+import {priests} from './vigil.js?v=0.23.0';
+import {cathedral,breadth,rise} from './cathedral.js?v=0.23.0';
+import {cinematic} from './look.js?v=0.23.0';
+import {surface,basinWater} from './cinema.js?v=0.23.0';
+import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.23.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.23.0';
+import {population,cauldron} from './forage.js?v=0.23.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.23.0';
+import {roads,shrines,defenders} from './marches.js?v=0.23.0';
+import {populate} from './lowmere.js?v=0.23.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.23.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.23.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -1148,11 +1149,13 @@ function encounters(W,locations){
   }
   return coin
  });
- W.husks=locations.map(([,,kind='husk'])=>{
+ W.husks=locations.map(([,,kind='husk',variant])=>{
  const {size,frame}=enemies[kind];
  const h=kind==='husk'?foe(scene):group(scene);
  if(frame!==undefined){
-  h.body=sprite(h,kind==='skeleton'?'quest':'depths',frame,0,size*.46,0,size);
+  h.body=locations===buried&&variant!==undefined?
+   sprite(h,'undead',variant,0,size*.47,0,size):
+   sprite(h,kind==='skeleton'?'quest':'depths',frame,0,size*.46,0,size);
   h.body.material=h.body.material.clone();
   shade(h,0,0,size*1.1,size*.58)
  }
@@ -1551,7 +1554,29 @@ export function crypt(){
  // Entry gallery. Sixteen treads lead from the bronze doors to the burial floor.
  box(g,0,-.15,-6.95,16.8,.3,16.4,tiled(17,16,paving,0x99afc4));
  box(g,0,5.16,-7,17,.32,16.5,tiled(17,16,stone,0x847794));
- wall(0,-15.26,16.8,.48,5.3);
+ // A sliding stone behind the right-hand effigy conceals a real corridor.
+ wall(-3.1,-15.26,10.6,.48,5.3);
+ wall(6.55,-15.26,3.7,.48,5.3);
+ box(g,3.45,4.46,-15.26,2.5,1.72,.48,tiled(2.5,1.72));
+ const panel=W.secret=group(W.scene,3.45,0,-15.29);
+ box(panel,0,1.8,0,2.5,3.6,.48,tiled(2.5,3.6));
+ sprite(panel,'sacred',1,0,2.22,.63,3.21,4.37,0xffffff,true);
+ gem(panel,0,1.42,.69,.08,.13,.06,cyan);
+ halo(panel,0,1.42,.72,.8,0x52c8ff,.43);
+ wall(3.45,-15.26,2.5,.48,0);
+ W.sealWall=W.walls.at(-1);
+ box(g,3.45,-.13,-18.64,2.6,.26,7.25,tiled(3,7,paving));
+ box(g,3.45,3.74,-18.64,2.6,.3,7.25,tiled(3,7));
+ wall(3.45,-22.24,2.98,.4,3.8);
+ for(const s of [-1,1]){
+  wall(3.45+s*1.46,-18.84,.42,6.9,3.8);
+  lamp(3.45+s*.96,2.1,-20.85);
+  for(let j=0;j<3;j++)post(g,3.45+s*1.18,-16.2-j*2.2,3.64,.18)
+ }
+ box(g,3.45,1.51,-21.98,1.93,3.06,.17,oak);
+ for(const y of [.42,1.53,2.65])box(g,3.45,y,-21.86,1.95,.12,.13,iron);
+ hoop(g,3.45,1.39,-21.74,.135,.028,gold);
+ tablet(g,3.45,3.26,-21.81,2,'Catacombs');
  wall(0,6.22,3.88,.4,6.3);
  for(let i=0;i<16;i++){
   const y=(i+.5)*.16;
@@ -1605,7 +1630,7 @@ export function crypt(){
   }
   post(g,s*1.82,-14.56,4.82,.26);
   wall(s*1.82,-14.56,.63,.63,0);
-  sprite(g,'sacred',s<0?0:1,s*3.42,2.22,-14.63,3.21,4.37,0xffffff,true)
+  if(s<0)sprite(g,'sacred',0,s*3.42,2.22,-14.63,3.21,4.37,0xffffff,true)
  }
  inlay(g,0,-6.37,2.45,14.4,0x482138);
  rose(g,0,3.34,-14.87,1.32);
@@ -1640,6 +1665,139 @@ export function crypt(){
   add(flame,new T.PointLight(0xffa148,3,3),0,.11,.01);
   flame.visible=false;return flame
  });
- brother(W,3,-1.69,-1.39,'Brother Alden','These are the priests who served through the fever. The four tombs have candles at their feet. Brother Ciaran keeps the register upstairs.');
+ brother(W,3,-1.69,-1.39,'Brother Alden','Four priests lie here. I hear a fifth bell behind the angel to the right of the rose window. Look for a blue stone.');
  W.coins=[];batch(g);return W
+}
+
+// Catacombs. Each room owns its walls and the passages to its north and east.
+export function catacombs(){
+ const W=world(true),{scene,base:g,wall,lamp}=W;
+ scene.fog.color.setHex(0x181526);scene.fog.density=.039;
+ W.sky.color.setHex(0xa6b4ff);W.sky.intensity=1.19;
+ function slab(x,z,w,d,tint=0xa9b1c2){
+  box(g,x,-.16,z,w,.32,d,tiled(w,d,paving,tint));
+  box(g,x,6.16,z,w,.32,d,tiled(w,d,stone,0x716477))
+ }
+ function lintel(x,z,side){
+  const a=group(g,x,0,z);
+  if(side)a.rotation.y=PI/2;
+  for(const s of [-1,1])post(a,s*2.03,0,3.05,.29);
+  arch(a,0,3.05,0,2.03,.53);
+  box(a,0,5.22,0,4,1.56,.57,tiled(4,1.56));
+  for(const s of [-1,1])wall(x+(side?0:2*s),z+(side?s*2:0),.53,.53,0)
+ }
+ for(const {x,z,w,d,doors} of halls){
+  slab(x,z,w*2,d*2,x>0?0x819bc6:x<0?0xc39d8a:0xb3adbe);
+  for(const [key,dx,dz] of [['W',-1,0],['E',1,0],['N',0,-1],['S',0,1]]){
+   const X=x+dx*w,Z=z+dz*d,r=dx?d:w;
+   if(!doors.includes(key)){
+    wall(X,Z,dx?.6:2*r+.5,dx?2*r+.5:.6);
+    continue
+   }
+   for(const s of [-1,1]){
+    const a=s*(r+2)/2;
+    wall(X+(dx?0:a),Z+(dx?a:0),dx?.6:r-2,dx?r-2:.6)
+   }
+   lintel(X,Z,!!dx);
+   if(key==='N'||key==='E'){
+    slab(X+dx*2,Z+dz*2,4,4);
+    for(const s of [-1,1])wall(X+dx*2+s*2*dz,Z+dz*2+s*2*dx,dx?4:.5,dx?.5:4)
+   }
+  }
+  for(const s of [-1,1])for(const t of [-1,1]){
+   const X=x+s*(w-.7),Z=z+t*(d-.7);
+   post(g,X,Z,6,.48);wall(X,Z,.82,.82,0);
+   lamp(X-.48*s,2.14,Z-.48*t);
+   if(x){
+    const a=group(g,X-s*.12,0,z+t*3.62);a.rotation.y=-s*PI/2;
+    sprite(a,x<0?'undead':'sacred',x<0?3:t<0?0:1,0,2.52,0,4.1,5,0xffffff,true);
+    halo(a,0,2.35,.22,4,x<0?0xff7427:0x2daaff,.27)
+   }
+  }
+  if(x===0)inlay(g,x,z,3.1,d*2-.24,z===-40?0x740e22:0x382142);
+  if(x<0&&z!==12){
+   for(const t of [-1,1]){
+    const X=x+t*3.87;
+    box(g,X,.46,z+2.85,1.65,.91,2.72,steel);
+    box(g,X,.99,z+2.85,1.84,.18,2.85,tiled(2,3,stone));
+    wall(X,z+2.85,1.84,2.85,0,iron,1.08);
+    for(const k of [-1,1])taper(g,X+k*.52,1.1,z+2.23,.62)
+   }
+  }
+  if(x===18&&z===-4){
+   for(const k of [-1,1]){
+    const pool=box(g,x,.036,z+3.83*k,10,.04,2.81,0x417fa9);
+    pool.material=new T.MeshPhongMaterial({map:paving,color:0x37afff,emissive:0x14395b});
+    for(const a of [-1,1])halo(g,x+4*a,.19,z+3.83*k,4,0x56cdff,.65)
+   }
+  }
+  if(x!==0&&z===12){
+   for(const t of [-1,1])for(let j=-1;j<=1;j++){
+    const X=x+t*4.42,Z=z+j*3;
+    if(x<0){
+     sprite(g,'depths',5,X,2.01,Z,3.55,4.5,0xffffff,true).rotation.y=-t*PI/2;
+     wall(X,Z,.6,3,0)
+    }else{
+     box(g,X,.98,Z,.24,1.96,2.36,oak);wall(X,Z,.54,2.36,0);
+     for(const a of [-1,1]){
+      line(g,[X-t*.21,.24,Z+a*.8],[X-t*.21,2.32,Z-a*.8],.062,steel);
+      line(g,[X-t*.21,.36,Z+a*.26],[X-t*.21,.84,Z+a*.92],.058,gold)
+     }
+     cyl(g,X-t*.38,1.46,Z,.58,.58,.16,iron,12).rotation.z=PI/2;
+     gem(g,X-t*.52,1.46,Z,.13,.24,.24,gold)
+    }
+   }
+  }
+ }
+ // Exit, crossing and choir. The brass bell is operated directly with E.
+ box(g,0,1.8,17.58,3,3.6,.18,oak);
+ tablet(g,0,3.35,17.45,2.7,'Priests’ Crypt',PI);
+ for(const s of [-1,1]){
+  lamp(s*1.84,2.48,17.25);
+  for(const z of [8,-4,-21]){
+   const x=s*3.83;
+   post(g,x,z,6,.44);wall(x,z,.91,.91,0);
+   lamp(x,2.4,z+.52);cyl(g,x,3.03,z,.51,.51,.16,gold,12)
+  }
+  for(const z of [14,10]){
+   sprite(g,'undead',3,6.51*s,2.5,z,4.4,5.16,0xffffff,true).rotation.y=-s*PI/2
+  }
+  for(const z of [-17,-23]){
+   sprite(g,'sacred',3,6.49*s,2.77,z,3,4.72,0xffffff,true).rotation.y=-s*PI/2
+  }
+ }
+ for(const z of [8,-4,-21])arch(g,0,3.37,z,3.83,.61);
+ W.bell=group(scene,0,2.15,-20);
+ bell(W.bell,1.83);wall(0,-20,1.54,1.54,0);
+ for(let j=0;j<11;j++)hoop(g,0,3.04+j*.29,-20,.2,.043,gold,12).rotation.y=j%2*PI/2;
+ W.grille=group(scene,0,0,-26);
+ for(let i=-4;i<=4;i++)box(W.grille,i*.41,2.3,0,.106,4.6,.14,iron);
+ for(const y of [.37,1.44,3.5])box(W.grille,0,y,0,3.74,.17,.177,gold);
+ wall(0,-26,4,.48,0);W.bars=W.walls.at(-1);
+ // The Black Nave has a crimson aisle between two rows of bone shrines.
+ for(const k of [-1,1]){
+  for(const z of [-34,-40,-46]){
+   const x=k*6.83;
+   post(g,x,z,6,.64);wall(x,z,1.26,1.26,0);
+   lamp(x-k*.76,2.57,z);
+   sprite(g,'undead',3,k*9.56,2.88,z,5.8,5.91,0xffffff,true).rotation.y=-k*PI/2;
+   for(const y of [.48,4.7])cyl(g,x,y,z,.79,.79,.16,gold,12)
+  }
+  for(const x of [3.84,7.36]){
+   sprite(g,'sacred',3,k*x,2.97,-49.56,3.31,5.85,0xffffff,true);
+   for(let i=0;i<4;i++)taper(g,k*(x-.75+.51*i),0,-48.69,1.63-i*.29)
+  }
+ }
+ seal(g,0,-40,4.32);
+ rose(g,0,3.52,-49.51,2.23);
+ halo(g,0,3.54,-49.23,8,0xff2824,.56);
+ W.treasure=caches.map(({x,z})=>{
+  const chest=group(scene,x,0,z);strongbox(chest);
+  chest.rotation.y=z>0?PI:0;
+  halo(chest,0,1.12,0,2.74,0xffac37,.41);
+  chest.spark=gem(chest,0,1.63,0,.083,.19,.083,fire);
+  shade(g,x,z,2.64,1.5);wall(x,z,1.1,.75,0,iron,1.2);
+  chest.collider=W.walls.at(-1);return chest
+ });
+ encounters(W,buried);batch(g);return W
 }

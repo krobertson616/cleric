@@ -39,7 +39,16 @@ function execute(e,c){
  else if(boss){
   e.obj.warning.visible=false;
   strike(e,(x,z)=>Math.hypot(x-a.x,z-a.z)<a.radius);
-  tone(116,.56,.44,25,0,'triangle');tone(65,.68,.3,27)
+  tone(116,.56,.44,25,0,'triangle');tone(65,.68,.3,27);
+  // The Prelate's second toll locks onto a fresh position, then stays
+  // there for a full second. Interrupting the cast cancels both tells.
+  if(e.stats.echo&&e.hp<=e.stats.hp/2&&!a.echo&&time>=e.stun){
+   const {hero}=c;
+   e.intent={...a,echo:true,start:time,release:time+1.04,x:hero.x,z:hero.z,radius:2.65};
+   const ring=e.obj.warning;
+   ring.position.set(hero.x,.14,hero.z);ring.scale.setScalar(2.65);
+   ring.visible=true;tone(247,.91,.32,494,0,'triangle');return
+  }
  }else{
   // Short substeps keep a charging hound from passing through cover.
   const end=a.travel*(1-(1-phase)**2);
@@ -59,7 +68,7 @@ function execute(e,c){
 export function advanceEnemy(e,c){
  const {time,dt,hero,slide,sight,foes}=c,{kind,obj,stats}=e;
  const dx=hero.x-e.x,dz=hero.z-e.z,d=Math.hypot(dx,dz),face=Math.atan2(dx,dz);
- const sees=d<(e.aggro?15:kind==='skeleton'?5.4:kind==='husk'?7.5:11)&&sight(e.x,e.z);
+ const sees=d<(stats.echo?22:e.aggro?15:kind==='skeleton'?5.4:kind==='husk'?7.5:11)&&sight(e.x,e.z);
  if(sees)e.aggro=true;
  else if(d>15)e.aggro=false;
  if(e.push>.01){

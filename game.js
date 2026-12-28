@@ -1,28 +1,29 @@
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.22.0';
-import {cinematic} from './look.js?v=0.22.0';
-import {cinemaRenderer} from './cinema.js?v=0.22.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.23.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.23.0';
+import {cinematic} from './look.js?v=0.23.0';
+import {cinemaRenderer} from './cinema.js?v=0.23.0';
 let film;
-import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.22.0';
-import {inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.22.0';
-import {elevation} from './terrain.js?v=0.22.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.22.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.22.0';
-import {questIcons} from './art.js?v=0.22.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.22.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.22.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.22.0';
-import {createSmite} from './smite.js?v=0.22.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.22.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.22.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.22.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.22.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.22.0';
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.23.0';
+import {inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.23.0';
+import {elevation} from './terrain.js?v=0.23.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.23.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.23.0';
+import {questIcons} from './art.js?v=0.23.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.23.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.23.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.23.0';
+import {createSmite} from './smite.js?v=0.23.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.23.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.23.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.23.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.23.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.23.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,hands,foe,animateLight,halo} from './world.js?v=0.22.0';
+import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.23.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({minster:true,minutes:1020,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+const fresh=()=>({minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:1020,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
 let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -33,7 +34,7 @@ const keys=new Set();
 function load(){
  try{
   const s=JSON.parse(localStorage.getItem(name));
-  if(!s||s.won||s.hp<=0||![0,1,2].includes(s.zone))return;
+  if(!s||s.won||s.hp<=0||![0,1,2,3].includes(s.zone))return;
   if(!s.minster){
    // Carry the player and horse with the displaced lodge. Discard obsolete
    // street waypoints once so villagers do not walk through the new wing.
@@ -101,7 +102,7 @@ function init(){
  renderer=new T.WebGLRenderer({canvas,context:gl});
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
- view=hands();holy=createSmite(view,halo);fire=createFire(view,halo);worlds=[village(),dungeon(),crypt()];resize();
+ view=hands();holy=createSmite(view,halo);fire=createFire(view,halo);worlds=[village(),dungeon(),crypt(),catacombs()];resize();
  if(cinematic)film=cinemaRenderer(renderer,worlds[0],reduce);
  const chipGeo=new T.BoxGeometry(),gold=new T.MeshBasicMaterial({color:0xffd974}),ember=new T.MeshBasicMaterial({color:0xff632b});
  chips=Array.from({length:36},(_,i)=>{
@@ -177,12 +178,19 @@ function shopClick(button){
  }else return;
  $('copy').innerHTML=marketPage(S,shop,note)
 }
+const slain=()=>S.zone===3?S.deepKills:S.zone?S.kills:S.fieldKills;
+let slideStart=-10,bellStart=-10;
 function resetEnemies(){
  goldUntil=-1;for(const c of W.coins)c.visible=false;
  for(const p of chips)W.scene.add(p);
- foes=(S.zone===2?[]:S.zone?spawns:defenders).map(([x,z,kind='husk'],id)=>{
- const stats=enemies[kind],obj=W.husks[id];
- obj.position.set(x,ground(x,z),z);obj.visible=!(S.zone?S.kills:S.fieldKills).includes(id);
+ foes=(S.zone===3?buried:S.zone===2?[]:S.zone?spawns:defenders).map(([x,z,kind='husk',art],id)=>{
+ const obj=W.husks[id];
+ let stats=enemies[kind];
+ if(S.zone===3&&art===1)stats={...stats,size:2.28,hp:8,damage:17,speed:1.82};
+ if(S.zone===3&&art===0)stats={...stats,hp:42,damage:26,size:4.12,echo:true};
+ obj.health.visible=obj.tell.visible=obj.flare.visible=false;
+ obj.body.material.color.setHex(0xffffff);obj.body.material.rotation=0;
+ obj.position.set(x,ground(x,z),z);obj.visible=!slain().includes(id);
  if(obj.bolt)obj.bolt.visible=false;
  if(obj.warning)obj.warning.visible=false;
  return {x,z,id,obj,kind,stats,hp:stats.hp,stun:0,attack:0,recover:0,flash:-5,intent:null,resolve:0,aggro:false}
@@ -197,7 +205,7 @@ function rebuild(){
  for(const p of chips)p.visible=false;
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
- W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ slideStart=bellStart=-10;W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
  startDay(worlds[0],S);
  seedField(S,worlds[0]);
  // Preserve the floor on reload. Move legacy saves clear of new foundations.
@@ -279,6 +287,12 @@ function sync(){
  syncField();
  a.satchel.visible=S.post===0;
  if(!S.zone)updateSigns();
+ updatePassage();
+ const deep=worlds[3];
+ deep.grille.visible=!S.tolled;deep.bars[4]=S.tolled?0:Infinity;
+ deep.treasure.forEach((chest,i)=>{
+  chest.visible=!S.deepLoot.includes(i);chest.collider[4]=chest.visible?1.2:0
+ });
  worlds[2].votives.forEach((flame,i)=>flame.visible=S.votives.includes(i));
  a.rests.forEach(({bones,candle},i)=>{
   candle.visible=S.buried.includes(i);
@@ -296,8 +310,8 @@ function sync(){
   chest.visible=!has(rooms[i].id);chest.collider[4]=chest.visible?1.2:0
  });
  $('chart').hidden=false;
- $('chart').textContent=S.zone===2?(touch?'Crypt map':'M · Crypt map'):!S.zone?(touch?'Map':'M · Map')+'   ✦ '+S.shrines.length+'/4 shrines':(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
- $('region').textContent=S.zone===2?cryptName:S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
+ $('chart').textContent=S.zone===3?(touch?'Map':'M · Map')+'   ✦ '+S.deepLoot.length+'/'+caches.length:S.zone===2?(touch?'Crypt map':'M · Crypt map'):!S.zone?(touch?'Map':'M · Map')+'   ✦ '+S.shrines.length+'/4 shrines':(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
+ $('region').textContent=S.zone===3?'Catacombs':S.zone===2?cryptName:S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
  $('hp').firstElementChild.style.width=(100*S.hp/maxHP())+'%';
  $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(maxGrace()-S.grace)
 }
@@ -306,7 +320,7 @@ function progress(text,speaker=''){
 }
 function travel(zone,x,z,yaw,txt){
  S.zone=zone;S.x=x;S.z=z;S.yaw=yaw;S.pitch=0;
- rebuild();save();flash('#0a1424',1);message(txt,zone===2?cryptName:zone?'The Drowned Foundry':'Lowmere',3.7)
+ rebuild();save();flash('#0a1424',1);message(txt,zone===3?'Catacombs':zone===2?cryptName:zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
 function clearKeys(){stopFire();releaseGuard();galloping=false;charge=buffered=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
@@ -455,8 +469,9 @@ $('bag').onclick=openPack;
 $('journal').textContent=touch?'Quests':'J · Quests';
 $('journal').onclick=()=>{if(mode==='play')panel('journal')};
 let showRoads=false;
-function mapTitle(){return S.zone===2?cryptName:S.zone?'Drowned Foundry':showRoads?'Lowmere Marches':'Lowmere'}
+function mapTitle(){return S.zone===3?'The Catacombs':S.zone===2?cryptName:S.zone?'Drowned Foundry':showRoads?'Lowmere Marches':'Lowmere'}
 function mapBody(){
+ if(S.zone===3)return deepMap(S);
  if(S.zone===2)return cryptMap(S);
  if(S.zone)return mapPage(S);
  const body=showRoads?trailMap(S):townMap(S);
@@ -502,8 +517,8 @@ function panel(type){
  guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
- death:['You have fallen','The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
- win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the cathedral, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered<br>'+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 5 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
+ death:['You have fallen',S?.zone===3?'The bell calls you back to the catacomb entrance. Defeated enemies stay down and your treasure is safe.':'The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
+ win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the cathedral, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 foundry treasures recovered<br>'+(S?.passage?S.deepKills.length+' of '+buried.length+' catacomb foes defeated<br>'+S.deepLoot.length+' of '+caches.length+' catacomb chests opened<br>':'')+''+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 5 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
  }[type];
  $('heading').textContent=heading;$('copy').innerHTML=body;$('ok').firstElementChild.textContent=ok;
  $('back').hidden=!back;$('back').textContent=back
@@ -515,7 +530,10 @@ function accept(){
  else if(['pause','map','journal','inventory','shop','skills'].includes(mode))run();
  else if(mode==='restart'||mode==='win')begin(true);
  else if(mode==='death'){
- S.hp=maxHP();S.grace=maxGrace();travel(0,0,-11,PI,'You wake beside the shrine.');run()
+ S.hp=maxHP();S.grace=maxGrace();
+ if(S.zone===3)travel(3,0,15,0,'You wake at the foot of the crypt stair.');
+ else travel(0,0,-11,PI,'You wake beside the shrine.');
+ run()
  }
 }
 let stamina=100,restAt=0,counterUntil=0,cueUntil=0,dodgeStartX=0,dodgeStartZ=0;
@@ -525,7 +543,7 @@ function cue(text,seconds,danger=false){
  $('timing').textContent=text;$('timing').classList.toggle('danger',danger);
  cueUntil=time+seconds
 }
-const inBattle=()=>S.zone===1||!S.zone&&((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
+const inBattle=()=>S.zone===1||S.zone===3||!S.zone&&((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
 let guarding=false,guardAt=-10,guardLift=0,breakUntil=0,parryReady=0;
 function releaseGuard(){guarding=false}
 function raiseGuard(input){
@@ -623,6 +641,11 @@ function combatHUD(){
  $('stamina').hidden=!inBattle()&&!guarding&&!S.mainFire&&S.offhand!=='fire';
  $('stamina').firstElementChild.style.transform='scaleX('+stamina/100+')';
  $('stamina').classList.toggle('low',stamina<22);
+ const a=S.zone===3&&foes[prelate].obj.visible&&foes[prelate].intent;
+ if(a){
+  const inside=near(a.x,a.z)<a.radius;
+  cue((a.echo?'Second toll':foes[prelate].enraged?'First toll':'Death toll')+(inside?' · Move out!':' · Clear'),.08,inside)
+ }
  $('timing').hidden=time>=cueUntil;
  $('contact').hidden=time>=hit;
  const danger=inBattle()&&foes.some(e=>{
@@ -666,12 +689,18 @@ function mend(){
 function hurtFoe(e,n){
  if(!e.obj.visible)return;
  e.hp-=n;e.flash=time+.19;
+ if(e.stats.echo&&e.hp>0&&e.hp<=e.stats.hp/2&&!e.enraged){
+  e.enraged=true;chime(95);cue('Double toll · Dodge twice',2.5,true)
+ }
  if(e.hp>0)return;
- e.obj.visible=false;(S.zone?S.kills:S.fieldKills).push(e.id);payout(e.x,e.z,bounty(e.kind));
- if(e.kind==='skeleton'&&active(S,'graves')){
+ e.obj.visible=false;slain().push(e.id);payout(e.x,e.z,e.stats.echo?75:bounty(e.kind));
+ if(!S.zone&&e.kind==='skeleton'&&active(S,'graves')){
   message('Lay '+graves[e.id-firstGrave].name+'’s bones to rest in the parish yard.',quests.graves.name)
  }
- if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
+ if(e.stats.echo){
+  e.obj.warning.visible=false;blessing();
+  message('The last echo fades. Take the Hollow Chime from the north chest.','The Hollow Prelate falls',5)
+ }else if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
  const drain=attributes().drain;
  if(drain)S.hp=Math.min(maxHP(),S.hp+drain);
  sync();save();growl()
@@ -844,7 +873,7 @@ function ring(){
  if(S.zone===2)return;
  if(inBattle()){
  pulse(radius());
- if(S.zone&&!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
+ if(S.zone===1&&!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
 
  }else if(!S.free&&S.ward&&!rite&&near(0,-9.28)<2.95){
  rite=1;face(0,-15.1,-.1);sealTime=time;growl();message('The shadow tears free. Strike when it reaches the seal.','Tomas',2.8)
@@ -855,6 +884,20 @@ function remaining(site){
 }
 // Journal pins change the task text only. Navigation comes from landmarks.
 function goal(){
+ if(S.zone===3){
+  if(S.deepKills.includes(prelate))return !S.deepLoot.includes(caches.length-1)?'Claim the north chest in the Black Nave':'Return south to the crypt';
+  if(S.tolled){
+   const boss=foes[prelate];
+   if(boss.aggro||S.z< -29)return 'Hollow Prelate · '+Math.ceil(100*boss.hp/boss.stats.hp)+'%';
+   return 'Enter the Black Nave to the north'
+  }
+  if(hallAt(S.x,S.z)?.name==='Bone Choir'){
+   const n=choirAlive(S);
+   return n?'Silence the choir · '+n+' left':'Ring the hanging bell'
+  }
+  return 'Find the Bone Choir to the north'
+ }
+ if(S.zone===2&&S.z< -15.12)return 'Catacombs north · Chapel south';
  if(S.zone===2)return active(S,'vigil')?questGoal(S,'vigil',firstGrave):'South stair · Return to the cloister';
  if(S.zone){
   if(!S.valve)return 'Open the sluice';
@@ -958,7 +1001,28 @@ function questUse({quest,i}){
   }
  }
 }
+function updatePassage(){
+ const crypt=worlds[2];
+ const t=S.passage?(reduce?1:clamp((time-slideStart)/1.16,0,1)):0;
+ crypt.secret.position.x=3.45+2.79*t*t*(3-2*t);
+ crypt.sealWall[4]=t<.97?Infinity:0
+}
+function openCache(i){
+ const chest=caches[i];
+ if(S.deepLoot.includes(i)||!chest||near(chest.x,chest.z)>2.55)return;
+ if(chest.gear==='knell'&&!S.deepKills.includes(prelate))return cue('Defeat the Hollow Prelate first',2,true);
+ S.deepLoot.push(i);
+ const {gear,red=0,blue=0,gold}=chest;
+ const rewards=[];
+ if(gear&&!S.gear.includes(gear)){S.gear.push(gear);rewards.push(itemName(gear)+' added to pack')}
+ else if(gear){S.gold+=20;rewards.push('Duplicate exchanged for 20 gold')}
+ S.gold+=gold;rewards.push(gold+' gold');
+ if(red){S.potions.red+=red;rewards.push(red+' health potion'+(red>1?'s':''))}
+ if(blue){S.potions.blue+=blue;rewards.push(blue+' Grace potion'+(blue>1?'s':''))}
+ blessing();flash('#ffcb54',.32);progress(rewards.join(' · '),'Treasure')
+}
 function interact(which){
+ if(which?.cache!==undefined)return openCache(which.cache);
  if(which?.words){
   const p=which.body.position;
   face(p.x,p.z,-.11);
@@ -995,6 +1059,16 @@ function interact(which){
  const focus={tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
+ case 'stone':
+  S.passage=true;slideStart=time;tone(83,1.22,.5,29,0,'triangle');chime(135);
+  progress('A draught stirs the candles. The stone slides aside.','Chapel of Rest');break;
+ case 'deep':travel(3,0,15,0,'A bell tolls beyond the ossuary.');break;
+ case 'ascend':travel(2,3.45,-19.2,PI,'The air smells of candle wax again.');break;
+ case 'choir':
+  if(choirAlive(S))return cue('Defeat the three choir guardians',2,true);
+  S.tolled=true;bellStart=time;chime(87);tone(49,2,.5,42);
+  S.hp=maxHP();S.grace=maxGrace();
+  progress('The north gate opens. Health and Grace restored.','The Bone Choir');break;
  case 'crypt':travel(2,0,5.04,0,'Follow the stair down to the tombs.');S.pitch=-.28;break;
  case 'cloister':travel(0,-3.84,-28.03,PI,'You climb into the north cloister.');break;
  case 'codex':message('“In the year of the flood, four priests stayed behind. Their names are kept below. Speak to Brother Ciaran if you wish to keep vigil.”','The Book of Names',6);break;
@@ -1081,10 +1155,20 @@ function action(){
   if(d<2.42&&sight(S.x+(x-S.x)*t,S.z+(z-S.z)*t))at(monk,x,z,'Talk to '+monk.name)
  }
  if(S.zone===2){
+  if(!S.passage&&S.z< -12.3)at('stone',3.45,-14.63,'Press the blue stone',2.08);
+  if(S.passage&&S.z< -19.5)at('deep',3.45,-21.95,'Descend into the catacombs',2.27);
   if((S.z>5.29||S.z>3.96&&Math.cos(S.yaw)<-.2)&&Math.abs(S.x)<1.66)at('cloister',0,5.9,'Climb to the north cloister',2.63);
   priests.forEach(({x,z,name},i)=>{
    const light=active(S,'vigil')&&!S.votives.includes(i);
    at({memorial:i},x,z,(light?'Light candle · ':'Read tomb · ')+'Father '+name,2.62)
+  });
+  return actions.sort((a,b)=>a.r-b.r)[0]
+ }
+ if(S.zone===3){
+  if(S.z>15.38||Math.cos(S.yaw)<-.2)at('ascend',0,17.58,'Climb to the priests’ crypt',2.84);
+  if(!S.tolled)at('choir',0,-20,'Ring the choir bell',2.76);
+  caches.forEach(({x,z},i)=>{
+   if(!S.deepLoot.includes(i)&&near(x,z)<2.55&&sight(x,z))at({cache:i},x,z,'Open chest',2.55)
   });
   return actions.sort((a,b)=>a.r-b.r)[0]
  }
@@ -1238,7 +1322,7 @@ function updateJump(dt){
  }
 }
 function open(x,z,r=.29,height=0){
- if(S.zone===2?(Math.abs(x)>8.22||z< -15.13||z>6.1):S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
+ if(S.zone===3?(Math.abs(x)>25||z< -50||z>18):S.zone===2?(Math.abs(x)>8.22||z< -22.24||z>6.1):S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
  (z< -15.42&&Math.abs(x)>7.35)||(!unlocked()&&z< -15+r)||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>154||Math.abs(z-5)>117))return false;
  if(!S.zone){
   if(((x-68)/20.6)**2+((z-40)/13.2)**2<1&&!(Math.abs(x-68)<1.5&&z<=30.75))return false;
@@ -1423,7 +1507,7 @@ function combat(dt){
   }
   if(mode!=='play')return
  }
- if(!S.zone)return;
+ if(S.zone!==1)return;
  W.valve.rotation.z=S.valve?1.2:0;W.mold.rotation.z=lure?Math.sin((time-lure)*9)*.32:0;
  if(!S.shell){
  const f=lure?clamp((time-lure)/1.83,0,1):0;
@@ -1493,7 +1577,7 @@ function hud(){
  }
  const room=S.zone===1&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- const district=S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
+ const district=S.zone===3?hallAt(S.x,S.z)?.name||'Catacombs':S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
@@ -1513,7 +1597,13 @@ function hud(){
  if(time>noticeUntil)$('dialog').hidden=true
 }
 function render(){
- W.dust.position.y=Math.sin(.46*time)*.3;W.dust.position.x=Math.cos(time*.2);
+ if(S.zone===3){
+  const elapsed=time-bellStart;
+  W.bell.rotation.z=reduce||elapsed>4?0:Math.sin(elapsed*8)*.48*Math.exp(-elapsed)
+ }
+ W.dust.position.y=Math.sin(.46*time)*.3;
+ W.dust.position.x=Math.cos(time*.2)+(S.zone===3?S.x:0);
+ if(S.zone===3)W.dust.position.z=S.z;
  animateLight(W,player,time,S.minutes,S.cured);
  fire.draw(cam,time,spellOpen,S.zone,reduce,W.lantern);
  const age=time-ringTime;echo.visible=age<1.3;
@@ -1540,7 +1630,9 @@ function loop(ts){
   time+=dt;advanceDay(worlds[0],S,dt);updateHero(dt);burn();
   if(growField(S,worlds[0],dt)){syncField();save()}
   holy.update(dt,inBattle(),foes,spellOpen,smiteImpact,S.zone);
-  if(S.zone===1)combat(dt);else if(!S.zone)overworld(dt);
+  if(S.zone===1||S.zone===3)combat(dt);
+  else if(S.zone===2)updatePassage();
+  else overworld(dt);
  }
  if(mode!=='play')return;
  hud();render();nextFrame=requestAnimationFrame(loop)

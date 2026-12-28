@@ -16,6 +16,15 @@ Take the arch left of the high altar into the north cloister. On the right, Brot
 
 Press E at the far end of the cloister to enter the priests’ crypt. Walk down past Brother Alden to see the four tombs and the Chapel of Rest. Press M for a map. Climb the south stair and press E to return. You can explore the crypt as soon as you arrive in town.
 
+## The Catacombs
+Speak to Brother Alden at the foot of the crypt stair for a clue. His passage is independent of the memorial vigil. Press E at the hidden switch, follow the corridor and use the door. The passage stays open. The south entrance returns you to the crypt.
+
+There are ten chambers and six treasure chests. Press M for the map. The west and east paths loop back to the Bone Choir. Explore the vestry and armory for a Rimeblade and Sentinel Plate. Already own a piece of equipment? Its chest pays an extra 20 gold. New gear goes into your inventory. Press I to equip it.
+
+Defeat the three choir guardians, then press E at the hanging bell to refill your health and Grace and open the north gate. The Hollow Prelate targets the floor. At half health his toll echoes at your new position, so keep moving until the second blast lands. Defeating him earns 150 XP and 75 gold. The north chest holds the Hollow Chime, a unique relic that grants one extra melee damage and one extra maximum Grace.
+
+Falling in the catacombs returns you to their entrance. Kills, loot, the gate and the secret passage are saved separately from the foundry.
+
 ## Controls
 Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q or right-click uses the equipped off hand, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
 
@@ -62,7 +71,7 @@ Press K or tap Skills. Select a skill to see its effect and requirements, then c
 - Holy Smite improves ranged attacks. Learn Radiance first for 3 direct damage. Chain Bolt adds one jump for 2 damage, and Quick Cast shortens the cooldown from 1.1 to 0.9 seconds. Learn both to unlock Daybreak for 4 direct damage and up to three jumps, each dealing 2 damage. Each jump selects the nearest enemy within 5 m of the last target with a clear path. A cast can hit each enemy only once.
 - Chimes increases the bell’s range, frequency and stun duration. Death Knell lets the bell damage every enemy it stuns.
 
-Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 20, husks 25, wraiths 35, the Drowner’s shell 75 and the Vault Warden 100. Each reward counts once. Level 2 takes 50 XP. Completing all encounters brings you to level 10 with 800 XP and nine skill points.
+Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 20, husks 25, wraiths 35, the Drowner’s shell 75 and the Vault Warden 100. Each reward counts once. Level 2 takes 50 XP. Level 10 is the cap at 800 XP and grants nine total skill points.
 
 ## Inventory
 Open Inventory with I or the on-screen button. Time pauses while you compare and swap weapons, armor, headgear, relics and bell fittings. Select a dim item for its location. Collected gear and potion counts save with your journey. Chest gear equips automatically, and you can switch back at any time. The vault chest also unlocks Oathkeeper.

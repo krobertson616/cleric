@@ -1,4 +1,4 @@
-import {priests} from './vigil.js?v=0.22.0';
+import {priests} from './vigil.js?v=0.23.0';
 export const graves=[
  {name:'Osric',plot:[-29,-8.75],spawn:[-26,-7.2]},
  {name:'Lysa',plot:[-23,-8.75],spawn:[-21.5,-10.42]},

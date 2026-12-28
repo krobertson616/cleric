@@ -1,12 +1,14 @@
-import {sideXP} from './quests.js?v=0.22.0';
-import {defenders} from './marches.js?v=0.22.0';
-import {spawns} from './depths.js?v=0.22.0';
+import {deepXP} from './catacombs.js?v=0.23.0';
+import {sideXP} from './quests.js?v=0.23.0';
+import {defenders} from './marches.js?v=0.23.0';
+import {spawns} from './depths.js?v=0.23.0';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];
 const rewards={skeleton:20,husk:25,hound:20,wraith:35,warden:100};
 export function rank(s){
  let xp=sideXP(s)+(s.nell?50:0)+(s.treated?50:0)+(s.free?50:0)+(s.shell?75:0);
+ for(const id of new Set(s.deepKills))xp+=deepXP(id);
  for(const id of new Set(s.kills)){
   if(Number.isInteger(id)&&spawns[id])xp+=rewards[spawns[id][2]||'husk']
  }
@@ -93,5 +95,5 @@ export function skillPage(s,selected,confirm,icon){
   '<section class="skillInfo" aria-live="polite"><section><small>'+info+'</small><h3>'+name+'</h3></section>'+
   '<p>'+effect+'</p><button data-learn="'+selected+'" '+(needs.length||!points||has(selected)?'disabled':'')+'>'+action+'</button></section>'+
   '<section class="refund">'+(confirm?'Refund all points and remove skill bonuses? <button data-refund="yes">Refund all</button><button data-refund="no">Cancel</button>':
-  (maxed?'All chapter XP earned.':'Heal villagers and defeat enemies to earn XP.')+(s.skills.length?' <button data-refund="ask">Reset skills for free</button>':''))+'</section>'
+  (maxed?'Maximum level reached.':'Heal villagers and defeat enemies to earn XP.')+(s.skills.length?' <button data-refund="ask">Reset skills for free</button>':''))+'</section>'
 }

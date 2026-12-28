@@ -449,3 +449,6 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
 @media(max-height:530px){#looks{right:2%;transform:none}#looks a{font-size:11px;padding:6px}}
 
 .cinema #hud.scenic{visibility:hidden}
+
+.plan.deep rect{stroke-width:.22}
+.plan.deep rect.here{stroke-width:.42}

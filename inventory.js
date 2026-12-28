@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.22.0';
-import {smiteStats} from './smite.js?v=0.22.0';
-import {itemIcons,shieldIcon} from './art.js?v=0.22.0';
-import {spawns} from './depths.js?v=0.22.0';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.23.0';
+import {smiteStats} from './smite.js?v=0.23.0';
+import {itemIcons,shieldIcon} from './art.js?v=0.23.0';
+import {spawns} from './depths.js?v=0.23.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -19,6 +19,7 @@ export const items={
  frost:{name:'Rimeblade',icon:16,slot:'Weapon',damage:2,speed:.36,reach:2.5,charge:.62,detail:'A quick, close-range blade forged from frost steel.'},
  plate:{name:'Sentinel Plate',icon:17,slot:'Armor',detail:'Blocks 4 damage per hit. The heavy breastplate reduces Mend by 6 more than leather.'},
  wing:{name:'Dawn Helm',icon:18,slot:'Head',detail:'Winged steel adds 15 maximum health and blocks 1 damage per hit.'},
+ knell:{name:'Hollow Chime',slot:'Relic',detail:'The Prelate’s cracked bell. Adds 1 melee damage and 1 maximum Grace.'},
  ruby:{name:'Sunheart',icon:19,slot:'Relic',detail:'The ruby returns 5 health per kill. Stacks with the Crown of Mercy.'},
  red:{name:'Health Potion',icon:12,slot:'Potion',key:1,detail:'Restores up to 50 health. Press 1 during play to drink.'},
  blue:{name:'Grace Potion',icon:13,slot:'Potion',key:2,detail:'Restores up to 2 Grace. Press 2 during play to drink.'},
@@ -68,10 +69,10 @@ export function restoreKit(s,previous){
 }
 export function stats(e,skills=[]){
  const w=items[e.Weapon];
- const result={hp:(e.Armor==='mail'?125:100)+(e.Head==='wing'?15:0),grace:e.Relic==='book'?4:3,range:e.Bell==='bell'?9.6:6.6,
+ const result={hp:(e.Armor==='mail'?125:100)+(e.Head==='wing'?15:0),grace:['book','knell'].includes(e.Relic)?4:3,range:e.Bell==='bell'?9.6:6.6,
   guard:(e.Armor==='hide'?2:e.Armor==='plate'?4:0)+(['helm','wing'].includes(e.Head)?1:0),mend:e.Armor==='robe'?42:e.Armor==='plate'?28:34,
   ring:e.Relic==='beads'?1.8:2.3,drain:(e.Head==='crown'?12:0)+(e.Relic==='ruby'?5:0),
-  damage:w.damage,speed:w.speed,charge:w.charge,reach:w.reach};
+  damage:w.damage+Number(e.Relic==='knell'),speed:w.speed,charge:w.charge,reach:w.reach};
  if(skills.includes('mend'))result.mend+=16;
  if(skills.includes('guard'))result.guard+=3;
  if(skills.includes('grace'))result.grace++;
@@ -138,7 +139,7 @@ export function useItem(s,id){
 export const itemName=id=>items[id].name;
 
 
-const foundAt={mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
+const foundAt={knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
 const statLabels={damage:'Strike',speed:'Recovery',reach:'Reach',charge:'Charge',guard:'Damage blocked',hp:'Max health',grace:'Max Grace',range:'Bell radius',mend:'Mend',ring:'Bell cooldown',drain:'Health per kill'};
 const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
 export function comparison(s,id){
@@ -155,7 +156,8 @@ export function comparison(s,id){
    (change?current[k]+' → ':'')+target[k]+(units[k]||'')+'</span></p>'
  }).join('')
 }
-export const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
+const knellIcon='<svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="Hollow Chime"><g stroke="#ffdc8c" stroke-width="2" fill="#a05a29"><circle cx="32" cy="10" r="5"/><circle cx="32" cy="51" r="6"/><path d="M10 49Q17 42 18 29C20 8 44 8 46 29Q47 42 54 49L54 52H10Z"/><path fill="#32192a" d="M24 16L35 30L30 35L40 50L36 34L41 30L30 15"/><path d="M14 45H50M19 26H28"/></g></svg>';
+export const icon=id=>id==='knell'?'<img alt="" draggable="false" src="data:image/svg+xml,'+encodeURIComponent(knellIcon)+'">':'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
 const flameIcon='<svg class="fireIcon" aria-hidden="true"><use href="#holyFlame"/></svg>';
 function handChoices(s,st,smite){
  const active=s.offhand==='smite',spell=fireStats(s),dual=dualFire(s);
