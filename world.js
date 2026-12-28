@@ -1,11 +1,11 @@
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.18.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.18.0';
-import {population,cauldron} from './forage.js?v=0.18.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.18.0';
-import {roads,shrines,defenders} from './marches.js?v=0.18.0';
-import {populate} from './lowmere.js?v=0.18.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.18.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.18.0';
+import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.19.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.19.0';
+import {population,cauldron} from './forage.js?v=0.19.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.19.0';
+import {roads,shrines,defenders} from './marches.js?v=0.19.0';
+import {populate} from './lowmere.js?v=0.19.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.19.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.19.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -239,13 +239,13 @@ function rose(g,x,y,z,r){
  halo(g,x,y,z+.16,r*3.3,0xff9124,.53)
 }
 function skyDome(W){
- const sky=W.dome=nightSky();sky.renderOrder=-100;W.scene.add(sky);
+ const sky=W.dome=villageSky();sky.renderOrder=-100;W.scene.add(sky);
  const points=[];
  for(let i=0;i<1650;i++){
  const a=rnd()*TAU,h=.29+rnd()*1.24;points.push(62*cos(a)*cos(h),62*sin(h),62*sin(a)*cos(h))
  }
  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(points,3));
- W.stars=new T.Points(geom,new T.PointsMaterial({color:0xb5ecff,size:.15,fog:false}));
+ W.stars=new T.Points(geom,new T.PointsMaterial({color:0xb5ecff,size:.15,fog:false,transparent:true,depthWrite:false}));
  W.scene.add(W.stars)
 }
 function nameBoard(title){
@@ -258,6 +258,45 @@ function nameBoard(title){
  plaque.magFilter=T.NearestFilter;
  return new T.MeshBasicMaterial({map:plaque})
 }
+// Door leaves stay out of the static building batch. The wall grid keeps
+// the original collider, so the latch also controls sight and projectiles.
+function entrance(W,title,x,z,width=.94,h=2.87){
+ const leaves=[],root=group(W.scene,x,elevation(x,z),z);
+ for(const side of [-1,1]){
+  const pivot=group(root,width*side,0,0),a=-side*width/2;
+  box(pivot,a,h/2,0,width,h,.116,tiled(width,h,boards,0xa87a54));
+  const detail=group(pivot);
+  for(const dir of [-1,1]){
+   for(const u of [.07,.93])box(detail,-side*width*u,h/2,dir*.077,.085,h,.054,oak);
+   for(const t of [.12,.73,.92]){
+    box(detail,a,h*t,dir*.11,width*.94,.122,.057,0x332c34);
+    for(const u of [.13,.84])gem(detail,-side*width*u,h*t,dir*.154,.042,.042,.035,gold)
+   }
+   const latch=-side*width*.74;
+   box(detail,latch,1.22,dir*.125,.2,.2,.07,iron,PI/4);
+   gem(detail,latch,1.23,dir*.188,.067,.07,.057,gold);
+   hoop(detail,latch,1.12,dir*.187,.113,.023,gold,12)
+  }
+  batch(detail);
+  leaves.push({pivot,detail,side})
+ }
+ W.wall(x,z,width*2,.16,0);
+ W.doors.push({title,x,z,width,root,leaves,wall:W.walls.at(-1),amount:0,dir:1,hold:0})
+}
+function sleepingBed(W,b,y){
+ const room=group(W.scene,b.x,y,b.z);
+ room.rotation.y=b.face>0?0:PI;
+ const a=-1.96;
+ // A raised quilt and head rest against the existing pillow.
+ const quilt=group(room,a,.86,-.86);
+ box(quilt,0,.079,0,.81,.15,1.68,b.color);
+ for(const s of [-1,1])box(quilt,s*.432,.032,0,.23,.09,1.68,b.color,-s*.58);
+ for(const z of [-.724,-.65,.69])box(quilt,0,.159,z,.8,.015,.025,gold);
+ const head=sprite(room,'sleep',0,a,1.055,-1.99,.75,.75,0xffffff,true);
+ head.rotation.x=-1.01;
+ room.visible=false;
+ W.beds.set(b.title,{room,head,quilt})
+}
 // The buildings share a shell. Local coordinates let us rotate the
 // facade, furniture and actual collision bounds together across the square.
 function townHouse(W,b){
@@ -265,6 +304,7 @@ function townHouse(W,b){
  const shell=group(W.base,x,0,z),room=group(W.scene,x,0,z);
  room.rotation.y=shell.rotation.y=face>0?0:PI;
  W.interiors.push(room);
+ entrance(W,title,x,z+face*3.07);
  const block=(a,c,w,d,level)=>{
   W.wall(x+face*a,z+face*c,w,d,0);
   if(level!==undefined)W.walls.at(-1).push(level)
@@ -466,7 +506,8 @@ function townHouse(W,b){
   }
   picture(room,1,a,y+2.31,-2.84,1.57,1.76);
   box(room,-.81,y+.4,-2.38,.58,.77,.72,oak);block(-.81,-2.38,.58,.72,y?1:0);
-  candle(-.81,y+.8,-2.38)
+  candle(-.81,y+.8,-2.38);
+  if(b.z<90)sleepingBed(W,b,y)
  }
  if(b.loft){stairs();bed(stair.rise)}
  else if(!publicHouse)bed(0);
@@ -498,19 +539,20 @@ function townHouse(W,b){
    // Attach animated bubbles after batching so each can rise independently.
    W.kettle={room,a,c}
   }
-  block(0,-1.88,5.94,2.14);
-  box(room,0,.51,-1.24,5.84,1,.74,oak);
-  box(room,0,1.05,-1.24,5.94,.14,.96,oak);
-  for(const y of [.18,.93])box(room,0,y,-.845,5.84,.055,.054,gold);
+  // Leave an aisle on the right for the shopkeeper.
+  block(-.65,-1.24,4.58,.96);
+  box(room,-.65,.51,-1.24,4.48,1,.74,oak);
+  box(room,-.65,1.05,-1.24,4.58,.14,.96,oak);
+  for(const y of [.18,.93])box(room,-.65,y,-.845,4.48,.055,.054,gold);
   box(room,0,.56,-.82,1.45,.87,.05,color);
   fixed(room,id,0,.59,-.78,.85,.8);
   // The half-length portrait ends behind the counter, even when viewed at an angle.
-  sprite(room,'stall',3+id,0,1.565,-1.67,1.44,1.44);
+  W.traders[id]=sprite(room,'stall',3+id,0,1.565,-1.86,1.44,1.44);
   for(const s of [-1,1]){
    fixed(room,3+id,s*1.84,1.97,-2.86,2.07,2.14);
    fixed(room,3+id,s*2.85,1.97,-.96,1.78,1.88,-s*PI/2);
    candle(s*1.38,1.12,-1.07);
-   for(let i=0;i<3;i++){
+   if(s<0)for(let i=0;i<3;i++){
     const a=s*(1.87+i*.3),h=.27+i*.08;
     if(id===1){
      const col=[0x1a7c9f,0xba2150,0x8863bc][i];
@@ -565,7 +607,7 @@ function townHouse(W,b){
 
 
 function outerLowmere(W){
- W.interiors=[];
+ W.interiors=[];W.beds=new Map();W.doors=[];W.traders=[];
  buildings.forEach(b=>townHouse(W,b));
  const {base:g,wall,lamp}=W;
  mesh(g,landscape(),tiled(360,288,grass,0x93b29c),0,0,0);
@@ -735,6 +777,7 @@ export function village(){
  lamp(10.8,1.9,-8.25,true);box(g,13,.022,-5.8,2.7,.05,6,0x245768);
  for(let i=0;i<50;i++)box(g,12+rnd()*2,.05,-8+rnd()*5,.15+.32*rnd(),.016,.04,0x5c939c);
  // Chapel, bell tower and nave
+ entrance(W,"Chapel of Mercy",0,-8,1.61,4.58);
  box(g,0,-.06,-13.45,10.5,.18,11.5,tiled(11,12,paving));
  for(let sign of [-1,1]){
  wall(sign*5,-13.5,.55,11.5,6.2);wall(sign*3.4,-8,3.55,.7,6.6);post(g,sign*1.68,-7.65,3.3,.34);
@@ -797,7 +840,8 @@ export function village(){
  W.nell=person(scene,-2.1,1,0x468689,true);W.tomas=person(scene,0,-15.1,0x884438,false);
  W.nell.rotation.y=.3;W.tomas.scale.y=.78;
  
- for(let [x,z] of [[-2.1,1],[0,-15.1]]){shade(g,x,z,2);wall(x,z,.6,.54,0)}
+ shade(W.nell,0,0,1.5);wall(-2.1,1,.6,.54,0);W.nellWall=W.walls.at(-1);
+ shade(g,0,-15.1,2);wall(0,-15.1,.6,.54,0);
  W.ward=seal(scene,0,-15.1,1.39);W.trap=seal(scene,0,-9.28,1.34);
  W.trap.visible=W.ward.visible=false;
  W.returned=group(scene);for(let x of [-1,1]){
@@ -824,6 +868,11 @@ export function village(){
     W.blocks.get(key).push(bounds)
    }
  }
+ W.tints=new Map();
+ scene.traverse(o=>{
+  const mat=o.material;
+  if(mat?.userData.outdoor&&!W.tints.has(mat))W.tints.set(mat,mat.color.clone())
+ });
  batch(g);return W
 }
 // Pixel glyphs share the sprites' depth test, so walls hide the signs too.
@@ -848,7 +897,7 @@ function questSites(W){
  const {scene}=W,old=seed;
  const [x,z]=widow;
  const ada=group(scene,x,0,z);
- sprite(ada,'quest',1,0,.94,0,1.94);shade(scene,x,z,1.2);
+ sprite(ada,'quest',1,0,.94,0,1.94);shade(ada,0,0,1.2);
  W.signs={offer:signMaterial(false),reward:signMaterial(true)};
  W.givers=Object.entries(quests).map(([key,q])=>{
   const folk=W.folk.find(f=>f.name===q.giver);
@@ -858,7 +907,7 @@ function questSites(W){
   sign.visible=false;
   return {key,body,sign,folk}
  });
- halo(scene,x,1.25,z,1.4,0xffc05a,.48);
+ halo(ada,0,1.25,0,1.4,0xffc05a,.48);
  W.satchel=group(scene,letter[0],.28,letter[1]);
  const bag=sprite(W.satchel,'quest',3,0,.38,0,1.02,1.02,0xffffff,true);
  bag.rotation.x=-.45;
@@ -1141,7 +1190,35 @@ function bell(parent,s){
  halo(b,0,-.36,0,1.64,0xfa901e,.36);return b
 }
 export const hands=weaponLayer;
-export function animateLight(W,p,time){
+const moonTint=new T.Color(0x96accd),sunTint=new T.Color(0xfffcf0),eveningTint=new T.Color(0xffcda8),skyTint=new T.Color();
+const skyBlue=new T.Color(0xceedff),amberSky=new T.Color(0xffaf75);
+const dayFog=new T.Color(0xadd0da),duskFog=new T.Color(0xca8b70),warm=new T.Color(0xffae63);
+function sunLight(W,p,time,minutes,cured){
+ const angle=(minutes%1440-360)*TAU/1440;
+ const sun=W.dome.material.uniforms.sun.value;
+ sun.set(cos(angle),sin(angle),-.46*sin(angle)).normalize();
+ const daylight=T.MathUtils.smoothstep(sun.y,-.19,.36);
+ const twilight=1-T.MathUtils.smoothstep(Math.abs(sun.y-.07),0,.4);
+ const u=W.dome.material.uniforms;
+ W.dome.position.copy(p);W.stars.position.copy(p);
+ u.clock.value=time;u.daylight.value=daylight;u.twilight.value=twilight;
+ W.stars.material.opacity=1-daylight;W.stars.visible=daylight<.99;
+ skyTint.copy(moonTint).lerp(sunTint,daylight).lerp(eveningTint,.54*twilight);
+ for(const [material,base] of W.tints)material.color.copy(base).multiply(skyTint);
+ W.moon.position.copy(sun).multiplyScalar(sun.y<0?-1:1);W.moon.position.y=Math.max(.23,W.moon.position.y);
+ W.moon.color.setHex(0x98c8ff).lerp(skyBlue,daylight).lerp(warm,twilight);
+ W.moon.intensity=1.38+daylight*1.24-.56*twilight;
+ W.sky.color.setHex(0xa1bcff).lerp(skyBlue,daylight).lerp(amberSky,twilight*.65);
+ W.sky.intensity=1.22+daylight*1.48+(cured?.25:0);
+ W.scene.fog.color.setHex(0x304c70).lerp(dayFog,daylight).lerp(duskFog,twilight*.84);
+ for(const d of W.doors){
+  const near=(p.x-d.x)**2+(p.z-d.z)**2;
+  d.root.visible=near<55*55;
+  for(const leaf of d.leaves)leaf.detail.visible=near<14*14
+ }
+ return 1-.68*daylight
+}
+export function animateLight(W,p,time,minutes=1320,cured=false){
  if(W.interiors)for(const room of W.interiors){
   room.visible=Math.hypot(room.position.x-p.x,room.position.z-p.z)<13
  }
@@ -1155,10 +1232,10 @@ export function animateLight(W,p,time){
   })
  }
  if(W.ripples)W.ripples.offset.x=Math.floor(time*7)/64;
- if(W.dome){W.dome.position.copy(p);W.stars.position.copy(p);W.dome.material.uniforms.clock.value=time;W.dome.material.uniforms.dawn.value=W.sky.intensity>2?1:0}
+ const lampLevel=W.dome?sunLight(W,p,time,minutes,cured):1;
  W.lantern.position.copy(p);W.lantern.position.y-=.38;
  W.lamps.forEach(l=>l.d=(l.x-p.x)**2+(l.z-p.z)**2);W.lamps.sort((a,b)=>a.d-b.d);
- W.lights.forEach((m,i)=>{const l=W.lamps[i];m.position.set(l.x,l.y,l.z+.25);m.intensity=(18+sin(time*9+i)+sin(time*14))*Math.min(1,31/(l.d+.1))})
+ W.lights.forEach((m,i)=>{const l=W.lamps[i];m.position.set(l.x,l.y,l.z+.25);m.intensity=(18+sin(time*9+i)+sin(time*14))*lampLevel*Math.min(1,31/(l.d+.1))})
 }
 export {halo,seal,group};
 

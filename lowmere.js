@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {buildings,beyond,streets,streetZ} from './buildings.js?v=0.18.0';
-import {sprite,walkFrames} from './art.js?v=0.18.0';
+import {buildings,beyond,streets,streetZ} from './buildings.js?v=0.19.0';
+import {sprite,walkFrames} from './art.js?v=0.19.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -43,6 +43,7 @@ export function populate(W,shade){
 
 export function walkTown(W,player,dt){
  for(const f of W.folk){
+  if(f.busy)continue;
   const p=f.body.position,[x,z,wait=0]=f.path[f.target];
   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
   const ax=player.x-p.x,az=player.z-p.z,range=Math.hypot(ax,az);

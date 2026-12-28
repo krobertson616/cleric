@@ -434,3 +434,6 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
 .plan.townplan .loft{fill:#914c32;stroke:#e8a46e}
 .plan.townplan .entry{fill:#ffda82;stroke:none}
 .plan.townplan text{font-size:14px;fill:#fff0c7;paint-order:stroke;stroke:#161426;stroke-width:4.2px;stroke-linejoin:round}
+
+#clock{display:block;font:500 13px DM,Georgia,serif;letter-spacing:.055em;color:#e7c58b;font-variant-numeric:tabular-nums;margin-top:3px;white-space:pre}
+@media(max-height:530px){#clock{font-size:11px;margin-top:1px}}

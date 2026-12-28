@@ -9,8 +9,8 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,rider,questSheet,villageSheet,homeSheet,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),sheet('hearth'),
+const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,rider,questSheet,villageSheet,homeSheet,sleepSheet,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),sheet('hearth'),sheet('sleep'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
@@ -57,6 +57,7 @@ export const itemIcons=Array.from({length:16},(_,i)=>{
 });
 const villageArt=Array.from({length:9},(_,i)=>frame(villageSheet,i%3*252,Math.floor(i/3)*252,252,252,144));
 const homeArt=Array.from({length:9},(_,i)=>frame(homeSheet,i%3*252,Math.floor(i/3)*252,252,252,136));
+export const sleepers=Array.from({length:4},(_,i)=>frame(sleepSheet,i%2*256,Math.floor(i/2)*256,256,256,80));
 const questArt=Array.from({length:4},(_,i)=>frame(questSheet,i%2*384,i<2?0:384,384,384,152));
 export const questIcons=questArt.map(tex=>'<img alt="" src="'+tex.image.toDataURL?.()+'">');
 const stalls=makeSheet(market,176);
@@ -73,10 +74,13 @@ const memo=new Map();
 // Sprite art faces the camera unless attached to a fixed surface or
 // explicitly oriented by its parent (walking villagers and the HUD).
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,fixed=false){
- const tex=(kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
+ const tex=(kind==='sleep'?sleepers:kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
  if(!memo.has(key)){
   const C=fixed?T.MeshBasicMaterial:T.SpriteMaterial;
-  memo.set(key,new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))
+  const material=new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide});
+  // Only outdoor scenery is tinted. Lanterns, windows and hand art stay bright.
+  material.userData.outdoor=(kind==='prop'&&id<=1)||kind==='town'||kind==='travel'&&id!==1;
+  memo.set(key,material)
  }
  let obj=fixed?new T.Mesh(plane,memo.get(key)):new T.Sprite(memo.get(key));
  obj.position.set(x,y,z);obj.scale.set(width,height,1);g.add(obj);return obj
@@ -107,38 +111,43 @@ export function carved(name){
  geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));carvings[name]=geom;return geom
 }
 
-// A moving, stepped cloud field, full moon and layered silhouettes at the horizon.
-export function nightSky(){
+// Solar direction, horizon glow and the light on the ground share one clock.
+export function villageSky(){
  return new T.Mesh(new T.SphereGeometry(84,32,24),new T.ShaderMaterial({
- uniforms:{clock:{value:0},dawn:{value:0}},side:T.BackSide,depthWrite:false,
+ uniforms:{clock:{value:0},daylight:{value:0},twilight:{value:0},sun:{value:new T.Vector3()}},side:T.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 dir;
- uniform float clock, dawn;
+ uniform float clock, daylight, twilight; uniform vec3 sun;
  float hash(vec2 p){return fract(sin(dot(p,vec2(43.212,85.929)))*14903.122);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
  float cloud(vec2 p){return noise(p)*.55+noise(p*2.2)*.28+noise(p*5.4)*.12+noise(p*13.3)*.05;}
  void main(){
- vec3 d=normalize(dir);float h=d.y;vec3 moon=normalize(vec3(.47,.48,-1.));
- float radius=distance(d,moon);
- float light=smoothstep(.0,1.,max(0.,1.-radius*1.55));
- vec3 col=mix(vec3(.032,.255,.341),vec3(.002,.005,.039),smoothstep(.01,.67,h));
- col+=vec3(.03,.37,.38)*light*light;
- float cloudiness=cloud((d.xz/(.21+max(h,0.)))*vec2(3.,8.)+vec2(clock*.005,0.));
- float silver=step(.53,cloudiness)-step(.56,cloudiness);
- col+=vec3(.01,.12,.145)*silver*(light+.31);
- col=mix(col,vec3(.009,.034,.076),.88*smoothstep(.55,.7,cloudiness));
- col=mix(col,vec3(.47,.38,.36),dawn*.69);
- if(radius<.097){
- float craters=cloud(d.xy*66.0);
- col=mix(vec3(.65,.66,.44),vec3(1.,.94,.62),smoothstep(.31,.44,craters));}
- if(radius>.096&&radius<.106)col+=vec3(.24,.32,.16);
+ vec3 d=normalize(dir);float h=d.y;
+ float lunar=distance(d,-sun),solar=distance(d,sun);
+ float glow=twilight*(.24+.76*pow(max(0.,dot(d,sun)),3.));
+ float zenith=smoothstep(.02,.83,h);
+ vec3 night=mix(vec3(.025,.167,.25),vec3(.003,.008,.046),zenith);
+ vec3 noon=mix(vec3(.69,.86,.97),vec3(.052,.27,.62),zenith);
+ vec3 col=mix(night,noon,daylight);
+ col=mix(col,vec3(1.,.275,.092),glow*(1.-zenith));
+ col+=vec3(.074,.32,.36)*pow(max(0.,1.-lunar),4.);
+ col+=vec3(1.,.65,.25)*pow(max(0.,1.-solar),7.);
+ float clouds=cloud(d.xz/(.21+max(h,0.))*vec2(3.,8.)+vec2(clock*.007,0.));
+ float band=floor(smoothstep(.48,.77,clouds)*5.)/5.;
+ vec3 cloudShade=mix(vec3(.014,.045,.091),vec3(.89,.94,1.),daylight);
+ cloudShade=mix(cloudShade,vec3(.94,.29,.155),twilight*.59);
+ col=mix(col,cloudShade,band*.9);
+ col+=vec3(.12,.14,.16)*(step(.51,clouds)-step(.54,clouds))*(.41+glow);
+ if(lunar<.082)col=mix(vec3(.6,.67,.61),vec3(1.,.98,.76),smoothstep(.31,.44,cloud(d.xy*66.)));
+ if(solar<.076)col=vec3(1.,.99,.81);
  float u=atan(d.x,-d.z);
  float farH=.12+.21*noise(vec2(u*4.,3.))+.105*noise(vec2(u*18.,7.))+.035*noise(vec2(u*54.,3.));
  float nearH=.035+.205*noise(vec2(u*6.,1.))+.046*noise(vec2(u*105.,7.));
  if(h<farH)col=mix(vec3(.018,.077,.145),vec3(.054,.186,.24),smoothstep(.0,.27,farH-h));
  if(h<nearH)col=vec3(.012,.042,.084)+max(0.,nearH-h)*.15;
+ if(h<farH)col+=vec3(.104,.159,.17)*daylight+vec3(.086,.026,.035)*twilight;
  col=floor(col*vec3(95.,75.,74.)+.5)/vec3(95.,75.,74.);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>

@@ -1,23 +1,24 @@
-import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.18.0';
-import {elevation} from './terrain.js?v=0.18.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.18.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.18.0';
-import {questIcons} from './art.js?v=0.18.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.18.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.18.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.18.0';
-import {createSmite} from './smite.js?v=0.18.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.18.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.18.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.18.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.18.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.18.0';
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.19.0';
+import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.19.0';
+import {elevation} from './terrain.js?v=0.19.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.19.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.19.0';
+import {questIcons} from './art.js?v=0.19.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.19.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.19.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.19.0';
+import {createSmite} from './smite.js?v=0.19.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.19.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.19.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.19.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.19.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.19.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.18.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.19.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+const fresh=()=>({minutes:1020,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
 let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -30,7 +31,7 @@ function load(){
 }
 function save(){
  if(!S||S.hp<=0)return;
- try{localStorage.setItem(name,JSON.stringify(S))}catch{}
+ try{saveRoutines(worlds?.[0],S);localStorage.setItem(name,JSON.stringify(S))}catch{}
 }
 function soundStart(){
  if(muted)return;
@@ -170,6 +171,7 @@ function rebuild(){
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
  W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ startDay(worlds[0],S);
  seedField(S,worlds[0]);
  // Preserve the floor on reload. Move legacy saves clear of new foundations.
  if(S.zone||S.upper!==buildingAt(S.x,S.z)?.title)S.upper='';
@@ -257,8 +259,7 @@ function sync(){
  a.chimes.forEach(({glow},i)=>glow.visible=song.slice(0,S.peal).includes(i));
  a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
  a.returned.visible=!!S.cured;
- a.tomas.scale.y=S.free?1.06:1;a.sky.intensity=S.cured?2.45:1.4;
- a.scene.fog.color.setHex(S.cured?0x95adc0:0x416782);
+ a.tomas.scale.y=S.free?1.06:1;
  a.nell.scale.y=S.nell?1.02:1;
  b.water.visible=!!S.valve;b.holy.visible=!!S.blessed;b.gate.visible=!S.gate;
  b.boss.visible=!S.shell;
@@ -468,7 +469,7 @@ function panel(type){
  journal:['Quest Journal',type==='journal'?journal(S,firstGrave,questIcons,icon('bell')):'','Resume',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[type==='map'?mapTitle():'',type==='map'?mapBody():'','Resume',null],
- guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -852,7 +853,8 @@ function face(x,z,pitch=-.13){
 }
 let speakerKey='';
 function updateSigns(){
- for(const {key,body,sign} of W.givers){
+ for(const {key,body,sign,away} of W.givers){
+  if(away){sign.visible=false;continue}
   const d=near(body.position.x,body.position.z);
   const claim=ready(S,key);
   sign.visible=d<17&&d>.42&&(!S.contracts[key]||claim);
@@ -925,6 +927,12 @@ function questUse({quest,i}){
  }
 }
 function interact(which){
+ if(which?.door){
+  const d=which.door;
+  if(!toggleDoor(d,S))return cue('Someone is passing through',1.4);
+  tone(d.manual?106:162,.37,.09,d.manual?188:82,0,'triangle');
+  tone(74,.12,.22,38,d.manual?.025:.25,'triangle');save();return
+ }
  if(which?.quest)return questUse(which);
  if(which?.body&&which.key){
   const {body,folk,key}=which;
@@ -943,12 +951,20 @@ function interact(which){
  switch(which){
  case 'brew':panel('brew');break;
  case 'horse':mount();break;
- case 'bed':
+ case 'occupied':message('Someone is sleeping here. A bed is always free at the Lion Inn, south of the fountain.','Quiet hours');break;
+ case 'closed':message('The merchants return in the morning. The Lion Inn has a free bed south of the fountain.','Shop closed');break;
+ case 'bed':{
+  const elapsed=untilMorning(W,S);
+  growField(S,W,elapsed);
+  S.hp=maxHP();S.grace=maxGrace();stamina=100;
+  flash('#100d22',1);blessing();
+  progress('You wake at 7:30 AM. Health, Grace and stamina restored.',buildingAt(S.x,S.z).title);
+  break
+ }
  case 'rest':{
   const b=buildingAt(S.x,S.z);
   S.hp=maxHP();S.grace=maxGrace();stamina=100;blessing();
-  if(which==='bed')flash('#171631',.94);
-  progress((which==='bed'?'You wake refreshed.':'You rest by the hearth.')+' Health, Grace and stamina restored.',b.title);
+  progress('You rest by the hearth. Health, Grace and stamina restored.',b.title);
   break
  }
  case 'read':{
@@ -1010,16 +1026,20 @@ function action(){
  const r=near(x,z);if(r<=d)actions.push({key,label,r,input})
  }
  if(!S.zone){
+ doorAction(W,S,at);
  const building=buildingAt(S.x,S.z);
  if(building){
   const {merchant:i,x,z,face,kind}=building;
   const high=building.loft&&S.upper===building.title;
   if(building.loft&&feet>.1&&feet<stair.rise-.1)return;
   if(high||(!building.loft&&i===undefined&&kind!=='library')){
-   at('bed',x-1.96*face,z-1.2*face,'Sleep in bed',2.6)
+   const resident=W.beds.get(building.title)?.owner;
+   const taken=resident?.state==='sleeping';
+   at(taken?'occupied':'bed',x-1.96*face,z-1.2*face,taken?resident.name+' is asleep':'Sleep until 7:30 AM',2.6)
   }else if(i!==undefined){
    if(i===1)at('brew',x+face*cauldron.a,z+face*cauldron.c,'Use cauldron · '+S.feverwort+' feverwort',1.78);
-   at(i,x,z-face*1.28,'Trade with '+vendors[i].name+' · '+vendors[i].role,2.72)
+   if(W.traders[i].visible)at(i,x,z-face*1.28,'Trade with '+vendors[i].name+' · '+vendors[i].role,2.72);
+   else at('closed',x,z-face*1.28,'Shop closed · Back in the morning',2.72)
   }else if(kind==='library')at('read',x,z-face,'Read the parish records',2.65);
   else at('rest',x,z-face*2.25,'Rest by the fire',3.26);
   return actions.sort((a,b)=>a.r-b.r)[0]
@@ -1030,6 +1050,7 @@ function action(){
  }
  if(S.cured)at('wagon',0,13.3,'Take the road out',3);
  for(const npc of W.givers){
+  if(npc.away)continue;
   const {key,body}=npc,{x,z}=body.position;
   // End the sight line just before the villager’s own collider.
   const d=near(x,z),t=d>.48?1-.48/d:0;
@@ -1058,7 +1079,7 @@ function action(){
  }
  if(!actions.length&&!rite&&!S.riding){
   for(const f of W.folk){
-   if(f.givesQuest)continue;
+   if(f.givesQuest||f.busy)continue;
    const {x,z}=f.body.position,d=near(x,z);
    if(d<2.44&&d>.4&&(S.x-x)*Math.sin(S.yaw)+(S.z-z)*Math.cos(S.yaw)>.68*d&&sight(x,z)){
     at(f,x,z,'Talk to '+f.name)
@@ -1375,6 +1396,7 @@ function overworld(dt){
  }
 }
 function hud(){
+ const label=clockLabel(S.minutes);if($('clock').textContent!==label)$('clock').textContent=label;
  $('xpGain').hidden=time>=Math.max(xpUntil,levelUntil);
  $('gain').hidden=time>=goldUntil;
  scatteredGold();
@@ -1383,9 +1405,14 @@ function hud(){
  const building=!S.zone&&buildingAt(S.x,S.z);
  if(!S.zone&&S.riding&&doorwayAt(S.x,S.z))text=touch?'Dismount to enter':'H · Dismount to enter';
  if(building){
-  if(building.merchant===1)text=ready(S,'herbs')?'Return to Nell · High Street':'Cauldron on the left · Trade at the counter';
+  if(building.merchant!==undefined&&!W.traders[building.merchant].visible)text=building.merchant===1?'Shop closed · Cauldron available':'Shop closed until morning';
+  else if(building.merchant===1)text=ready(S,'herbs')?'Return to Nell · High Street':'Cauldron on the left · Trade at the counter';
   else if(building.loft)text=S.upper?'Bedroom · Rest at the bed':'Hearth ahead · Stairs to the right';
   else text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest at the bed'
+ }
+ const wanted=S.track||(!S.nell?'herbs':'');
+ if(!building&&!S.zone&&W.givers.some(g=>g.key===wanted&&g.away)&&(!S.met||ready(S,wanted))){
+  text=quests[wanted].giver+' returns in the morning · Rest at the Lion Inn'
  }
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
@@ -1407,7 +1434,7 @@ function hud(){
 }
 function render(){
  W.dust.position.y=Math.sin(.46*time)*.3;W.dust.position.x=Math.cos(time*.2);
- animateLight(W,player,time);
+ animateLight(W,player,time,S.minutes,S.cured);
  fire.draw(cam,time,spellOpen,S.zone,reduce,W.lantern);
  const age=time-ringTime;echo.visible=age<1.3;
  echo.scale.setScalar(.4+age*radius()/1.1);echo.material.opacity=Math.max(0,.93-age*.75);
@@ -1428,7 +1455,7 @@ function loop(ts){
  for(let i=0;i<n&&mode==='play';i++){
   const held=Math.min(freeze,interval/n);freeze-=held;
   const dt=interval/n-held;if(dt<=0)continue;
-  time+=dt;updateHero(dt);burn();
+  time+=dt;advanceDay(worlds[0],S,dt);updateHero(dt);burn();
   if(growField(S,worlds[0],dt)){syncField();save()}
   holy.update(dt,inBattle(),foes,spellOpen,smiteImpact,S.zone);
   if(S.zone)combat(dt);else overworld(dt);

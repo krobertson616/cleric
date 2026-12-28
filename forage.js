@@ -1,4 +1,4 @@
-import {buildingAt,beyond} from './buildings.js?v=0.18.0';
+import {buildingAt,beyond} from './buildings.js?v=0.19.0';
 
 export const population=96,regrowth=60;
 export const cauldron={a:-1.95,c:1.22}; // Local coordinates inside Bluebell Remedies.

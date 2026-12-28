@@ -61,14 +61,21 @@ Use 1 for a health potion or 2 for a Grace potion. You can also select a potion 
 ## Gold and merchants
 Each journey begins with 25 gold. Enemy drops go straight into your purse. Hounds drop 6 gold, husks 8, wraiths 12, the Drowner shell 25 and the Warden 48. Older saves receive credit for prior kills once.
 
-Walk east to Lantern Market. Step inside a striped storefront and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
+Walk east to Lantern Market. Open a striped storefront with E, step inside and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
 
 ## Lowmere
 Press M or tap Map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 
 Lowmere has 33 enterable buildings including the chapel. Cloister Lane runs behind the chapel. Hearth Row is south of the belfry. Follow East Walk or West Walk to travel between them. Press M to see the streets and entrances. On the map, gold thresholds show which side to approach and copper roofs indicate an upper floor.
 
-Dismount with H and walk through a front door. In a two-storey house, turn right just inside and walk up the stairs. Turn left at the landing to enter the bedroom. Press E beside a bed or hearth to restore health, Grace and stamina. You can also sleep at Candle Farm. Resting saves your position, including the floor. Across High Street from Pilgrim House, read the parish records in The Scriptorium for clues.
+Dismount with H and face a door. Press E or tap the interaction prompt to swing it open. Step clear of the doorway and face it again to close it. In a two-storey house, turn right just inside and walk up the stairs. Turn left at the landing to enter the bedroom. Across High Street from Pilgrim House, read the parish records in The Scriptorium for clues.
+
+## Day and night
+The clock under your objective advances two game minutes per second of active play. A full day lasts 12 minutes. The clock runs in the Foundry too and pauses in menus. New journeys start at 5 PM.
+
+Villagers head home around dusk, open their doors and sleep in their own beds. Merchants leave at 7 PM and return in the morning. You can still brew at Bluebell Remedies overnight. Talk to quest givers again after they return.
+
+Press E at a free bed to wake at the next 7:30 AM. The upstairs bed in the Lion Inn, south of the fountain, is always available. You can also sleep at Candle Farm. Rest by a hearth to recover without skipping time. Both restore health, Grace and stamina and save your position, including the floor.
 
 ## Drowned Foundry
 Press M or tap Map underground to view the chambers, collected treasures and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.
