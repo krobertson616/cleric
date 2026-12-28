@@ -18,7 +18,7 @@
 <symbol id="sword" viewBox="0 0 24 24"><path d="m8 13 11-11 3 .2V6L11 16m-6-6 9 9m-5-4-6 6m-2-2 4 4"/></symbol>
 <symbol id="sun" viewBox="0 0 24 24"><path d="m12 1 2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2ZM5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
 </defs></svg>
-<canvas id="game"></canvas>
+<canvas id="game" tabindex="-1" aria-label="Game view"></canvas>
 <div id="shade"></div><div id="flash"></div>
 <main id="menu">
 <div id="cover"></div><div id="ash"></div>
@@ -38,9 +38,10 @@
 <button hidden id="fresh">New Journey</button>
 </nav>
 </section>
-<div class="version">LOWMERE &nbsp; / &nbsp; V 0.8</div>
+<div class="version">LOWMERE &nbsp; / &nbsp; V 0.8.1</div>
 </main>
 <div id="hud" hidden>
+<button id="mouseHelp" hidden></button>
 <div id="mission"><small id="region"></small><div id="task"></div></div>
 <button hidden id="chart"></button><button id="bag"><span id="wallet"></span><span id="bagLabel">I · Inventory</span></button><span id="gain" hidden></span><div id="aim"></div>
 <div id="charge" hidden><i></i><span></span></div>

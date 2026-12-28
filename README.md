@@ -5,7 +5,7 @@ A short first-person fantasy RPG prototype made with Three.js. Travel to Lowmere
 Serve the repository root as a static website. For example, run `python3 -m http.server 8000` here and open http://localhost:8000 in a WebGL 2 browser. No build, external assets, account or API keys are needed. Browser storage holds a single local checkpoint.
 
 ## Controls
-Use WASD to move and the mouse to look. If your browser won't capture the pointer, drag to look or use the arrow keys. E interacts, Q rings, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
+Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q rings, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
 
 Tap left mouse or F to strike. Hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 

@@ -180,10 +180,34 @@ function travel(zone,x,z,yaw,txt){
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
 function clearKeys(){charge=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
-function capture(){
- if(touch||!canvas.requestPointerLock||document.pointerLockElement)return;
- try{let result=canvas.requestPointerLock();result?.catch(()=>{})}catch{}
+// A menu releases the mouse deliberately. Its unlock notification can arrive
+// after the player has already closed the menu. Only pause for a live lock.
+const mouseHelp=$('mouseHelp');
+let mouseLocked=false,mouseAttempt=0,clickToCapture=false,edgeTurn=0;
+function releaseMouse(){
+ edgeTurn=0;mouseAttempt++;mouseLocked=false;clickToCapture=false;
+ mouseHelp.hidden=true;
+ if(document.pointerLockElement===canvas)document.exitPointerLock?.()
 }
+function showMouseHelp(){
+ mouseHelp.hidden=touch||mode!=='play'||document.pointerLockElement===canvas;
+ mouseHelp.disabled=!canvas.requestPointerLock;
+ mouseHelp.textContent=!canvas.requestPointerLock?'Move to the edges to turn':
+  clickToCapture?'Click to restore mouse look · L':'Windowed mouse look · L to retry lock'
+}
+function capture(manual=false){
+ if(mode!=='play'||touch)return;
+ canvas.focus({preventScroll:true});
+ const request=++mouseAttempt;
+ clickToCapture=!!canvas.requestPointerLock&&!manual;
+ showMouseHelp();
+ if(!canvas.requestPointerLock||document.pointerLockElement)return;
+ try{
+  const result=canvas.requestPointerLock();
+  result?.catch(()=>{if(request===mouseAttempt)showMouseHelp()})
+ }catch{showMouseHelp()}
+}
+mouseHelp.onclick=()=>capture(true);
 function run(){
  $('panel').hidden=$('menu').hidden=$('tools').hidden=true;$('hud').hidden=false;
  mode='play';last=performance.now();cancelAnimationFrame(nextFrame);soundStart();if(ambient)ambient.gain.value=.06;
@@ -197,14 +221,14 @@ function begin(restart=false){
  message(data?'Your journey continues.':touch?'Drag to look. Tap Town map to find the open mill hatch.':'WASD to move. Press M to find the open mill hatch.',data?'Lowmere':'The Well That Answers',5)
 }
 function title(){
- mode='title';clearKeys();document.exitPointerLock?.();
+ mode='title';clearKeys();releaseMouse();
  $('panel').hidden=$('hud').hidden=true;$('menu').hidden=$('tools').hidden=false;
  $('begin').firstElementChild.textContent=load()?'Continue':'Begin Journey';$('fresh').hidden=!load();
  if(ambient)ambient.gain.value=.012
 }
 const guide=touch?
  '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div>':
- '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
+ '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
 let selectedItem='club';
 function openPack(){
  if(mode!=='play')return;
@@ -238,7 +262,7 @@ $('bag').onclick=openPack;
 function panel(type){
  $('panel').classList.toggle('inventory',type==='inventory'||type==='shop');
  $('panel').classList.toggle('trading',type==='shop');
- if(mode==='play')save();mode=type;clearKeys();document.exitPointerLock?.();
+ if(mode==='play')save();mode=type;clearKeys();releaseMouse();
  if(ambient)ambient.gain.value=.011;
  $('hud').hidden=true;$('panel').hidden=false;$('tools').hidden=type!=='pause';
  let [heading,body,ok,back]={
@@ -543,7 +567,7 @@ function updateHero(dt){
  S.yaw+=(autoFace.yaw-S.yaw)*f;S.pitch+=(autoFace.pitch-S.pitch)*f;
  if(Math.abs(autoFace.yaw-S.yaw)+Math.abs(autoFace.pitch-S.pitch)<.002)autoFace=null
  }
- S.yaw+=dt*2.15*(dir('ArrowLeft')-dir('ArrowRight'));
+ S.yaw+=dt*2.15*(dir('ArrowLeft')-dir('ArrowRight')-edgeTurn);
  S.pitch=clamp(S.pitch+dt*1.36*(dir('ArrowUp')-dir('ArrowDown')),-1.25,1.23);
  if(charge&&!charge.ready&&chargeLevel()===1){
   charge.ready=true;tone(480,.24,.12,720);tone(960,.3,.09,960,.055)
@@ -726,6 +750,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')jump();if(e.code==='KeyF')startStrike('key');if(e.code==='KeyR')mend();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();
  if(e.code==='KeyP')panel('pause');
+ if(e.code==='KeyL'&&document.pointerLockElement!==canvas)capture(true);
 
 });
 addEventListener('keyup',e=>{
@@ -733,18 +758,32 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>{if(mode==='play')panel('pause')});
 document.addEventListener('pointerlockchange',()=>{
- if(!document.pointerLockElement&&mode==='play')panel('pause')
+ if(document.pointerLockElement===canvas){
+  if(mode!=='play'){releaseMouse();return}
+  edgeTurn=0;mouseLocked=true;mouseHelp.hidden=true;clickToCapture=false;
+  drag=null;if(charge?.input==='canvas')charge=null
+ }else{
+  const lost=mouseLocked;mouseLocked=false;
+  if(lost&&mode==='play')panel('pause');
+  else showMouseHelp()
+ }
 });
+document.addEventListener('pointerlockerror',showMouseHelp);
 canvas.addEventListener('pointerdown',e=>{
  if(mode!=='play'||document.pointerLockElement)return;
  if(e.button!==0)return;
- if(!touch)startStrike('canvas');
- drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
+ const recover=clickToCapture&&e.pointerType!=='touch';
+ edgeTurn=0;
+ if(!touch&&!recover)startStrike('canvas');
+ drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0,recover};
  canvas.setPointerCapture(e.pointerId)
 });
 canvas.addEventListener('pointerup',e=>{
  if(!drag||drag.id!==e.pointerId)return;
- if(!touch)endStrike('canvas');drag=null
+ const {recover,travel}=drag;drag=null;
+ if(recover){
+  if(travel<5)capture(true)
+ }else if(!touch)endStrike('canvas')
 });
 canvas.addEventListener('pointercancel',e=>{
  if(drag?.id===e.pointerId){drag=null;if(charge?.input==='canvas')charge=null}
@@ -755,8 +794,16 @@ document.addEventListener('mousedown',e=>{
 });
 document.addEventListener('mouseup',e=>{if(e.button===0)endStrike('mouse')});
 canvas.oncontextmenu=e=>e.preventDefault();
+// Some embedded browsers won't lock at all. Keep mouse look usable there,
+// with horizontal edge turning so the cursor never limits a full turn.
+canvas.addEventListener('mouseleave',()=>{edgeTurn=0});
 document.addEventListener('mousemove',e=>{
- if(mode==='play'&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
+ if(mode!=='play')return;
+ if(document.pointerLockElement===canvas){look(e.movementX,e.movementY);return}
+ edgeTurn=0;
+ if(touch||drag||e.target!==canvas)return;
+ look(clamp(e.movementX,-100,100),clamp(e.movementY,-100,100));
+ edgeTurn=e.clientX<10?-1:e.clientX>innerWidth-10?1:0
 });
 const stick=$('stick');
 function joystickMove(e){
