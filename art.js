@@ -9,8 +9,8 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,rider,questSheet,villageSheet,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),
+const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,rider,questSheet,villageSheet,homeSheet,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),sheet('hearth'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
@@ -56,6 +56,7 @@ export const itemIcons=Array.from({length:16},(_,i)=>{
  return tile.image.toDataURL?.()
 });
 const villageArt=Array.from({length:9},(_,i)=>frame(villageSheet,i%3*252,Math.floor(i/3)*252,252,252,144));
+const homeArt=Array.from({length:9},(_,i)=>frame(homeSheet,i%3*252,Math.floor(i/3)*252,252,252,136));
 const questArt=Array.from({length:4},(_,i)=>frame(questSheet,i%2*384,i<2?0:384,384,384,152));
 export const questIcons=questArt.map(tex=>'<img alt="" src="'+tex.image.toDataURL?.()+'">');
 const stalls=makeSheet(market,176);
@@ -72,7 +73,7 @@ const memo=new Map();
 // Sprite art faces the camera unless attached to a fixed surface or
 // explicitly oriented by its parent (walking villagers and the HUD).
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,fixed=false){
- const tex=(kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
+ const tex=(kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
  if(!memo.has(key)){
   const C=fixed?T.MeshBasicMaterial:T.SpriteMaterial;
   memo.set(key,new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))

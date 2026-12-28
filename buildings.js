@@ -1,17 +1,79 @@
-// The front door is 3.2 m from the center. Local +Z points out to the street.
+// Streets run along their long axis. A positive face means the door opens south.
+// The same footprints drive the model, door paths, map, riding and stairs.
+export const limits={east:46,north:-34,south:46};
+export const beyond=(x,z)=>Math.abs(x)>limits.east||z<limits.north||z>limits.south;
+export const streets=[
+ [0,3,92,4.4],[0,21,79,3.8],[0,-22,79,3.6],[0,34,79,3.6],
+ [-39,6,3.6,59],[39,6,3.6,59],
+ [-19.5,18.5,3.5,31],[19.5,18.5,3.5,31],
+ [-8,-15.5,3.6,37],[8,-9.5,3.6,25],[8,33,3.8,26],[-6.5,27.5,3.6,13],
+ [0,22,4.83,11],[-11,1.02,3.32,2.75],[-26,-1,3.54,9],[26,-9.5,3.54,25],
+ [-26,3,18,11],[26,3,18,11],[-26,21,16,6],[26,21,16,6],
+ [11,-5,6,3.2],[0,-1.16,25.8,3.16],[0,4.5,4.83,25]
+];
 export const buildings=[
  {title:'Redsteel Forge',x:20.6,z:-4.3,face:1,color:0x992e33,merchant:0},
  {title:'Bluebell Remedies',x:26,z:12,face:-1,color:0x284793,merchant:1},
  {title:'The Gilded Helm',x:31.4,z:-4.3,face:1,color:0xb4761e,merchant:2},
- {title:'The Lion Inn',x:-26,z:12,face:-1,color:0x963924,kind:'inn'},
- {title:'Pilgrim House',x:10,z:9.2,face:-1,color:0x24605a,kind:'lodging'},
+ {title:'The Lion Inn',x:-26,z:12,face:-1,color:0x963924,kind:'inn',loft:true},
+ {title:'Pilgrim House',x:10,z:9.2,face:-1,color:0x24605a,kind:'lodging',loft:true},
  {title:'The Scriptorium',x:-10,z:9.2,face:-1,color:0x60386a,kind:'library'}
 ];
+const dyes=[0x883945,0x32536e,0x486452,0x674567,0x955835,0x3e585e];
+function home(title,x,z,face,kind='home',loft=false){
+ buildings.push({title,x,z,face,kind,loft,color:dyes[buildings.length%dyes.length]})
+}
+home('Old Mill',-14.5,-6.5,1,'mill',true);
+// Cloister Lane faces the north side of the chapel and the parish garden.
+home('Yew Cottage',-33,-28,1);
+home('Violet House',-23.5,-28.5,1,'study',true);
+home('The Sexton’s Loft',-14,-28,1,'home',true);
+home('Abbey Lodge',-.5,-28.5,1,'study',true);
+home('Finch Cottage',10,-28,1);
+home('The Old Bakery',20,-28.5,1,'bakery',true);
+home('Willow House',32.5,-28,1);
+home('Miller’s Rest',-14,-15.6,-1);
+home('Tallow House',14.5,-15.6,-1,'study');
+home('Garden Cottage',33.6,-15.6,-1);
+// Market and Lion Square have narrow lanes connecting to South Green.
+home('Ash House',-34.2,11.6,-1);
+home('Rowan House',34.2,11.6,-1,'home',true);
+home('Bell Cottage',-33.8,27.3,-1);
+home('The Weavers',-25.2,27.3,-1,'home',true);
+home('Candle Cottage',-13.4,27.3,-1,'study');
+home('Cooper House',13.8,27.3,-1,'home',true);
+home('Mallow House',25,27.3,-1,'study');
+home('Rose Cottage',34,27.3,-1);
+// Hearth Row looks north across the southern lane.
+home('Foxglove',-34,40.1,-1,'study',true);
+home('The Granary',-24,40.5,-1,'bakery');
+home('Oak Cottage',-14,40,-1);
+home('Bellwarden Hall',-2,40.5,-1,'home',true);
+home('Carter House',14.5,40,-1);
+home('The Bindery',24,40.5,-1,'study',true);
+home('Holly House',34,40,-1);
+export const farmhouses=[
+ {title:'Candle Farmhouse',x:1,z:106,face:-1,color:0x9e6634,kind:'home'},
+ {title:'Crofter’s Cottage',x:14,z:106,face:-1,color:0x436046,kind:'study'}
+];
 export function buildingAt(x,z,pad=0){
- if(z< -8-pad||z>16+pad)return;
+ if(z>102-pad&&z<110+pad)return farmhouses.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
+ if(z< -32-pad||z>44+pad||Math.abs(x)>38+pad)return;
  return buildings.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad)
 }
 export function doorwayAt(x,z){
- return buildings.find(b=>Math.abs(x-b.x)<1.85&&Math.abs(z-b.z-b.face*3.2)<1.85)
+ return (z>95?farmhouses:buildings).find(b=>Math.abs(x-b.x)<1.85&&Math.abs(z-b.z-b.face*3.2)<1.85)
 }
-
+export const stair={edge:1.12,foot:1.72,head:-1.62,rise:3.86,steps:17};
+export function levelAt(b,x,z,upper){
+ if(!b?.loft)return 0;
+ const a=b.face*(x-b.x),c=b.face*(z-b.z);
+ if(a>stair.edge&&c<=stair.foot){
+  return stair.rise*Math.min(1,(stair.foot-c)/(stair.foot-stair.head))
+ }
+ return upper===b.title?stair.rise:0
+}
+export function streetZ(b){
+ if(b.kind==='inn')return 6.5; // The apron south of the fountain
+ return b.z< -12?-22:b.z<16?3:b.z<32?21:34
+}

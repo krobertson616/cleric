@@ -1,4 +1,4 @@
-import {buildingAt} from './buildings.js?v=0.17.0';
+import {buildingAt,beyond} from './buildings.js?v=0.18.0';
 
 export const population=96,regrowth=60;
 export const cauldron={a:-1.95,c:1.22}; // Local coordinates inside Bluebell Remedies.
@@ -7,10 +7,11 @@ export const cauldron={a:-1.95,c:1.22}; // Local coordinates inside Bluebell Rem
 // never allocate plants or guarantee a find along a particular route.
 function clear(w,x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>151||Math.abs(z-5)>114)return false;
- const ax=Math.abs(x),az=Math.abs(z-5);
- if(ax<46&&az<33){
-  // Dense belt of pines outside the walls, chapel, graveyard and town paving.
-  if(ax>38||az>24||buildingAt(x,z,1)||ax<5.8&&z< -7||x< -16&&z< -3)return false;
+ const ax=Math.abs(x);
+ if(buildingAt(x,z,1)||z>99&&z<104&&x> -1&&x<16)return false;
+ if(!beyond(x,z)){
+  // Exclude the chapel, graveyard, canal and town paving.
+  if(ax<5.8&&z< -7&&z> -20||x< -16&&x> -36&&z< -3&&z> -17||x>11&&x<15&&z< -2&&z> -10)return false;
   if(w.paved.some(([a,b,width,depth])=>Math.abs(x-a)<width/2+.6&&Math.abs(z-b)<depth/2+.6))return false
  }
  if(((x-68)/22.5)**2+((z-40)/15)**2<1||Math.abs(x-68)<2.5&&z>20&&z<31)return false;

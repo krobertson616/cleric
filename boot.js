@@ -1,5 +1,5 @@
 // Keep a failed module or asset download from stranding the title on “Loading”.
-import('./game.js?v=0.17.0').catch(error=>{
+import('./game.js?v=0.18.0').catch(error=>{
  console.error('Lowmere load failed',error);
  const overlay=document.getElementById('loading');
  overlay.innerHTML='<article role="alert"><small>The Mercy Bell</small><h2>Download interrupted</h2><p></p><button class="primary"><span>Reload game</span></button></article>';

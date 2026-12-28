@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.min.js';
-import {shrines} from './marches.js?v=0.17.0';
+import {shrines} from './marches.js?v=0.18.0';
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const terraces=[12,8,4,6];
 function relief(x,z){
  // Level ground underneath Lowmere and the waterline of Mirror Tarn.
- const edge=Math.hypot(Math.max(0,Math.abs(x)-43),Math.max(0,Math.abs(z-5)-29));
+ const edge=Math.hypot(Math.max(0,Math.abs(x)-48),Math.max(0,Math.abs(z-6)-42));
  const rise=smooth(edge/27)*smooth((Math.hypot((x-68)/23,(z-40)/19)-1.09)/1.15);
  if(!rise)return 0;
  const upland=6.6+2.8*Math.sin(x*.059+z*.04)+2.4*Math.cos(z*.089-x*.024)
@@ -25,7 +25,7 @@ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)
 
 // Use the exact triangles under the player's feet, including at a crest.
 export function elevation(x,z){
- if(Math.abs(x)<41&&Math.abs(z-5)<27)return 0;
+ if(Math.abs(x)<46&&Math.abs(z-6)<40)return 0;
  const a=x/step+nx/2,b=z/step+nz/2;
  const i=Math.floor(a),j=Math.floor(b);
  if(i<0||i>=nx||j<0||j>=nz)return 0;

@@ -1,19 +1,19 @@
-import {buildingAt,doorwayAt} from './buildings.js?v=0.17.0';
-import {elevation} from './terrain.js?v=0.17.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.17.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.17.0';
-import {questIcons} from './art.js?v=0.17.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.17.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.17.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.17.0';
-import {createSmite} from './smite.js?v=0.17.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.17.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.17.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.17.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.17.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.17.0';
+import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.18.0';
+import {elevation} from './terrain.js?v=0.18.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.18.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.18.0';
+import {questIcons} from './art.js?v=0.18.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.18.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.18.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.18.0';
+import {createSmite} from './smite.js?v=0.18.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.18.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.18.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.18.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.18.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.18.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.17.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.18.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -171,15 +171,24 @@ function rebuild(){
  autoFace=null;
  W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
  seedField(S,worlds[0]);
- // Old checkpoints can fall inside new foundations or behind a shop counter.
+ // Preserve the floor on reload. Move legacy saves clear of new foundations.
+ if(S.zone||S.upper!==buildingAt(S.x,S.z)?.title)S.upper='';
  if(!S.zone){
   for(const p of [S,S.horse]){
-   const building=buildingAt(p.x,p.z,.41);
-   if(building&&(!open(p.x,p.z)||p===S.horse||S.riding)){
-    p.x=building.x;p.z=building.z+building.face*4.5
-   }else if(Math.abs(p.x-26)<8&&Math.abs(p.z+10)<2.5&&!open(p.x,p.z,.29,floorAt(p.x,p.z))){
-    // A prior save may be inside one of the new garden stalls.
-    p.x=26;p.z=-9
+   const b=buildingAt(p.x,p.z,.41);
+   const y=p===S?floorAt(p.x,p.z):0;
+   if(b&&(p===S.horse||S.riding||!open(p.x,p.z,.29,y))){
+    p.x=b.x;p.z=b.z+b.face*4.6;
+    if(p===S)S.upper=''
+   }else if(!b&&!open(p.x,p.z,.29,y)){
+    // This also covers a former countryside checkpoint on the new town wall.
+    let found=false;
+    for(let r=.5;r<=10&&!found;r+=.5)for(let i=0;i<24;i++){
+     const x=p.x+r*Math.cos(i*PI/12),z=p.z+r*Math.sin(i*PI/12);
+     if(!buildingAt(x,z,.48)&&open(x,z,.42)){
+      p.x=x;p.z=z;found=true;break
+     }
+    }
    }
   }
  }
@@ -485,7 +494,7 @@ function cue(text,seconds,danger=false){
  $('timing').textContent=text;$('timing').classList.toggle('danger',danger);
  cueUntil=time+seconds
 }
-const inBattle=()=>S.zone||outside(S)||inYard(S);
+const inBattle=()=>S.zone||((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
 let guarding=false,guardAt=-10,guardLift=0,breakUntil=0,parryReady=0;
 function releaseGuard(){guarding=false}
 function raiseGuard(input){
@@ -934,10 +943,12 @@ function interact(which){
  switch(which){
  case 'brew':panel('brew');break;
  case 'horse':mount();break;
+ case 'bed':
  case 'rest':{
   const b=buildingAt(S.x,S.z);
   S.hp=maxHP();S.grace=maxGrace();stamina=100;blessing();
-  progress('You rest by the hearth. Health, Grace and stamina restored.',b.title);
+  if(which==='bed')flash('#171631',.94);
+  progress((which==='bed'?'You wake refreshed.':'You rest by the hearth.')+' Health, Grace and stamina restored.',b.title);
   break
  }
  case 'read':{
@@ -1002,9 +1013,14 @@ function action(){
  const building=buildingAt(S.x,S.z);
  if(building){
   const {merchant:i,x,z,face,kind}=building;
-  if(i===1)at('brew',x+face*cauldron.a,z+face*cauldron.c,'Use cauldron · '+S.feverwort+' feverwort',1.78);
-  if(i!==undefined)at(i,x,z-face*1.28,'Trade with '+vendors[i].name+' · '+vendors[i].role,2.72);
-  else if(kind==='library')at('read',x,z-face,'Read the parish records',2.65);
+  const high=building.loft&&S.upper===building.title;
+  if(building.loft&&feet>.1&&feet<stair.rise-.1)return;
+  if(high||(!building.loft&&i===undefined&&kind!=='library')){
+   at('bed',x-1.96*face,z-1.2*face,'Sleep in bed',2.6)
+  }else if(i!==undefined){
+   if(i===1)at('brew',x+face*cauldron.a,z+face*cauldron.c,'Use cauldron · '+S.feverwort+' feverwort',1.78);
+   at(i,x,z-face*1.28,'Trade with '+vendors[i].name+' · '+vendors[i].role,2.72)
+  }else if(kind==='library')at('read',x,z-face,'Read the parish records',2.65);
   else at('rest',x,z-face*2.25,'Rest by the fire',3.26);
   return actions.sort((a,b)=>a.r-b.r)[0]
  }
@@ -1092,9 +1108,14 @@ function spellOpen(x,z,r,y){
  const local=y-ground(x,z);
  return local>=0&&open(x,z,r,local)
 }
+function nearbyWalls(x,z,r){
+ return W.blocks&&r<=1?W.blocks.get(Math.floor(x/8)*100+Math.floor(z/8))||[]:W.walls
+}
 function floorAt(x,z,r=.29){
+ const b=!S.zone&&buildingAt(x,z);
+ if(b)return levelAt(b,x,z,S.upper);
  let floor=0;
- for(const [l,h,b,f,top] of W.walls){
+ for(const [l,h,b,f,top] of nearbyWalls(x,z,r)){
   if(Number.isFinite(top)&&x>l-r&&x<h+r&&z>b-r&&z<f+r)floor=Math.max(floor,top)
  }
  return floor
@@ -1107,9 +1128,12 @@ function jump(){
 function updateJump(dt){
  const floor=floorAt(S.x,S.z);
  if(grounded&&feet===floor)return;
+ if(grounded&&!S.zone&&buildingAt(S.x,S.z)?.loft&&Math.abs(feet-floor)<.6){feet=floor;return}
  grounded=false;
  feet+=verticalSpeed*dt-.5*gravity*dt*dt;
  verticalSpeed-=gravity*dt;
+ const ceiling=!S.zone&&doorwayAt(S.x,S.z)&&floor===0?1.06:1.43;
+ if(feet>floor+ceiling&&verticalSpeed>0){feet=floor+ceiling;verticalSpeed=0}
  if(feet<=floor&&verticalSpeed<=0){
   feet=floor;verticalSpeed=0;grounded=true;step=time+.18;
   tone(112,.19,.19,31,0,'triangle')
@@ -1123,13 +1147,33 @@ function open(x,z,r=.29,height=0){
   const trees=W.groves.get(Math.floor(x/8)*100+Math.floor(z/8));
   if(trees&&trees.some(([a,b])=>(a-x)**2+(b-z)**2<(.32+r)**2))return false
  }
- return !W.walls.some(([l,h,b,f,top])=>height<top&&x>l-r&&x<h+r&&z>b-r&&z<f+r)
+ return !nearbyWalls(x,z,r).some(([l,h,b,f,top,level])=>height<top&&x>l-r&&x<h+r&&z>b-r&&z<f+r&&
+  (level===undefined||level===(height>=stair.rise-.35?1:0)))
 }
 function slide(o,dx,dz){
- const height=o===S?feet:0;
- if(S.riding&&o===S&&buildingAt(o.x+dx,o.z+dz))return;
- if(S.riding&&o===S&&Math.abs(o.x+dx)<4.9&&o.z+dz< -7.5&&o.z+dz> -19.5)return;
- if(open(o.x+dx,o.z,.29,height))o.x+=dx;if(open(o.x,o.z+dz,.29,height))o.z+=dz
+ function move(x,z){
+  const hero=o===S,inside=hero&&!S.zone&&buildingAt(x,z);
+  if(hero&&S.riding&&(inside||Math.abs(x)<4.9&&z< -7.5&&z> -19.5))return;
+  let y=hero?feet:0;
+  if(inside?.loft){
+   const current=levelAt(inside,o.x,o.z,S.upper),next=levelAt(inside,x,z,S.upper);
+   // One movement substep is at most .18 m. Crossing a floor edge is
+   // forbidden even while dodging or jumping alongside the stair rail.
+   if(Math.abs(next-current)>.33)return;
+   if(grounded)y=next
+  }
+  if(!open(x,z,.29,y))return;
+  o.x=x;o.z=z;
+  if(hero){
+   if(inside?.loft){
+    const next=levelAt(inside,x,z,S.upper);
+    S.upper=next>=stair.rise/2?inside.title:'';
+    if(grounded)feet=next
+   }else S.upper=''
+  }
+ }
+ if(dx)move(o.x+dx,o.z);
+ if(dz)move(o.x,o.z+dz)
 }
 function updateCamera(moving){
  const dip=reduce?0:Math.sin(PI*clamp((time-dodgeTime)/dodgeDuration,0,1));
@@ -1304,7 +1348,7 @@ function overworld(dt){
   f.glow.material.opacity=.78+.14*Math.sin(time*9)
  }
  // Cancel pending swings when the player retreats through the yard gate.
- if(!inYard(S))for(let i=firstGrave;i<foes.length;i++){
+ if(!inYard(S)||buildingAt(S.x,S.z))for(let i=firstGrave;i<foes.length;i++){
   const e=foes[i];
   if(!e.obj.visible||!e.aggro)continue;
   e.aggro=false;e.intent=null;e.push=0;
@@ -1340,11 +1384,12 @@ function hud(){
  if(!S.zone&&S.riding&&doorwayAt(S.x,S.z))text=touch?'Dismount to enter':'H · Dismount to enter';
  if(building){
   if(building.merchant===1)text=ready(S,'herbs')?'Return to Nell · High Street':'Cauldron on the left · Trade at the counter';
-  else text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest by the fire'
+  else if(building.loft)text=S.upper?'Bedroom · Rest at the bed':'Hearth ahead · Stairs to the right';
+  else text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest at the bed'
  }
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:building?.title||neighbourhood(S);
+ const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
