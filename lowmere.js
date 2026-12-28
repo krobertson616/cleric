@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {sprite,walkFrames} from './art.js?v=0.14.0';
+import {sprite,walkFrames} from './art.js?v=0.15.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -12,11 +12,11 @@ const neighbours=[
  ['Orin',2,.85,[[30.7,6.72],[25,6.5,1],[23,2.94],[32.3,2.94,2]],'Blue feverwort grows on High Street and beside each of the four roads out of town.'],
  ['Wren',1,1.32,[[26,-7],[26,-10.7,1.8],[25.6,-2.38],[23.78,-2.32],[23.78,1.35,2],[28.73,1.35],[28.73,-2.32],[26.4,-2.5]],'Three merchants still brave the market. Some nights they trade by candlelight.'],
  ['Nessa',1,1.26,[[-17,3.82],[-22,3.82],[-23.3,5.9],[-29,5.9,2],[-29,0],[-23,0,1],[-22,2],[-12.9,2,3]],'Two seals open the north vault. One bears the sun, the other the moon.'],
- ['Silas',2,.78,[[-25.55,-2],[-25.55,-.16,2],[-27.2,.5],[-27.2,-2,3]],'The dead have risen beyond the arch. Bury their bones where you see blue light.'],
+ ['Silas',2,.78,[[-25.55,-2],[-25.55,-.16,2],[-27.2,.5],[-27.2,-2,3]],'The candles will burn until dawn.'],
  ['Maud',3,1.12,[[-30,3],[-33,5,2],[-33,1.3],[-28.9,.2,1],[-29,4.8]],'We come to the fountain now. Nobody will touch the well.'],
  ['Dain',0,1.1,[[-18.7,9],[-19.45,20],[-24.3,20,3],[-18.65,18],[-18.65,4.6,2]],'You can interrupt a heavy blow if you ring the bell in time.'],
- ['Ada',3,1.16,[[19.47,17.5],[19.47,6,2],[20.3,9],[20.3,20],[24.5,21,2]],'The south bell used to call the whole town to supper.'],
- ['Ivo',2,.83,[[5,21],[.92,21],[.92,25.65,3],[-1,25.4],[-1,22],[-9.45,21.6,2]],'Ada keeps a candle lit for the ferryman. She still hopes for word from Mirror Tarn.'],
+ ['Bea',3,1.16,[[19.47,17.5],[19.47,6,2],[20.3,9],[20.3,20],[24.5,21,2]],'The south bell used to call the whole town to supper.'],
+ ['Ivo',2,.83,[[-2.7,-5.3],[-1.55,-5.3,3],[-3.15,-5.3,3]],'The peal carries all the way down the north road.'],
  ['Elin',1,1.3,[[-14.2,20.14],[14.35,20.14,2],[15.6,21.8],[-14.2,21.8,2]],'The pilgrims take this lane to stay clear of the market carts.'],
  ['Corin',0,1.14,[[.84,18.4],[.84,15.9,1.8],[1.94,16.5],[1.94,21.2],[9,21.2,2],[1,19.8]],'If you hear a hound, ready your mace before it turns the corner.']
 ];
@@ -41,7 +41,7 @@ export function walkTown(W,player,dt){
   const ax=player.x-p.x,az=player.z-p.z,range=Math.hypot(ax,az);
   const step=Math.min(d,dt*f.speed);
   const toward=(dx*ax+dz*az)/(d*range||1);
-  const walking=f.wait<=0&&!(range<1.15&&toward>.05);
+  const walking=f.wait<=0&&!(f.givesQuest?range<2.6:range<1.15&&toward>.05);
   if(walking&&d>0){
    p.x+=dx/d*step;p.z+=dz/d*step;
    f.phase=(f.phase+step/1.43)%1;

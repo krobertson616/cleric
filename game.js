@@ -1,29 +1,29 @@
-import {patches,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,questMap} from './quests.js?v=0.14.0';
-import {questIcons} from './art.js?v=0.14.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.14.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.14.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.14.0';
-import {createSmite} from './smite.js?v=0.14.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.14.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.14.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.14.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.14.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.14.0';
+import {patches,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.15.0';
+import {questIcons} from './art.js?v=0.15.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.15.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.15.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.15.0';
+import {createSmite} from './smite.js?v=0.15.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.15.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.15.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.15.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.15.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.15.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.14.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.15.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
 const fresh=()=>({...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
-let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
+let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
 const gravity=20,jumpSpeed=7.2;
 let ringTime=-5,swingTime=-5,hurtTime=-5,noticeUntil=0,rite=0,lure=0,sealTime=0,moveTime=0,step=0,hit=0;
 let muted=false,audio,bus,ambient,walkX=0,walkZ=0,drag=null,joystick=null,frames=0,frameCost=0;
-const keys=new Set(),tmp=new T.Vector3(),v=new T.Vector3();
+const keys=new Set();
 function load(){
- try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return restoreKit(restoreSkills(restoreQuests({...fresh(),...s})),s)}catch{}
+ try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return restoreKit(restoreSkills(restoreQuests({...fresh(),...s},s)),s)}catch{}
 }
 function save(){
  if(!S||S.hp<=0)return;
@@ -79,7 +79,6 @@ function init(){
  shadow=foe(worlds[0].scene,true);shadow.scale.setScalar(1.17);
  tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);
  const gr=new T.RingGeometry(.98,1,80);echo=new T.Mesh(gr,new T.MeshBasicMaterial({color:0xffcb68,side:T.DoubleSide,transparent:true,depthWrite:false}));echo.rotation.x=-PI/2;
- glint=halo(worlds[0].scene,0,0,0,1.8);
  for(let w of worlds){
  let geo=new T.BufferGeometry(),a=[];for(let i=0;i<450;i++)a.push(Math.random()*34-17,Math.random()*7,Math.random()*34-17);
  geo.setAttribute('position',new T.Float32BufferAttribute(a,3));
@@ -166,7 +165,7 @@ function rebuild(){
  for(const p of chips)p.visible=false;
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
- W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
  // Loading or changing areas always places the player on a solid surface.
  feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
  resetEnemies();sync();updateCamera(false);
@@ -217,9 +216,10 @@ function sync(){
  });
  a.patches.forEach((plant,i)=>plant.visible=!S.picked.includes(i));
  a.satchel.visible=S.post===0;
+ if(!S.zone)updateSigns();
  a.rests.forEach(({bones,candle},i)=>{
   candle.visible=S.buried.includes(i);
-  bones.visible=!candle.visible&&S.fieldKills.includes(firstGrave+i)
+  bones.visible=active(S,'graves')&&!candle.visible&&S.fieldKills.includes(firstGrave+i)
  });
  a.chimes.forEach(({glow},i)=>glow.visible=song.slice(0,S.peal).includes(i));
  a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
@@ -359,7 +359,7 @@ $('copy').onclick=e=>{
  if(mode==='map'&&b.hasAttribute('data-map')){showRoads=!showRoads;drawMap();return}
  if(mode==='skills')return skillClick(b);
  if(mode==='shop')return shopClick(b);
- if(mode==='journal'&&Object.hasOwn(quests,b.dataset.track)&&!done(S,b.dataset.track)){
+ if(mode==='journal'&&active(S,b.dataset.track)){
   S.track=S.track===b.dataset.track?'':b.dataset.track;save();run();return
  }
  if(mode!=='inventory')return;
@@ -397,12 +397,12 @@ function mapTitle(){return S.zone?'Drowned Foundry':showRoads?'Lowmere Marches':
 function mapBody(){
  if(S.zone)return mapPage(S);
  const body=showRoads?trailMap(S):townMap(S);
- const target=S.track&&!done(S,S.track)?questGoal(S,foes,firstGrave):null;
- return questMap(body,S,showRoads,target)+'<button class="mapSwitch" data-map>'+(showRoads?'View town streets':'View countryside')+'</button>'
+ return body+'<button class="mapSwitch" data-map>'+(showRoads?'View town streets':'View countryside')+'</button>'
 }
 function drawMap(){$('heading').textContent=mapTitle();$('copy').innerHTML=mapBody()}
 function panel(type){
  if(type==='map')showRoads=!S.zone&&(outside(S)||S.riding);
+ $('panel').classList.toggle('requestPanel',type==='request');
  $('panel').classList.toggle('journal',type==='journal');
  $('panel').classList.toggle('atlas',type==='map'&&!S.zone);
  $('panel').classList.toggle('talents',type==='skills');
@@ -414,10 +414,11 @@ function panel(type){
  let [heading,body,ok,back]={
  skills:['Skill Tree',type==='skills'?skillPage(S,selectedSkill,false,icon):'','Resume',null],
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
+ request:type==='request'?conversation(S,speakerKey,questIcons,icon('bell')):null,
  journal:['Quest Journal',type==='journal'?journal(S,firstGrave,questIcons,icon('bell')):'','Resume',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[type==='map'?mapTitle():'',type==='map'?mapBody():'','Resume',null],
- guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to track a quest. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -427,6 +428,7 @@ function panel(type){
  $('back').hidden=!back;$('back').textContent=back
 }
 function accept(){
+ if(mode==='request'){resolveRequest();return}
  if(mode==='guide')title();
  else if(['pause','map','journal','inventory','shop','skills'].includes(mode))run();
  else if(mode==='restart'||mode==='win')begin(true);
@@ -584,9 +586,8 @@ function hurtFoe(e,n){
  e.hp-=n;e.flash=time+.19;
  if(e.hp>0)return;
  e.obj.visible=false;(S.zone?S.kills:S.fieldKills).push(e.id);payout(e.x,e.z,bounty(e.kind));
- if(e.kind==='skeleton'){
-  S.track||='graves';
-  message('Lay '+graves[e.id-firstGrave].name+'’s bones in the blue-lit grave.',quests.graves.name)
+ if(e.kind==='skeleton'&&active(S,'graves')){
+  message('Lay '+graves[e.id-firstGrave].name+'’s bones to rest in the parish yard.',quests.graves.name)
  }
  if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
  const drain=attributes().drain;
@@ -769,63 +770,81 @@ function ring(){
 function remaining(site){
  return foes.filter(e=>e.obj.visible&&defenders[e.id][3]===site)
 }
+// Journal pins change the task text only. Navigation comes from landmarks.
 function goal(){
- if(!S.zone&&S.track&&!rite&&!done(S,S.track))return questGoal(S,foes,firstGrave);
- if(!S.zone&&outside(S)){
-  const p=nearestShrine(S),i=shrines.indexOf(p),guard=remaining(i);
-  if(S.shrines.includes(i)){
-   const next=shrines.filter((_,j)=>!S.shrines.includes(j)).sort((a,b)=>near(a.x,a.z)-near(b.x,b.z))[0];
-   if(next)return ['Ride to '+next.name,next.x,next.z,4];
-   const gate=[[-39,1],[39,1],[-8,-20],[8,30]].sort((a,b)=>near(...a)-near(...b))[0];
-   return ['Return to Lowmere',...gate,3]
-  }
-  if(near(p.x,p.z)>19)return ['Reach '+p.name,p.x,p.z,4];
-  if(!guard.length)return ['Light the shrine',p.x,p.z,2.7];
-  const e=guard.sort((a,b)=>near(a.x,a.z)-near(b.x,b.z))[0];
-  return ['Defeat the guardians · '+guard.length,e.x,e.z,2.6]
- }
- if(!S.zone&&S.riding){
-  const gate=[[-39.6,1],[39.6,1],[-8,-20.6],[8,30.6]].sort((a,b)=>near(...a)-near(...b))[0];
-  return ['Ride beyond the gates',...gate,3]
- }
  if(S.zone){
- if(!S.valve)return ['Open the sluice',-7,-1,1.95];
- if(!S.blessed)return ['Bless the water at the font',7,-1,2.1];
- if(!S.shell)return [lure?'Watch the crossing':'Strike the hanging bell',0,-2.12,2.8];
- return [S.gate?'Climb to the chapel':'Unbolt the chapel stair',0,7,2.5]
+  if(!S.valve)return 'Open the sluice';
+  if(!S.blessed)return 'Bless the water at the font';
+  if(!S.shell)return lure?'Watch the crossing':'Strike the hanging bell';
+  return S.gate?'Climb to the chapel':'Unbolt the chapel stair'
  }
- if(S.cured)return ['Leave Lowmere by wagon',0,13.3,2.55];
- if(!S.met)return ['Speak with Nell',-2.1,1,2.19];
- if(!S.herb)return questGoal(S,foes,firstGrave);
- if(!S.nell)return ['Treat Nell',-2.1,1,2.32];
- if(!S.treated)return ['Examine Tomas in the chapel',0,-15.1,2.08];
- if(!S.shell&&!S.ward&&!S.free)return ['Enter the mill or ward Tomas first',-11,-1.95,2.39];
- if(!S.shell&&S.free)return ['Descend beneath the mill',-11,-1.95,2.35];
- if(!S.free){
- if(!S.ward)return ['Draw a ward around Tomas',0,-15.1,2.22];
- if(!rite)return ['Ring the bell at the golden seal',0,-9.28,.58];
- return [rite===1?'Wait for the shadow':rite===2?'Strike the shadow':'Banish the Drowner',0,-9.28,2.56]
+ if(rite)return rite===1?'Wait for the shadow':rite===2?'Strike the shadow':'Banish the Drowner';
+ if(active(S,S.track))return questGoal(S,S.track,firstGrave);
+ if(outside(S)){
+  const p=nearestShrine(S),i=shrines.indexOf(p);
+  if(near(p.x,p.z)>19||S.shrines.includes(i))return 'Explore the Marches';
+  const n=remaining(i).length;
+  return n?'Defeat the guardians · '+n:'Light the shrine'
  }
- return ['Draw water from the well',4.3,-2.8,2]
+ if(S.cured)return 'Leave Lowmere by wagon';
+ if(!S.met)return 'Speak with Nell near the well';
+ if(!S.nell)return 'Explore Lowmere';
+ if(!S.treated)return 'Examine Tomas in the chapel';
+ if(!S.shell&&!S.ward&&!S.free)return 'Enter the mill or ward Tomas first';
+ if(!S.shell&&S.free)return 'Descend beneath the mill';
+ if(!S.free)return S.ward?'Ring the bell at the golden seal':'Draw a ward around Tomas';
+ return 'Draw water from the well'
 }
 function face(x,z,pitch=-.13){
  let target=Math.atan2(S.x-x,S.z-z);
  autoFace={yaw:S.yaw+Math.atan2(Math.sin(target-S.yaw),Math.cos(target-S.yaw)),pitch}
 }
-function finishQuest(key,text){
+let speakerKey='';
+function updateSigns(){
+ for(const {key,body,sign} of W.givers){
+  const d=near(body.position.x,body.position.z);
+  const claim=ready(S,key);
+  sign.visible=d<17&&d>.42&&(!S.contracts[key]||claim);
+  if(!sign.visible)continue;
+  sign.material=claim?W.signs.reward:W.signs.offer;
+  const size=clamp(.39+d*.055,.48,1.14);
+  sign.scale.set(size*.75,size,1);
+  sign.position.y=1.99+size*.47+(reduce?0:.04*Math.sin(3*time))
+ }
+}
+function talk(key){
  const q=quests[key];
- if(S.track===key)S.track='';
- payout(S.x,S.z,q.gold);blessing();
- progress(text,q.name+' · Complete')
+ if(done(S,key)){
+  message(key==='herbs'&&!S.treated?'“Please take the second dose to Tomas in the chapel.”':q.end,q.giver);
+  return
+ }
+ speakerKey=key;panel('request')
+}
+function resolveRequest(){
+ const key=speakerKey,q=quests[key];
+ speakerKey='';run();
+ if(!q||done(S,key))return;
+ if(!active(S,key)){
+  S.contracts[key]='active';S.track=key;
+  if(key==='herbs')S.met=true;
+  tone(392,.32);tone(586,.45,.14,586,.13);
+  progress(q.name,'Quest accepted')
+ }else if(ready(S,key)){
+  S.contracts[key]='paid';
+  if(key==='herbs')S.nell=true;
+  if(S.track===key)S.track='';
+  if(q.gold)payout(S.x,S.z,q.gold);
+  blessing();progress(key==='herbs'?'Take the second dose to Tomas in the chapel.':q.end,q.name+' · Complete')
+ }else if(key==='ferry'&&S.post===1){
+  S.post=2;progress('“Would you ring the south bell once for him?”','Ada')
+ }
 }
 function questUse({quest,i}){
  const title=quests[quest].name;
- if(done(S,quest)){
-  if(quest==='ferry')message('“I hear him on the water again. Thank you.”','Ada');
-  if(quest==='song'){W.chimes[i].struck=time;chime(bells[i][3])}
+ if(!active(S,quest)||ready(S,quest)){
+  if(quest==='song'&&S.contracts.song){W.chimes[i].struck=time;chime(bells[i][3])}
   return
  }
- S.track=quest;
  if(quest==='herbs'){
   if(S.picked.includes(i))return;
   S.picked.push(i);S.herb=S.picked.length===patches.length;
@@ -834,14 +853,12 @@ function questUse({quest,i}){
  }else if(quest==='graves'){
   if(!S.fieldKills.includes(firstGrave+i)||S.buried.includes(i))return;
   S.buried.push(i);chime(220);
-  if(done(S,quest))finishQuest(quest,'Three flames burn in the parish yard. Rest in peace.');
+  if(ready(S,quest))progress('Three flames burn in Parish Yard. Return to Silas in Lion Square.',title);
   else progress(graves[i].name+' rests beneath the earth. · '+S.buried.length+'/3',title)
  }else if(quest==='ferry'){
   if(i===0&&!S.post){
    S.post=1;tone(523,.45);progress('“Ada, when the south bell rings, I’ll know the way home.” Find her near the belfry.',title)
-  }else if(S.post===1&&i===1){
-   S.post=2;progress('“His handwriting… Would you ring the south bell once for him?”','Ada')
-  }else progress(S.post?'“One last toll, please.”':'“The ferry never came back. Could you search the jetty at Mirror Tarn?”','Ada')
+  }
  }else if(quest==='song'){
   if(remaining(0).length)return progress('The guardians hold the bells silent. Defeat them first.',title);
   W.chimes[i].struck=time;chime(bells[i][3]);
@@ -849,20 +866,26 @@ function questUse({quest,i}){
    S.peal=0;tone(92,.8);progress('The bells fall silent. “First the lark, then the roots, last the heart.”',title)
   }else{
    S.peal++;
-   if(done(S,quest))finishQuest(quest,'A perfect peal echoes down the valley.');
+   if(ready(S,quest))progress('The peal echoes down the valley. Return to Ivo at the chapel steps.',title);
    else progress('The '+bells[i][2].toLowerCase()+' note holds. · '+S.peal+'/3',title)
   }
  }
 }
 function interact(which){
  if(which?.quest)return questUse(which);
+ if(which?.body&&which.key){
+  const {body,folk,key}=which;
+  if(folk)folk.wait=3.7;
+  face(body.position.x,body.position.z,-.09);
+  return talk(key)
+ }
  if(typeof which==='number'){shop=browse(S,which);panel('shop');return}
  if(typeof which==='object'&&which.body){
   which.wait=3.7;
   const p=which.body.position;face(p.x,p.z,-.09);
   message('“'+(S.cured?'Clean water at last. Bless you, cleric.':which.line)+'”',which.name,3.7);return
  }
- const focus={nell:[-2.1,1],tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],valve:[-7,-1],font:[7,-1]};
+ const focus={tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
  case 'horse':mount();break;
@@ -877,13 +900,6 @@ function interact(which){
  }
  case 'chest':claim();break;
  case 'vault':message('Find the Sun Seal in the west and the Moon Seal in the east.','Vault of Vows');break;
- case 'nell':
- if(!S.nell)S.track='herbs';
- if(!S.met&&S.herb)S.met=true;
- if(!S.met){S.met=true;progress('“My brother and I are burning up. Bring five blue feverwort blooms. One grows here and one along each road out of town.”','Nell, millwright');break}
- if(!S.herb){progress('“We still need '+(5-S.picked.length)+' more. Follow the roads beyond the gates.”','Nell');break}
- if(!S.nell){S.nell=true;S.track='';blessing();progress('“Thank you. Please check on my brother Tomas in the chapel.”','Nell');break}
- message('“The mill hatch is open. The river tunnel also leads below.”','Nell');break;
  case 'tomas':
  if(!S.nell){message('The man shivers. The millwright outside may know why.','The sick man');break}
  if(!S.treated){S.treated=true;blessing();progress('His fever breaks, but his reflection is still pulling a rope.','Tomas');break}
@@ -891,8 +907,8 @@ function interact(which){
  message(S.free?'“Meet me at the well when the water runs clear.”':'“It knows my name.”','Tomas');break;
  case 'fountain':S.hp=maxHP();S.grace=maxGrace();blessing();progress('The water restores your health and Grace.','Lion Fountain');break;
  case 'belfry':chime(174);
- if(S.post===2){
-  S.post=3;finishQuest('ferry','Across the still water, a single oar answers the bell.');break
+ if(active(S,'ferry')&&S.post===2){
+  S.post=3;progress('A single oar answers the bell. Speak with Ada.',quests.ferry.name);break
  }
  message('A deep note rolls over the rooftops.','South bell',2.4);break;
  case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Chapel altar');break;
@@ -927,7 +943,15 @@ function action(){
   at('shrine',p.x,p.z,S.shrines.includes(i)?'Rest at the shrine':'Light the shrine',3.1)
  }
  if(S.cured)at('wagon',0,13.3,'Take the road out',3);
- at('nell',-2.1,1,S.met&&!S.nell&&S.herb?'Give Nell feverwort':'Talk to Nell');
+ for(const npc of W.givers){
+  const {key,body}=npc,{x,z}=body.position;
+  // End the sight line just before the villager’s own collider.
+  const d=near(x,z),t=d>.48?1-.48/d:0;
+  if(d>2.6||!sight(S.x+(x-S.x)*t,S.z+(z-S.z)*t))continue;
+  const name=quests[key].giver;
+  const label=ready(S,key)?'Turn in quest · '+name:key==='ferry'&&S.post===1?'Give Ada the letter':'Talk to '+name;
+  at(npc,x,z,label)
+ }
  questActions(S,firstGrave,at);
  at('mill',-11,-1.95,'Descend the mill hatch',2.72);
  at('river',13,-8.52,'Enter the overflow tunnel',3.2);
@@ -949,6 +973,7 @@ function action(){
  }
  if(!actions.length&&!rite&&!S.riding){
   for(const f of W.folk){
+   if(f.givesQuest)continue;
    const {x,z}=f.body.position,d=near(x,z);
    if(d<2.44&&d>.4&&(S.x-x)*Math.sin(S.yaw)+(S.z-z)*Math.cos(S.yaw)>.68*d&&sight(x,z)){
     at(f,x,z,'Talk to '+f.name)
@@ -1190,7 +1215,7 @@ function combat(dt){
  }
 }
 function overworld(dt){
- walkTown(W,S,dt);
+ walkTown(W,S,dt);updateSigns();
  W.horse.body.position.y=1+(reduce?0:.015*Math.sin(time*2.1));
  W.horse.visible=!S.riding&&near(S.horse.x,S.horse.z)>.62;
  W.scene.fog.density=.023-.009*clamp((Math.max(Math.abs(S.x)-34,Math.abs(S.z-5)-20))/18,0,1);
@@ -1230,42 +1255,20 @@ function hud(){
  $('gain').hidden=time>=goldUntil;
  scatteredGold();
  combatHUD();
- let [text,x,z,y]=goal();
+ let text=goal();
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
  const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
-  if(!has(room.id)){
-   x=room.x;z=room.z;y=1.9;text='Search for treasure';
-   if(fightingWarden)text='Defeat the Vault Warden'
-  }else if(room.id==='crown'){x=0;z=-15.42;y=2;text='Return to the casting hall'}
-  else if(S.z> -4.6){
-   x=Math.sign(S.x)*(S.z>5.8?19:15);z=S.z>5.8?5.8:-4.6;y=1.8;text='Explore the next chamber'
-  }else{x=Math.sign(S.x)*10.4;z=-9;y=1.8;text=unlocked()?'Vault open · North of the hall':'Return to the casting hall'}
- }else if(S.zone&&S.z>6&&Math.abs(S.x)>2.1){x=7.36*Math.sign(S.x);z=5.36;y=1.65;text='Pass through the outer arch'}
- // Guide a rider through the appropriate gate before pointing down the road.
- if(!S.zone&&!outside(S)&&outside({x,z})){
-  const gate=x>40?[39.6,1]:x< -40?[-39.6,1]:z< -20?[-8,-20.6]:[8,30.6];
-  if(near(...gate)>4){[x,z]=gate;y=2.9}
- }
- if(!inBattle()&&!S.riding&&z> -7&&S.z< -8&&Math.abs(S.x)<5){x=0;z=-6.47;y=1.65}
- if(!inBattle()&&!S.riding&&Math.abs(x)<5&&z>=-19&&z< -10&&(S.z> -7.4||Math.abs(S.x)>5)){x=0;z=-8.25;y=2.1}
- if(!inBattle()&&!S.riding&&Math.abs(x)<5&&z>=-19&&S.z< -7.9&&Math.abs(S.x)>5.25){x=6.25*Math.sign(S.x);z=-6.8;y=1.78}
+  if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
+  else if(room.id==='crown')text='Return to the casting hall';
+  else if(S.z> -4.6)text='Explore the next chamber';
+  else text=unlocked()?'Vault open · North of the hall':'Return to the casting hall'
+ }else if(S.zone&&S.z>6&&Math.abs(S.x)>2.1)text='Pass through the outer arch';
  const t=$('task');if(t.textContent!==text)t.textContent=text;
- let m=$('marker'),target=tmp.set(x,y,z),d=near(x,z);
- glint.position.set(x,y-.27,z);glint.visible=d>2.5;
- let ahead=v.copy(target).sub(player).applyQuaternion(cam.quaternion.clone().invert());
- let side=ahead.x>=0?1:-1,behind=ahead.z>-.01;
- target.project(cam);
- let edge=behind||Math.abs(target.x)>.91;
- let xx=edge?side*.89:target.x,yy=edge?0:clamp(target.y,-.48,.61);
  const closeFight=inBattle()&&foes.some(e=>e.obj.visible&&e.aggro&&near(e.x,e.z)<6&&sight(e.x,e.z));
  $('hud').classList.toggle('fighting',!!closeFight);
- m.hidden=closeFight||d<2.35||!!lure||fightingWarden;m.classList.toggle('edge',edge);
- m.style.left=(50+50*xx)+'%';m.style.top=(50-50*yy)+'%';
- m.firstElementChild.style.transform='rotate('+(edge&&side<0?-135:45)+'deg)';
- m.lastElementChild.textContent=Math.round(d)+' m';
  const a=action(),p=$('prompt');p.hidden=!a;
  if(a&&p.dataset.action!==a.label){p.dataset.action=a.label;p.innerHTML='<kbd>'+(touch?'Tap':a.input)+'</kbd> '+a.label}
  $('aim').style.background=time<hit?'#ff5745':'#ffefda';
@@ -1307,6 +1310,11 @@ function look(dx,dy){
  S.yaw-=dx*(touch?.005:.0027);S.pitch=clamp(S.pitch-dy*(touch?.005:.0027),-1.25,1.23)
 }
 addEventListener('keydown',e=>{
+ if(mode==='request'){
+  if(e.code==='Escape'){speakerKey='';run()}
+  else if(!e.repeat&&e.code==='KeyE')accept();
+  return
+ }
  if((mode==='play'||mode==='inventory')&&!e.repeat&&['Digit1','Digit2'].includes(e.code)){
   const potion=e.code==='Digit1'?'red':'blue';
   if(mode==='inventory')selectedItem=potion;
@@ -1416,7 +1424,7 @@ $('audio').onclick=()=>{
 $('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 if(!document.fullscreenEnabled)$('fullBtn').hidden=true;
 $('begin').onclick=()=>begin();$('guide').onclick=()=>panel('guide');$('fresh').onclick=()=>panel('restart');
-$('ok').onclick=accept;$('back').onclick=title;
+$('ok').onclick=accept;$('back').onclick=()=>{if(mode==='request'){speakerKey='';run()}else title()};
 $('chart').onclick=()=>panel('map');$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('mount').onclick=mount;
 $('dodge').onpointerdown=e=>{
  if(!S.riding)return dodge();

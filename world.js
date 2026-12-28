@@ -1,8 +1,8 @@
-import {patches,graves,letter,widow,bells} from './quests.js?v=0.14.0';
-import {roads,shrines,defenders} from './marches.js?v=0.14.0';
-import {populate} from './lowmere.js?v=0.14.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.14.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.14.0';
+import {patches,graves,letter,widow,bells,quests} from './quests.js?v=0.15.0';
+import {roads,shrines,defenders} from './marches.js?v=0.15.0';
+import {populate} from './lowmere.js?v=0.15.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.15.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.15.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -468,11 +468,8 @@ export function village(){
  // The harvestable herbs stay anchored to their stems from every angle.
  const leaves=sprite(herbs,'quest',2,0,.57,0,1.35,1.35,0xffffff,true);
  const cross=leaves.clone();cross.rotation.y=PI/2;herbs.add(cross);
- for(let j=0;j<12;j++){
-  const x=rnd()*1.2-.6,z=rnd()-.5,h=.43+rnd()*.86;
-  gem(herbs,x,h,z,.013,.026,.013,cyan)
- }
- halo(herbs,0,.51,0,2.5,0x3cfff5,.45);batch(herbs);
+ // Keep scenery placement stable after removing the old glowing particles.
+ for(let j=0;j<36;j++)rnd();
  W.patches=patches.map(([x,z],i)=>{
   if(!i)return herbs;
   const bloom=herbs.clone();bloom.position.set(x,.05,z);scene.add(bloom);return bloom
@@ -501,15 +498,43 @@ export function village(){
  countryside(W);encounters(W,defenders);questSites(W);
  batch(g);return W
 }
+// Pixel glyphs share the sprites' depth test, so walls hide the signs too.
+function signMaterial(question){
+ const c=document.createElement('canvas');c.width=18;c.height=24;
+ const g=c.getContext('2d'),pixels=[];
+ const rows=question?[
+  '  ######  ',' ######## ','###    ###','###    ###','       ###','      ####','     #### ','    ####  ','   ####   ','   ###    ','   ###    '
+ ]:['  ######  ','  ######  ','  ######  ','  ######  ','  ######  ','  ######  ','   ####   ','   ####   ','   ####   ','   ####   ','    ##    '];
+ rows.push('','', '    ##    ','   ####   ','   ####   ','    ##    ');
+ rows.forEach((row,y)=>[...row].forEach((p,x)=>{if(p==='#')pixels.push([x+4,y+3])}));
+ for(const [x,y] of pixels){g.fillStyle='#351706';g.fillRect(x-1,y-1,3,4)}
+ for(const [x,y] of pixels){
+  g.fillStyle=y<5?'#ffffc2':x<8?'#ffed65':x<10?'#ffca21':'#f3980b';
+  g.fillRect(x,y,1,1)
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ map.magFilter=map.minFilter=T.NearestFilter;
+ return new T.SpriteMaterial({map,transparent:true,depthWrite:false,alphaTest:.5})
+}
 function questSites(W){
  const {scene}=W,old=seed;
  const [x,z]=widow;
- sprite(scene,'quest',1,x,.94,z,1.94);shade(scene,x,z,1.2);
+ const ada=group(scene,x,0,z);
+ sprite(ada,'quest',1,0,.94,0,1.94);shade(scene,x,z,1.2);
+ W.signs={offer:signMaterial(false),reward:signMaterial(true)};
+ W.givers=Object.entries(quests).map(([key,q])=>{
+  const folk=W.folk.find(f=>f.name===q.giver);
+  if(folk)folk.givesQuest=true;
+  const body=key==='herbs'?W.nell:key==='ferry'?ada:folk.body;
+  const sign=add(body,new T.Sprite(W.signs.offer),0,2.34,0);
+  sign.visible=false;
+  return {key,body,sign,folk}
+ });
  halo(scene,x,1.25,z,1.4,0xffc05a,.48);
  W.satchel=group(scene,letter[0],.28,letter[1]);
  const bag=sprite(W.satchel,'quest',3,0,.38,0,1.02,1.02,0xffffff,true);
  bag.rotation.x=-.45;
- halo(W.satchel,0,.5,0,2.6,0xffc764,.55);
+
  W.rests=graves.map(({plot:[x,z]})=>{
   const bones=group(scene,x,.47,z+.15),candle=group(scene,x,.4,z);
   for(const s of [-1,1]){
@@ -519,7 +544,7 @@ function questSites(W){
    gem(candle,.35*s,.42,0,.06,.14,.06,fire)
   }
   halo(candle,0,.46,0,2.2,0xffb441,.75);
-  gem(bones,0,.58,0,.12,.26,.12,cyan);halo(bones,0,.52,0,2.6,0x34cdff,.88);
+  halo(bones,0,.1,0,1.15,0x7ec4ff,.28);
   return {bones,candle}
  });
  W.chimes=bells.map(([x,z],i)=>{

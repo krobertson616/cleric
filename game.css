@@ -41,11 +41,8 @@ article button{margin:14px auto 0}#copy{line-height:1.52;margin:16px 0 24px;colo
 #hud{text-shadow:0 1px 3px #000,0 1px 7px #000}
 #mission{position:absolute;top:4%;left:3%;max-width:70%;padding:5px 15px;border-left:2px solid var(--gold);background:linear-gradient(90deg,#08111a97,transparent)}
 small{letter-spacing:.16em;font-size:13px;color:var(--gold);text-transform:uppercase}#task{font:clamp(16px,1.42vw,23px) var(--royal);margin-top:4px}
-#aim,#marker,#dialog,#prompt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#aim,#dialog,#prompt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 #aim{width:6px;height:6px;background:#fff3d4;box-shadow:0 0 3px #000;transform:rotate(45deg) translate(-50%,-50%);transform-origin:0 0}
-#marker{text-align:center;color:#ffe39e;font-size:14px}
-#marker b{display:block;margin:0 auto 6px;width:15px;height:15px;border:1.6px solid #ffda84;box-shadow:0 0 8px #f7b54f;transform:rotate(45deg);background:#ffdc77;background-clip:content-box;padding:3px}
-#marker.edge b{border-width:3px 3px 0 0;box-shadow:none;background:none}
 #dialog,#prompt{background:linear-gradient(90deg,transparent,#03111ce8 13%,#03111cec 87%,transparent);padding:12px 55px;top:78%;text-align:center;font:italic clamp(18px,1.55vw,26px) Georgia;max-width:95%;width:max-content}
 #dialog small{display:block;font:13px DM;letter-spacing:.18em;margin-bottom:5px}
 #prompt{top:60%;font:18px DM;pointer-events:auto;cursor:pointer}
@@ -77,8 +74,6 @@ kbd{font:14px DM;display:inline-block;padding:3px 8px;margin:0 5px 0 10px;backgr
 #hp{height:15px;border:2px ridge #ffd88b;box-shadow:0 0 0 1px #110d10,0 0 0 2px #796346}
 #hp i{background:linear-gradient(#ffa777,#dc4c34 30%,#a61c20 65%,#75222a 75%)}#grace{font-size:16px;color:#7edfff}
 kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
-#marker{font:bold 15px Georgia;text-shadow:1px 1px 1px #000,-1px -1px 1px #000,0 2px 8px #000}
-#marker b{outline:1px solid #311808}#marker.edge b{outline:none}
 #dialog{top:75%;background:linear-gradient(90deg,transparent,#030411fa 9%,#040412f7 91%,transparent);font-style:normal;line-height:1.36}
 #prompt{top:62%;color:#ffebb8}
 #dialog small{font:14px var(--royal);color:#ffca6e}
@@ -411,6 +406,25 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
 .questEntry footer{margin-top:auto;justify-content:space-between;color:var(--gold);font-size:14px}
 .questEntry button{margin:0;border:1px solid #c7a26a;background:#151e2d;color:#ffdf98;padding:6px 13px}
 .questEntry button[aria-pressed=true]{background:#edc27e;color:#201708}
-.questHelp,.questKey{font-size:14px;color:#ffc;margin:12px 0 0}
+.questHelp{font-size:14px;color:#ffc;margin:12px 0 0}
 @media(max-width:690px){.journal #copy .questList{grid-template-columns:1fr}#panel.journal article{padding:14px}.questEntry h3{font-size:19px}#journal{font-size:12px;margin-left:6px}}
 @media(max-height:760px){#panel.journal article{padding:12px 18px}.questEntry img{width:40px;height:40px}.questEntry{padding:9px 12px}.questEntry p{font-size:14px}.journal #heading{font-size:26px}}
+
+/* Parish requests */
+#panel.requestPanel article{width:min(540px,94vw);padding:26px 34px 18px;touch-action:pan-y;background:radial-gradient(ellipse at 50% 0,#233349,#0a121f 75%)}
+.requestPanel #heading{font:15px DM;color:#f2c67c;letter-spacing:.13em;text-transform:uppercase;margin:9px 0}
+.requestPanel article>small{display:none}
+.requestPanel #copy{margin:10px 0 18px}
+.request header{display:flex;flex-direction:column;align-items:center;gap:6px}
+.request img{width:78px;height:78px;image-rendering:pixelated;filter:drop-shadow(0 4px 6px #0009)}
+.request h3,.blankJournal h3{font:normal clamp(22px,4vw,30px) var(--royal);margin:0;color:var(--linen)}
+.request blockquote{font:italic 19px/1.4 Georgia,serif;color:#fff0d7;margin:15px 0}
+.request p{margin:12px auto 16px;line-height:1.45}
+.request footer{border-block:1px solid #c8a46557;padding:10px;color:#d6c2a1;font-size:15px}
+.requestPanel #back{margin-top:7px;font-size:15px}
+#panel.journal article:has(.blankJournal){width:min(490px,94vw)}
+.blankJournal strong{display:block;font:bold 44px Georgia;color:#ffcf42;text-shadow:0 3px 0 #8f4909;margin-bottom:7px}
+.blankJournal p{margin:14px auto;max-width:360px;line-height:1.5}
+.journal #copy .questList:has(>:only-child){grid-template-columns:1fr}
+#panel.journal article:has(.questEntry:only-child){width:min(560px,94vw)}
+@media(max-height:660px){.request img{width:48px;height:48px}.request blockquote{font-size:16px;margin:8px 0}#panel.requestPanel article{padding:14px 20px}.request p{font-size:14px}}

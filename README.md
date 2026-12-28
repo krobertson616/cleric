@@ -10,12 +10,14 @@ Use WASD to move and the mouse to look. If the cursor stays visible after closin
 Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
 ## Quest journal
-Press J or tap Quests. Choose a lead to guide the compass and mark its destination on the map. Use E at each objective. Quests can also be completed without tracking them. Finish any optional quests before taking the wagon out of Lowmere.
+Look for a gold **!** above a nearby villager. Press E to talk, then select **Accept quest** or press E again. Escape leaves the offer open for later. A gold **?** means you can return to that villager and select **Claim reward**. Combat XP and enemy drops are immediate. Quest rewards are paid once, at turn-in.
 
-- **Five for the Fever** — Speak with Nell and gather five blue feverwort plants. Search High Street and the roads beyond the four gates. Bring the medicine to Nell, then take the second dose to Tomas. Older saves with a full dose keep it.
-- **Earth to Earth** — Go north from the Lion Fountain into Parish Yard. Each skeleton grants 20 XP and 7 gold. Bury the bones at each blue-lit grave to earn another 45 XP and 30 gold.
-- **The Last Crossing** — Retrieve the ferryman’s letter from the jetty at Mirror Tarn, visit Ada at the belfry and ring the south bell for 35 XP and 25 gold.
-- **The Abbey Peal** — Defeat the guardians at Briar Abbey. Use the clue in the journal to ring three bells in order for 60 XP and 40 gold. A wrong note resets the sequence.
+Press J or tap Quests for directions and progress. You can show one objective as text on the HUD. Use M to check landmarks and roads. Finish any optional quests before taking the wagon out of Lowmere.
+
+- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Bring her the medicine for 50 XP, then take the second dose to Tomas.
+- **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
+- **The Last Crossing** — Ada by the south belfry asks about Mirror Tarn. Bring her the letter, ring the south bell and talk to her again for 35 XP and 25 gold.
+- **The Abbey Peal** — Ivo at the chapel steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
 
 ## The Lowmere Marches
 Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the chapel. The Foundry entrances automatically dismount you.
