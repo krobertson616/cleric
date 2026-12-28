@@ -10,7 +10,7 @@ Choose Classic or Cinematic at the lower right of the title screen. Open `?look=
 Cinematic adds a panoramic Gothic skyline, higher resolution artwork, bump-mapped masonry, atmospheric lighting, directional shadows, bloom, rain and ripples. A lower-resolution mirror camera renders the flat streets of Lowmere. The city on the distant horizon is background scenery. Actors and first-person weapons still use illustrated frames. Reduced motion suppresses the falling rain and ripple animation. If frame rate is low, Classic is lighter on the GPU.
 
 ## Cathedral of Mercy
-Follow High Street north from the well and press E at the double doors. Twin towers frame the entrance, and the tallest spire rises about 45 metres. Inside the vaulted nave you’ll find Tomas, the altar, the seal and the original foundry shortcut.
+Climb the eight stone steps north of the well and press E on the landing to open the double doors. The new nave is about 17 metres across inside. Walk either side aisle past the pews to reach the candlelit chapels. Twin towers frame the entrance, and the tallest spire rises about 45 metres. Inside the vaulted nave you’ll find Tomas, the altar, the seal and the original foundry shortcut.
 
 Take the arch left of the high altar into the north cloister. On the right, Brother Bede tends the Book of Names in the library. The next room is Brother Lucan’s infirmary. Speak to him to restore health or use either bed to sleep until morning. The monks remain on duty overnight.
 

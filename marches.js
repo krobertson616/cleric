@@ -1,6 +1,6 @@
-import {graves} from './quests.js?v=0.24.0';
+import {graves} from './quests.js?v=0.25.0';
 // World coordinates are shared by the roads, map, shrines and their defenders.
-import {beyond} from './buildings.js?v=0.24.0';
+import {beyond} from './buildings.js?v=0.25.0';
 export const outside=({x,z})=>beyond(x,z);
 export const shrines=[
  {name:'Briar Abbey',x:-8,z:-86,guard:[[1,9,'husk'],[-4,4,'wraith'],[4,1,'husk']]},

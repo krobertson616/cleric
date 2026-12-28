@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.24.0';
-import {sprite,walkFrames} from './art.js?v=0.24.0';
+import {breadth,churchHeight,buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.25.0';
+import {sprite,walkFrames} from './art.js?v=0.25.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -25,7 +25,7 @@ const neighbours=[
  ['Eda',3,1.14,[[-39,-21],[-39,3,1],[-39,21],[-39,33],[-24,34,2],[-39,34]],'Take the stairs on your right at the Lion Inn. The bed upstairs is made up.'],
  ['Walt',0,1.22,[[-25,34],[-14,34,2],[2,34],[24,34,1],[33,34,2],[19,33.5],[-15,33.5]],'Hear that? Even down here, you can hear the wheel of the old mill.'],
  ['Greta',1,1.07,[[8,41.8],[8.1,34.4,2],[8,21.4],[19.5,21.4],[19.5,34],[8,34]],'The south road winds through the hills to Candle Farm.'],
- ['Jakob',0,1.18,[[-8.67,-30],[-7.83,-17,2],[-7.83,-7],[-7.6,3,2],[-7.83,-20]],'Follow the cathedral wall north for the abbey road.']
+ ['Jakob',0,1.18,[[-8.67,-30],[-8.67,-22],[-11.82,-22],[-11.82,-17,2],[-11.82,1.3],[-7.6,3,2],[-11.82,1.3],[-11.82,-22],[-8.67,-22]],'Follow the cathedral wall north for the abbey road.']
 ];
 
 export function populate(W,shade){
@@ -36,7 +36,7 @@ export function populate(W,shade){
   art.material=art.material.clone();
   art.material.color.setHex([0xffffff,0xffd6b8,0xc7e2ff,0xdeb4eb][Math.floor(index/4)%4]);
   shade(body,0,0,1.34,.84);
-  body.position.set(path[0][0],0,path[0][1]);
+  body.position.set(path[0][0],churchHeight(...path[0]),path[0][1]);
   return {name,type,speed,path,line,body,art,target:1,wait:0,phase:0,side:1,view:0}
  })
 }
@@ -71,7 +71,7 @@ export function walkTown(W,player,dt){
   f.art.scale.x=f.art.scale.y*(f.view===0?f.side:walking&&f.phase>=.5?-1:1);
   f.body.rotation.y=Math.atan2(ax,az);
   f.body.visible=range>.4;
-  f.body.position.y=walking?.029*Math.abs(Math.sin(f.phase*2*Math.PI)):0
+  f.body.position.y=churchHeight(p.x,p.z)+(walking?.029*Math.abs(Math.sin(f.phase*2*Math.PI)):0)
  }
 }
 
@@ -81,7 +81,7 @@ export function neighbourhood({x,z,cured}){
  if(z>31)return 'Hearth Row';
  if(Math.abs(x)>37)return x>0?'East Walk':'West Walk';
  if(z>18.2)return 'South Green';
- if(x>8.6&&x<22&&z< -1.45)return z< -12.5?'Autumn Cloister':'Parish Yard';
+ if(x>12.6&&x<25.5&&z< -1.45)return z< -12.5?'Autumn Cloister':'Parish Yard';
  if(x>17)return z< -3?'River Walk':'Lion Square';
  if(x< -28&&z<1.5)return 'Old Mill';
  if(x< -8)return 'Lantern Market';
@@ -93,10 +93,10 @@ export function townMap(s){
  // Draw the very same roads, house footprints and front steps used in play.
  const rect=(x,z,w,h,style)=>'<rect class="'+style+'" x="'+((x-w/2)*5)+'" y="'+((z-h/2)*5)+'" width="'+w*5+'" height="'+h*5+'"/>';
  const labels=[
-  [-24,-22,'Cloister Lane'],[0,-13,'Cathedral'],[0,-25,'Cloister'],[15,-16,'Arcade'],
-  [15,-7,'Parish Yard'],[-33,-5,'Mill'],[33,-7,'River'],
+  [-24,-22,'Cloister Lane'],[0,-13,'Cathedral'],[0,-25,'Cloister'],[19,-16,'Arcade'],
+  [19,-7,'Parish Yard'],[-33,-5,'Mill'],[33,-7,'River'],
   [26,3,'Lion Square'],[-18,3,'Market'],[0,10.7,'High Street'],
-  [26,12,'Lion Inn'],[-14.5,11,'Remedies'],[-14.5,-5,'Forge'],[-24,-5,'Helm'],[0,27.4,'Belfry'],
+  [26,12,'Lion Inn'],[-14.5,11,'Remedies'],[-15.65,-5,'Forge'],[-24,-5,'Helm'],[0,27.4,'Belfry'],
   [-14.2,21,'South Green'],[22,34,'Hearth Row']
  ].map(([x,z,label])=>'<text x="'+x*5+'" y="'+(z*5+4)+'">'+label+'</text>').join('');
  return '<svg class="plan townplan" viewBox="-242 -182 484 424" aria-label="Lowmere streets and entrances, north at top">'+
@@ -104,7 +104,8 @@ export function townMap(s){
  buildings.map(b=>{const door=b.z+3.2*b.face,to=streetZ(b);
   return rect(b.x,(to+door)/2,1.7,Math.abs(door-to),'street')+rect(b.x,b.z,6.4,6.4,b.loft?'loft':'house')+rect(b.x,door,1.76,.88,'entry')
  }).join('')+
- rect(15,-7.05,12,10.9,'border')+rect(15,-1.6,3,.6,'entry')+rect(0,-19,12.1,22,'house')+rect(0,-8,3.8,1,'entry')+rect(-3.8,-19,2,1,'entry')+
+ rect(19,-7.05,12,10.9,'border')+rect(19,-1.6,3,.6,'entry')+rect(0,-24.5,12.1,11,'house')+rect(0,-13.45,breadth*10.5,11.2,'house')+
+ [0,1,2,3].map(i=>rect(0,-4-i*.87,9.2,.44,'street')).join('')+rect(0,-8,3.22*breadth,1,'entry')+rect(-3.8,-19,2,1,'entry')+
  labels+'<circle cx="-24.25" cy="-8.4" r="5" fill="#60a8bf"/>'+
  (beyond(s.x,s.z)?'':'<g transform="translate('+(s.x*5)+' '+(s.z*5)+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -10L6 6L0 3L-6 6Z"/></g>')+'</svg>'+
  '<small>North is up &nbsp; · &nbsp; Gold thresholds mark doors &nbsp; · &nbsp; Copper roofs have stairs</small>'+

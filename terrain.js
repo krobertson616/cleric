@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {shrines} from './marches.js?v=0.24.0';
+import {churchHeight} from './buildings.js?v=0.25.0';
+import {shrines} from './marches.js?v=0.25.0';
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const terraces=[12,8,4,6];
@@ -25,7 +26,7 @@ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)
 
 // Use the exact triangles under the player's feet, including at a crest.
 export function elevation(x,z){
- if(Math.abs(x)<46&&Math.abs(z-6)<40)return 0;
+ if(Math.abs(x)<46&&Math.abs(z-6)<40)return churchHeight(x,z);
  const a=x/step+nx/2,b=z/step+nz/2;
  const i=Math.floor(a),j=Math.floor(b);
  if(i<0||i>=nx||j<0||j>=nz)return 0;

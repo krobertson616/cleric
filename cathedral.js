@@ -1,7 +1,9 @@
 import * as T from './vendor/three.module.min.js';
-import {ashlar,shingles,sprite,cathedralGlass} from './art.js?v=0.24.0';
+import {ashlar,shingles,sprite,cathedralGlass} from './art.js?v=0.25.0';
 
-export const breadth=1.18,rise=1.10;
+import {breadth} from './buildings.js?v=0.25.0';
+export const rise=1.10;
+const wingWidth=1.18;
 const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;
 const ivory=0xe1cba2, sand=0xb0a48d, lead=0x383750, brass=0xe2a44b;
 const masonry=0xffffff, slate=0xdddcef, shadow=0xafa9ae, lit=0xffd077;
@@ -10,6 +12,7 @@ const axis=new T.Vector3(0,1,0);
 // Assemble the ornament as static geometry. Each surface family is submitted
 // in one draw, including the many small stone ribs and repeated lancets.
 function builder(root){
+ let width=breadth;
  const parts=new Map(),geos=new Map(),colors=new Map();
  const face=new T.Matrix4(),matrix=new T.Matrix4(),v=new T.Vector3();
  const position=new T.Vector3(),scale=new T.Vector3(),rotation=new T.Quaternion();
@@ -26,7 +29,7 @@ function builder(root){
   const {position:xyz,uv}=geo.attributes;
   for(let i=0;i<xyz.count;i++){
    v.fromBufferAttribute(xyz,i).applyMatrix4(matrix);
-   part.p.push(v.x,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
+   part.p.push(v.x*width,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
    // Dominant plane for blockwork. Conical roofs wrap at the back.
    const a=geo.type==='BoxGeometry'?i<8?d:w:Math.PI*w;
    part.uv.push(uv.getX(i)*a/2.7,uv.getY(i)*(i>=8&&i<16&&geo.type==='BoxGeometry'?d:h)/2.7)
@@ -54,7 +57,7 @@ function builder(root){
   const [part,rgb]=begin(c),offset=part.p.length/3;
   points.forEach(([x,y,z],i)=>{
    v.set(x,y,z).applyMatrix4(face);
-   part.p.push(v.x,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
+   part.p.push(v.x*width,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
    part.uv.push(...(tex?tex[i]:[(x+z)/2.7,y/2.7]));
    if(i>=2)part.indices.push(offset,offset+i-1,offset+i)
   })
@@ -74,19 +77,19 @@ function builder(root){
     shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',
      '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 0.62;\n#endif')
    };
-   geo.scale(breadth,rise,1);
+   geo.scale(1,rise,1);
    const m=new T.Mesh(geo,mat);m.name='Cathedral · '+family;root.add(m)
   }
   for(const g of geos.values())g.dispose();
   cube.dispose()
  }
- return {wall,block,shaft,rod,panel,finish}
+ return {wall,block,shaft,rod,panel,finish,narrowWing(){width=wingWidth}}
 }
 
 export function cathedral(town,glow){
  const W={base:town.base,wall:(x,z,w,d)=>town.wall(x*breadth,z,w*breadth,d,0)};
  const halo=(g,x,y,...args)=>glow(g,x*breadth,y*rise,...args);
- const {wall,block,shaft,rod,panel,finish}=builder(W.base);
+ const {wall,block,shaft,rod,panel,finish,narrowWing}=builder(W.base);
  function cross(x,y,z,h){
   block(x,y+h*.5,z,.083*h,h,.09*h,brass);
   block(x,y+h*.68,z,.57*h,.082*h,.09*h,brass);
@@ -117,19 +120,21 @@ export function cathedral(town,glow){
   }
  }
  function rose(x,y,z,r,id){
+  // Keep radial tracery circular even on the wider facade.
+  const rx=r*rise/(z<-29?wingWidth:breadth);
   const edge=[],uv=[];
   for(let j=0;j<60;j++){
    const a=tau*j/60,u=cos(a),v=sin(a);
-   edge.push([x+r*u,y+r*v,z]);uv.push([.25+id*.5+.246*u,.75+.246*v])
+   edge.push([x+rx*u,y+r*v,z]);uv.push([.25+id*.5+.246*u,.75+.246*v])
   }
   panel(edge,'glass',uv);
   for(const [size,t,c] of [[1,.049,brass],[1.065,.062,ivory],[1.15,.038,sand]]){
-   const rim=a=>[x+size*r*cos(a),y+size*r*sin(a),z+.045];
+   const rim=a=>[x+size*rx*cos(a),y+size*r*sin(a),z+.045];
    for(let j=0;j<36;j++)rod(rim(tau*j/36),rim(tau*(j+1)/36),r*t,c)
   }
   for(let i=0;i<12;i++){
    const a=tau*i/12;
-   block(x+cos(a)*r*1.14,y+sin(a)*r*1.14,z+.07,r*.102,r*.102,.16,brass,a+Math.PI/4)
+   block(x+cos(a)*rx*1.14,y+sin(a)*r*1.14,z+.07,r*.102,r*.102,.16,brass,a+Math.PI/4)
   }
  }
  function pinnacle(x,y,z,r,h){
@@ -184,7 +189,11 @@ export function cathedral(town,glow){
   }
   block(0,6.97,.05,5.19,.15,.28,ivory);
   block(0,12.12,.05,5.19,.16,.28,ivory);
-  rose(0,9.54,.09,2.04,0);
+  rose(0,9.54,.09,2.13,0);
+  for(const s of both){
+   lancet(2.01*s,7.42,.105,.44,4.14,s>0?3:0);
+   shaft(1.65*s,7.11,.15,.05,4.93,ivory)
+  }
   cross(0,4.83,.11,1.25);
   for(let i=-3;i<=3;i++)lancet(i*.678,12.4,.06,.47,1.52,(i+3)%4)
  }
@@ -194,10 +203,12 @@ export function cathedral(town,glow){
  // Crossing and end gables, steep slate roof and gilded ridge.
  // The arch beside the altar opens into the north cloister.
  block(0,8.67,-19,10,10.66,.58);
- block(-4.59,1.67,-19,.82,3.34,.58);
- block(1.325,1.67,-19,7.35,3.34,.58);
- for(const x of [-4.21,-2.32])shaft(x,0,-18.57,.12,2.75,ivory);
- arch(-3.265,2.75,-18.57,.945,1.12,.117,ivory);
+ // The doorway in the new cross wall still lines up with the crypt corridor.
+ const left=-4.97/breadth,right=-2.73/breadth;
+ block((-5+left)/2,1.67,-19,5+left,3.34,.58);
+ block((5+right)/2,1.67,-19,5-right,3.34,.58);
+ for(const x of [left,right])shaft(x,0,-18.57,.09,2.75,ivory);
+ arch(-3.85/breadth,2.75,-18.57,(right-left)/2,1.12,.09,ivory);
  for(const z of [-8,-19]){
   for(const off of [-.26,.26])panel([[-5.23,14,z+off],[5.23,14,z+off],[0,18.44,z+off]],masonry);
   for(const s of both){
@@ -235,7 +246,7 @@ export function cathedral(town,glow){
    wall(x,z+1.8*d,d<0?Math.PI:0);
    block(0,17.26,.04,2,3.61,.09,0x19151a);
    for(const j of both)shaft(.98*j,15.35,.18,.11,3.62,ivory);
-   sprite(W.base,'autumn',5,x*breadth,17.26*rise,z+2*d,2.87,3.65,0xffffff,true);
+   sprite(W.base,'autumn',5,x*breadth,17.26*rise,z+2*d,3.61,3.82,0xffffff,true);
    for(const h of [15.19,20.39])block(0,h,.14,2.42,.085,.23,brass);
    arch(0,18.94,.14,1.049,1.19,.12,sand);
    for(let j=-2;j<=2;j++)block(j*.5,21.52,0,.28,.64,.32,sand);
@@ -245,9 +256,9 @@ export function cathedral(town,glow){
   }
   wall();spire(x,21.47,z,1.69,11.4);
   block(x,12.51,-7.15,1.43,.21,.64,ivory);
-  sprite(W.base,'autumn',4,x*breadth,13.47*rise,-6.92,2.72,2.83,0xffffff,true);
-  sprite(W.base,'autumn',7,s*5.32*breadth,2.09,-6.69,1.69,4.6,0xffffff,true);
-  halo(W.base,x*breadth,17.3*rise,-7.01,4.2,0xff964a,.14)
+  sprite(W.base,'autumn',4,x*breadth,13.47*rise,-6.92,3.31,2.90,0xffffff,true);
+  sprite(W.base,'autumn',7,s*5.32*breadth,2.09,-6.69,2.54,4.6,0xffffff,true);
+  halo(W.base,x,17.3,-7.01,4.2,0xff964a,.14)
  }
  // The crossing tower rises over the far end of the roof. A raised
  // clerestory runs over the monks' rooms, clear of their vaulted ceiling.
@@ -285,25 +296,17 @@ export function cathedral(town,glow){
   for(let i=0;i<=4;i++){
    const z=-8.37-spacing*i;
    if(i){
-    W.wall(5.69*s,z,.94,.84,0);
-    block(5.69*s,4.04,z,.82,8.08,.64,shadow);
-    for(const h of [.4,4.44,7.95])block(5.69*s,h,z,.99,.28,.86,sand);
-    pinnacle(5.72*s,8.14,z,.395,4.55);
-    // Arch over the east and west alleys to freestanding piers.
-    if(i<=3){
-     const a=7.61*s;
-     block(a,3.03,z,.52,6.06,.65,shadow);
-     W.wall(a*breadth,z,.58,.68,0);
-     for(const h of [.3,3.29,5.98])block(a,h,z,.71,.21,.79,ivory);
-     pinnacle(a,6.1,z,.28,2.61);
-     for(let j=0;j<6;j++){
-      const pt=t=>[(7.61-2.43*t)*s,5.91+5.1*Math.sqrt(t),z];
-      rod(pt(j/6),pt((j+1)/6),.18,sand)
-     }
-     rod([a,6.19,z],[5.16*s,11.85,z],.14,ivory)
+    const a=5.93*s;
+    W.wall(a,z,.49,.8);
+    block(a,3.71,z,.47,7.42,.71,shadow);
+    for(const h of [.38,3.81,7.39])block(a,h,z,.57,.24,.91,ivory);
+    pinnacle(a,7.5,z,.265,4.39);
+    // The flying buttresses land inside the edge of the walking lane.
+    for(const offset of [0,2.4]){
+     const pt=t=>[(5.93-.79*t)*s,4.54+offset+4.93*Math.sqrt(t),z];
+     for(let j=0;j<6;j++)rod(pt(j/6),pt((j+1)/6),.135,sand);
+     rod([a,4.84+offset,z],[5.16*s,10.01+offset,z],.115,ivory)
     }
-    rod([5.77*s,8.05,z],[5.12*s,11.71,z],.213,ivory);
-    rod([5.77*s,6.25,z],[5.12*s,8.91,z],.169,sand);
     block(5.22*s,11.04,z,.43,6.3,.34,sand)
    }
    if(i===4)continue;
@@ -319,6 +322,27 @@ export function cathedral(town,glow){
  }
 
 
+ // An open arcade separates the benches from the new side aisles.
+ for(const s of both){
+  const x=3.17*s;
+  for(let i=0;i<=4;i++){
+   const z=-8.37-spacing*i;
+   if(i>0&&i<4){
+    W.wall(x,z,.46,.72);
+    shaft(x,0,z,.157,6.02,masonry);
+    for(const d of both)shaft(x+.12*d,0,z,.064,6.02,ivory);
+    for(const h of [.11,.37,5.74,5.98])shaft(x,h,z,.23,.16,sand);
+    rod([x,6.07,z],[4.45*s,8.91,z],.13,ivory);
+    rod([x,6.07,z],[x*.56,10.25,z],.098,sand)
+   }
+   if(i<4){
+    wall(x,z-spacing/2,Math.PI/2);
+    arch(0,6.02,0,spacing/2,1.85,.154,ivory);
+    arch(0,6.02,0,spacing/2,2.11,.062,brass);
+    wall()
+   }
+  }
+ }
  // Four pointed stone vaults. Each web rises to the diagonal ribs and
  // closes at the ridge, with a brass boss above the aisle.
  const z0=-8.34,span=4.45;
@@ -353,18 +377,23 @@ export function cathedral(town,glow){
  halo(W.base,0,9.5,-18.12,9.5,0xff8739,.44);
  for(const s of both){
   lancet(s*3.62,5.15,-18.65,1.13,7.18,s>0?3:1);
-  lancet(s*1.25,1.33,-18.62,.88,4.02,s>0?1:2);
-  pinnacle(s*1.85,1.18,-18.25,.228,4.73);
-  shaft(s*1.85,.07,-18.25,.253,1.15,sand);
+  lancet(s*2.26,4.42,-18.62,.71,6.73,s>0?1:2);
+  shaft(s*1.16,.07,-18.25,.143,4.29,masonry);
+  for(const y of [.19,1.14,4.18])shaft(s*1.16,y,-18.25,.203,.18,ivory);
+  shaft(s*1.16,.29,-18.03,.041,3.91,brass);
+  pinnacle(s*1.16,4.37,-18.25,.124,1.93);
+  // Gilded canopies above the angel shrines at the end of each aisle.
+  arch(s*3.89,3.73,-18.44,.76,1.21,.082,ivory);
+  for(const side of both)shaft(s*3.89+side*.76,1.02,-18.45,.071,2.73,sand);
   for(const z of [-10.5,-13,-15.5,-18]){
-   block(s*4.4,2.12,z,.43,.16,.24,brass);
+   block(s*4.38,2.1,z,.67,.13,.15,brass);
    block(s*4.16,2.3,z,.081,.4,.081,brass)
   }
  }
- arch(0,4.37,-18.3,1.87,2.12,.116,ivory);
- arch(0,4.32,-18.31,1.66,1.96,.05,brass);
+ arch(0,4.37,-18.25,1.16,1.91,.093,ivory);
+ arch(0,4.32,-18.21,1.03,1.84,.037,brass);
  shaft(0,1.13,-17.97,.47,.44,brass,.23);
- cross(0,1.55,-17.97,3.92);
+ cross(0,1.55,-17.97,3.65);
  halo(W.base,0,4.11,-17.68,3.4,0xffae42,.47);
  for(const z of [-10.94,-16.14]){
   const y=z< -14?10.58:7.25;
@@ -382,7 +411,8 @@ export function cathedral(town,glow){
   }
   halo(W.base,0,y+.3,z,4.35,0xff9430,.38)
  }
- // Lower gabled range set into the rear wall of the nave.
+ // Retain the footprint of the monastic rooms behind the enlarged nave.
+ narrowWing();
  block(0,8.49,-24.56,.21,.22,11.3,brass);
  for(const s of both){
   block(2.52*s,6.68,-24.56,6.47,.22,11.5,slate,-s*.604);

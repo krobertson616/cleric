@@ -1,29 +1,29 @@
-import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.24.0';
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.24.0';
-import {cinematic} from './look.js?v=0.24.0';
-import {cinemaRenderer} from './cinema.js?v=0.24.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.25.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.25.0';
+import {cinematic} from './look.js?v=0.25.0';
+import {cinemaRenderer} from './cinema.js?v=0.25.0';
 let film;
-import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.24.0';
-import {moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.24.0';
-import {elevation} from './terrain.js?v=0.24.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.24.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.24.0';
-import {questIcons} from './art.js?v=0.24.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.24.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.24.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.24.0';
-import {createSmite} from './smite.js?v=0.24.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.24.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.24.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.24.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.24.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.24.0';
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.25.0';
+import {dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.25.0';
+import {elevation} from './terrain.js?v=0.25.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.25.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.25.0';
+import {questIcons} from './art.js?v=0.25.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.25.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.25.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.25.0';
+import {createSmite} from './smite.js?v=0.25.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.25.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.25.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.25.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.25.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.25.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.24.0';
+import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.25.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({autumn:true,minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:840,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:13,yaw:0,pitch:.28});
+const fresh=()=>({wideNave:true,autumn:true,minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:840,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:13,yaw:0,pitch:.28});
 let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -65,7 +65,20 @@ function load(){
     }
    }
   }
-  return restoreKit(restoreSkills(restoreQuests({...fresh(),...s,autumn:true,minster:true},s)),s)
+  if(!s.wideNave){
+   delete s.routines;
+   for(const p of [!s.zone&&s,s.horse]){
+    if(!p)continue;
+    const a=Math.abs(p.x);
+    if(s.autumn&&Math.abs(p.x+14.5)<3.2&&Math.abs(p.z+5.4)<3.2)p.x-=1.15;
+    else if(Math.abs(p.x+14)<3.2&&Math.abs(p.z+15.6)<3.2)p.x-=2.25;
+    else if(p.z< -1.25&&p.z> -12.7&&p.x>=9&&p.x<21)p.x+=4;
+    else if(p.z< -7.17&&p.z> -19.45&&a>=6&&a<11.23)p.x=Math.sign(p.x)*11.76;
+    else if(p.z< -8.3&&p.z> -18.65&&a>4.85&&a<6)p.x=Math.sign(p.x)*6.7;
+    else if(p.z< -1.25&&p.z> -12.7&&p.x>=21&&p.x<25.55)p.x=26.15
+   }
+  }
+  return restoreKit(restoreSkills(restoreQuests({...fresh(),...s,wideNave:true,autumn:true,minster:true},s)),s)
  }catch{}
 }
 function save(){
@@ -374,7 +387,7 @@ function overlook(){
 function drawOverlook(){
  const camera=new T.PerspectiveCamera(Math.min(100,Math.max(52,69/cam.aspect)),cam.aspect,.12,122);
  camera.rotation.order='YXZ';
- camera.position.set(36,34,35);camera.lookAt(5,19,-10);
+ camera.position.set(42,34,31);camera.lookAt(5,19,-10);
  const density=W.scene.fog.density;
  const hide=[W.dust,...W.givers.map(g=>g.sign)].filter(o=>o.visible);
  hide.forEach(o=>o.visible=false);
@@ -1585,15 +1598,15 @@ function overworld(dt){
  }
  const g=W;g.wheel.rotation.z+=!S.nell||S.cured?dt*.5:0;
  g.ward.rotation.y=time*.19;g.trap.rotation.y=-time*.16;
- g.nell.position.y=.05+.012*Math.sin(2*time);g.tomas.position.y=.062+.013*Math.sin(2*time);
+ g.nell.position.y=.05+.012*Math.sin(2*time);g.tomas.position.y=dais+.062+.013*Math.sin(2*time);
  if(near(-2.1,1)<5)g.nell.rotation.y=Math.atan2(S.x+2.1,S.z-1);
  shadow.visible=!!rite;tether.visible=rite===1||rite===2;
  if(rite){
  let f=clamp((time-sealTime)/2.36,0,1);
  if(f===1&&rite===1){rite=2;chime(180)}
- shadow.position.set(0,.17+.099*Math.sin(3*time),-14.9+f*5.62);shadow.rotation.y=Math.atan2(S.x,S.z-shadow.position.z);
+ shadow.position.set(0,dais+.17+.099*Math.sin(3*time),-14.9+f*5.62);shadow.rotation.y=Math.atan2(S.x,S.z-shadow.position.z);
  shadow.scale.setScalar(rite===3?.44:1.11);
- let attr=tether.geometry.attributes.position;attr.setXYZ(0,0,1,-15.1);attr.setXYZ(1,0,1,shadow.position.z);attr.needsUpdate=true;tether.frustumCulled=false
+ let attr=tether.geometry.attributes.position;attr.setXYZ(0,0,dais+1,-15.1);attr.setXYZ(1,0,dais+1,shadow.position.z);attr.needsUpdate=true;tether.frustumCulled=false
  }
 }
 function hud(){

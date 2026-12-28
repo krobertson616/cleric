@@ -1,4 +1,4 @@
-import {cinematic} from './look.js?v=0.24.0';
+import {cinematic} from './look.js?v=0.25.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';

@@ -1,5 +1,5 @@
-import {merchants} from './art.js?v=0.24.0';
-import {items,prices,owned,comparison,icon} from './inventory.js?v=0.24.0';
+import {merchants} from './art.js?v=0.25.0';
+import {items,prices,owned,comparison,icon} from './inventory.js?v=0.25.0';
 
 export const vendors=[
  {name:'Garrick',role:'Weaponsmith',stock:['frost','sword','mace','hammer'],line:'A quick blade or a heavy blow? Try the balance.'},

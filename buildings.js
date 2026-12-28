@@ -6,10 +6,10 @@ export const streets=[
  [0,3,92,4.4],[0,21,79,3.8],[-24,-22,31,3.4],[23.65,-22,31.7,3.4],[0,-31.75,17.4,2.8],[7.57,-26.9,2.38,10.5],[0,34,79,3.6],
  [-39,6,3.6,59],[39,6,3.6,59],
  [-19.5,18.5,3.5,31],[19.5,18.5,3.5,31],
- [-8.62,-15.5,2.84,37],[7.82,-9.5,1.85,25],[8,33,3.8,26],[-9.6,27.5,1.34,13],
+ [-8.62,-26.6,2.84,11.2],[-11.85,-9.5,2.15,25],[11.78,-9.5,2.16,25],[8,33,3.8,26],[-9.6,27.5,1.34,13],
  [0,22,4.83,11],[0,6,5,23],[0,-.76,24,12.4],[-21,3,29,10],[26,3,18,11],
- [-26,21,16,6],[26,21,16,6],[33,-3,3.7,12],[23.4,-9.5,2.7,25],[15,.3,3.6,5],
- [-19.3,-9.5,2.5,25],[-28.2,-9.5,2,25],[15,-16.5,14,1.6]
+ [-26,21,16,6],[26,21,16,6],[33,-3,3.7,12],[26.47,-4.2,2.35,14.4],[19,.3,3.6,5],
+ [-19.3,-9.5,2.5,25],[-28.2,-9.5,2,25],[17,-16.5,16,1.6]
 ];
 export const buildings=[
  {title:'Redsteel Forge',x:20.6,z:-4.3,face:1,color:0x992e33,merchant:0},
@@ -32,7 +32,7 @@ home('Abbey Lodge',-5.55,27.66,-1,'study',true);
 home('Finch Cottage',12,-28,1);
 home('The Old Bakery',20,-28.5,1,'bakery',true);
 home('Willow House',32.5,-28,1);
-home('Miller’s Rest',-14,-15.6,-1);
+home('Miller’s Rest',-16.25,-15.6,-1);
 home('Tallow House',14.5,-15.6,-1,'study');
 home('Garden Cottage',33.6,-15.6,-1);
 // Market and Lion Square have narrow lanes connecting to South Green.
@@ -54,7 +54,7 @@ home('The Bindery',24,40.5,-1,'study',true);
 home('Holly House',34,40,-1);
 // Keep local coordinates (including stairs) when loading a journey from the old streets.
 export const moves=[
- ['Redsteel Forge',-14.5,-5.4],['The Gilded Helm',-24,-5.4],
+ ['Redsteel Forge',-15.65,-5.4],['The Gilded Helm',-24,-5.4],
  ['Bluebell Remedies',-14.5,10.7],['The Scriptorium',-24,10.7],
  ['Pilgrim House',14.45,11.92],['The Lion Inn',26,12],['Old Mill',-33,-6.5],['Tallow House',26.5,-15.6]
 ].map(([title,x,z])=>{
@@ -65,7 +65,17 @@ export const farmhouses=[
  {title:'Candle Farmhouse',x:1,z:106,face:-1,color:0x9e6634,kind:'home'},
  {title:'Crofter’s Cottage',x:14,z:106,face:-1,color:0x436046,kind:'study'}
 ];
-export const inCathedral=(x,z,pad=0)=>Math.abs(x)<6.28+pad&&z< -7.56+pad&&z> -30.12-pad;
+// Shared dimensions for the nave, the processional staircase and the map.
+export const breadth=1.78;
+export const forecourt={steps:8,tread:.405,riser:.18,foot:-3.35,half:4.52};
+export const dais=forecourt.steps*forecourt.riser;
+export const inCathedral=(x,z,pad=0)=>Math.abs(x)<(z< -19.25?6.08:5.275*breadth)+pad&&z< -7.56+pad&&z> -30.12-pad;
+export function churchHeight(x,z){
+ if(inCathedral(x,z))return dais;
+ const {foot,half,tread,riser}=forecourt;
+ // Smooth the camera over tread edges while retaining a level landing.
+ return Math.abs(x)<=half&&z<foot&&z>=-7.57?Math.min(dais,(foot-z)*riser/tread):0
+}
 export function buildingAt(x,z,pad=0){
  if(z>102-pad&&z<110+pad)return farmhouses.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
  if(z< -32-pad||z>44+pad||Math.abs(x)>38+pad)return;

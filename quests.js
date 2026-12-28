@@ -1,10 +1,10 @@
-import {priests} from './vigil.js?v=0.24.0';
+import {priests} from './vigil.js?v=0.25.0';
 export const graves=[
- {name:'Osric',plot:[12,-5.4],spawn:[15,-5.9]},
- {name:'Lysa',plot:[18,-5.4],spawn:[17.6,-7.42]},
- {name:'Bramwell',plot:[12,-9.4],spawn:[13.8,-10.2]}
+ {name:'Osric',plot:[16,-5.4],spawn:[19,-5.9]},
+ {name:'Lysa',plot:[22,-5.4],spawn:[21.6,-7.42]},
+ {name:'Bramwell',plot:[16,-9.4],spawn:[17.8,-10.2]}
 ];
-export const inYard=({x,z})=>x>9&&x<21&&z< -1.6&&z> -12.5;
+export const inYard=({x,z})=>x>13&&x<25&&z< -1.6&&z> -12.5;
 export const widow=[-1.49,23.75],letter=[68,29.4];
 export const bells=[[-12,-81,'Low',196],[-8,-81,'Middle',294],[-4,-81,'High',392]];
 export const song=[2,0,1];

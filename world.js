@@ -1,16 +1,16 @@
-import {halls,buried,caches} from './catacombs.js?v=0.24.0';
-import {priests} from './vigil.js?v=0.24.0';
-import {cathedral,breadth,rise} from './cathedral.js?v=0.24.0';
-import {cinematic} from './look.js?v=0.24.0';
-import {surface,basinWater} from './cinema.js?v=0.24.0';
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.24.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.24.0';
-import {population,cauldron} from './forage.js?v=0.24.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.24.0';
-import {roads,shrines,defenders} from './marches.js?v=0.24.0';
-import {populate} from './lowmere.js?v=0.24.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.24.0';
-import {shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.24.0';
+import {halls,buried,caches} from './catacombs.js?v=0.25.0';
+import {priests} from './vigil.js?v=0.25.0';
+import {cathedral,rise} from './cathedral.js?v=0.25.0';
+import {cinematic} from './look.js?v=0.25.0';
+import {surface,basinWater} from './cinema.js?v=0.25.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.25.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.25.0';
+import {population,cauldron} from './forage.js?v=0.25.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.25.0';
+import {roads,shrines,defenders} from './marches.js?v=0.25.0';
+import {populate} from './lowmere.js?v=0.25.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.25.0';
+import {shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.25.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -266,7 +266,8 @@ function skyDome(W){
   vertexShader:sky.material.vertexShader,fragmentShader:sky.material.fragmentShader,
   side:T.BackSide,depthWrite:false,transparent:true
  }));
- mist.visible=false;W.scene.add(mist);
+ // Keep the back row of trees in front of the mist from the southeast view.
+ mist.scale.setScalar(1.13);mist.visible=false;W.scene.add(mist);
  const points=[];
  for(let i=0;i<1650;i++){
  const a=rnd()*TAU,h=.29+rnd()*1.24;points.push(62*cos(a)*cos(h),62*sin(h),62*sin(a)*cos(h))
@@ -698,7 +699,7 @@ function outerLowmere(W){
  streets.forEach(([x,z,w,d],i)=>road(x,z,w,d,.0007*i));
  for(const side of [-1,1]){
   for(const [x,z] of [[17,5.6],[21.6,8],[21.6,14],[17,18.5],[10.5,19],[30,18.4],[24,-5.8],[33,6.5],
-   [36.4,-19.5],[36.4,-7],[41.6,6],[41.6,19],[36.4,31.6],[29,36.2],[18,36.2],[4,36.2],[16,-24.3],[18,-24.3],[28,-24.3],[24.5,-10]]){
+   [36.4,-19.5],[36.4,-7],[41.6,6],[41.6,19],[36.4,31.6],[29,36.2],[18,36.2],[4,36.2],[16,-24.3],[18,-24.3],[28,-24.3],[27.4,-10]]){
    if(!buildingAt(side*x,z,.36))lamp(side*x,2.18,z,true)
   }
   for(const [x,z] of [[4,25.3],[17.1,31.4],[36,17],[42.7,-25],[42.7,-11],[42.7,12],[42.7,27],[42.7,40],[7,14.8],[6,38.6],[29.4,-10.5]]){
@@ -727,11 +728,11 @@ function outerLowmere(W){
  }
  fountain(g);wall(26,3,3.52,3.52,0);shade(g,26,3,6.45);
  halo(g,26,1.25,3.76,5,0x55cbff,.36);
- for(const x of [22.7,30.5]){
+ for(const x of [26.6,30.5]){
   oakTree(x,-1.8,8.6);
   bench(g,x,7.13,3.55);wall(x,7.13,3.55,.62,0,null,1.15)
  }
- for(const [x,z,h] of [[-10.1,-8.7,9.5],[-6.4,7.2,9],[5.9,8.4,7.3],[13.4,-14.9,9.4],[21.9,-12.1,6.8],[-21.6,-13.5,11],[-28.5,9,9],[18.6,13.3,6.8]])oakTree(x,z,h);
+ for(const [x,z,h] of [[-13.74,-10.47,9.5],[-6.4,7.2,9],[5.9,8.4,7.3],[17.4,-14.9,9.4],[25.9,-11.8,6.8],[-21.6,-13.5,11],[-28.5,9,9],[18.6,13.3,6.8]])oakTree(x,z,h);
  cathedralSquare(W);
  // Stagger the canopies along the northern rampart.
  for(const x of [-41,-36,-31,-26,-21,-15,-2,4,16,23,28,36,41]){
@@ -812,44 +813,11 @@ export function village(){
  arch(g,33,2.15,-8.68,1.65,.5);for(let i of [-1,1])post(g,33+i*1.62,-8.7,2.3,.29);
  lamp(30.8,1.9,-8.25,true);box(g,33,.022,-5.8,2.7,.05,6,0x245768);
  for(let i=0;i<50;i++)box(g,32+rnd()*2,.05,-8+rnd()*5,.15+.32*rnd(),.016,.04,0x5c939c);
- // Keep the original aisle, pews, altar and stair clear for saved journeys.
- entrance(W,"Cathedral of Mercy",0,-8,1.61*breadth,4.58*rise);
- cathedral(W,halo);
- box(g,0,-.06,-13.45,10.5*breadth,.18,11.5,tiled(13,12,paving));
- for(const s of [-1,1]){
-  wall(s*5*breadth,-13.5,.55*breadth,11.5,0);wall(s*3.4*breadth,-8,3.55*breadth,.7,0);
-  lamp(s*2.25*breadth,2.45*rise,-7.24);
-  for(const z of [-10.5,-13,-15.5,-18]){
-   lamp(s*4.08*breadth,2.6*rise,z);
-   if(z>-14){bench(g,s*3.28,z,3.18);wall(s*3.28,z,3.18,.6,0,null,1.12)}
-  }
- }
- wall(-4.59*breadth,-19,.82*breadth,.58,0);wall(1.325*breadth,-19,7.35*breadth,.58,0);
- const fabric=texture((g,n)=>{
- g.fillStyle='#822138';g.fillRect(0,0,n,n);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const u=Math.abs(x-32),d=Math.abs(x%8-4)+Math.abs(y%8-4);
-  if(u<24&&Math.abs(23-u-Math.abs(y-32))<2)g.fillStyle='#a73745';
-  else if(u===25||u===31||u>25&&d===2)g.fillStyle='#d79e50';
-  else g.fillStyle=pick(['#862037','#7a2135','#801c31']);
-  g.fillRect(x,y,1,1)
- }
- },64);fabric.magFilter=T.NearestFilter;fabric.repeat.set(1,5);
- box(g,0,.039,-13.5,2.46,.025,10.8,new T.MeshLambertMaterial({map:fabric}));
- for(let x of [-1.12,1.12])box(g,x,.055,-13.5,.053,.012,10.8,gold);
- box(g,0,.55,-17.5,3.1,1,1.1,tiled(3,1));wall(0,-17.5,3.1,1.1,0);
- box(g,0,1.08,-17.5,3.42,.14,1.22,cream);
- for(let i=0;i<14;i++){
- const x=(rnd()-.5)*3,y=.18+rnd()*.35,z=-17.8+rnd()*.7;
- cyl(g,x,1.14+y/2,z,.056,.056,y,cream);gem(g,x,1.19+y,z,.039,.09,.039,fire);halo(g,x,1.2+y,z,.64)
- }
- box(g,3,1.38,-18.65,1.75,2.78,.22,oak);for(let y of [.4,2.29])box(g,3,y,-18.52,1.8,.15,.08,iron);
- lamp(3,3.05,-18.39);
- northWing(W);
+ buildCathedral(W);
  // Well and wayside lantern
  villageWell(g);
  shade(g,-4.85,-1.68,4.2);wall(-4.85,-1.68,2.38,2.38,0);
- lamp(-6.18,1.98,-2.7,true);lamp(6.45,2.15,-4.8,true);
+ lamp(-6.18,1.98,-2.7,true);
  const herbs=group(scene);
  // The harvestable herbs stay anchored to their stems from every angle.
  const leaves=sprite(herbs,'quest',2,0,.57,0,1.35,1.35,0xffffff,true);
@@ -869,8 +837,9 @@ export function village(){
  W.nell.rotation.y=.3;W.tomas.scale.y=.78;
  
  shade(W.nell,0,0,1.5);wall(-2.1,1,.6,.54,0);W.nellWall=W.walls.at(-1);
- shade(g,0,-15.1,2);wall(0,-15.1,.6,.54,0);
+ W.tomas.position.y+=dais;shade(W.tomas,0,0,2);wall(0,-15.1,.6,.54,0);
  W.ward=seal(scene,0,-15.1,1.39);W.trap=seal(scene,0,-9.28,1.34);
+ W.trap.position.y+=dais;W.ward.position.y+=dais;
  W.trap.visible=W.ward.visible=false;
  W.returned=group(scene);for(let x of [-1,1]){
   // Lanterns relight on the road as the settlement recovers.
@@ -1441,7 +1410,7 @@ function countryside(W){
    node.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal)
   }
  }
- for(const l of W.lamps)l.y+=elevation(l.x,l.z)
+ for(const l of W.lamps)if(beyond(l.x,l.z))l.y+=elevation(l.x,l.z)
 }
 
 // The north cloister is part of town. The crypt below it has a separate
@@ -1472,11 +1441,105 @@ function inlay(g,x,z,w,d,c=0x58233b){
   box(g,x,.089,z+s*(d/2-.085),w-.15,.009,.039,gold)
  }
 }
-function northWing(W){
- const {base:g,lamp,wall}=W;
+// The stone plinth supports both ranges. Only the stairs open to the square.
+function processionalSteps(W){
+ const {base:g,wall,lamp}=W,{steps,tread,riser,half,foot}=forecourt;
+ const cutStone=tiled(5,1.53,ashlar,0xc9c2b6),edge=tiled(4,.55,ashlar,0xeaddc9);
+ const platform=foot-steps*tread;
+ const granite=tiled(9,3,ashlar,0xe3dcd6);
+ const course=(x,z,w,d,h)=>{
+  box(g,x,h*.5,z,w,h,d,cutStone);
+  box(g,x,h-.06,z,w+.07,.12,d+.06,edge)
+ };
+ course(0,-13.53,10.55*breadth,11.64,dais);
+ course(0,-24.6,12.08,11.1,dais);
+ for(const s of [-1,1]){
+  course(3.92*s*breadth,-7.58,3.24*breadth,1.24,dais);
+  for(let i=1;i<=4;i++)course(s*5.93*breadth,-8.37-2.6*i,1.08,.91,dais);
+  wall(s*3.92*breadth,-7.51,3.24*breadth,1.12,0)
+ }
+ // Landing and broad dressed limestone treads, each with a projecting nose.
+ const width=2*half;
+ box(g,0,dais/2,(platform-7.81)/2,width,dais,platform+7.81,granite);
+ for(let i=0;i<steps;i++){
+  const front=foot-i*tread,top=(i+1)*riser;
+  box(g,0,top/2,front-tread/2,width,top,tread,cutStone);
+  box(g,0,top-.025,front-tread/2+.024,width,.058,tread+.048,granite);
+  box(g,0,top-.044,front+.048,width,.05,.036,edge)
+ }
+ for(const s of [-1,1]){
+  const x=s*half;
+  wall(x,(foot-7.55)/2,.55,7.55+foot,0);
+  for(let i=0;i<steps;i++){
+   const z=foot-(i+.5)*tread;
+   course(x,z,.54,tread,(i+1)*riser+.44)
+  }
+  for(const [z,h] of [[foot+.02,1.02],[platform,dais+.8]]){
+   course(x,z,.82,.82,h);
+   course(x,z,.96,.96,h*.13);
+   wall(x,z,.84,.84,0);
+   cyl(g,x,h+.14,z,.21,.28,.28,iron,8);
+   lamp(x,h+.63,z)
+  }
+ }
+}
+
+function buildCathedral(W){
+ const g=group(W.base,0,dais,0),wall=W.wall;
+ const lamp=(x,y,z)=>W.lamp(x,dais+y,z);
+ processionalSteps(W);
+ entrance(W,"Cathedral of Mercy",0,-8,1.61*breadth,4.58*rise);
+ cathedral({base:g,wall},halo);
+ box(g,0,-.06,-13.45,10.5*breadth,.18,11.5,tiled(13,12,paving));
+ for(const s of [-1,1]){
+  wall(s*5*breadth,-13.5,.55*breadth,11.5,0);wall(s*3.4*breadth,-8,3.55*breadth,.7,0);
+  lamp(s*2.25*breadth,2.45*rise,-7.24);
+  for(const z of [-10.5,-13,-15.5,-18]){
+   lamp(s*4.08*breadth,2.6*rise,z);
+   if(z>-14){bench(g,s*3.53,z,3.24);wall(s*3.53,z,3.24,.6,0,null,1.12)}
+  }
+ }
+ const outer=5*breadth;
+ wall(-(outer+4.97)/2,-19,outer-4.97,.58,0);wall((outer-2.73)/2,-19,outer+2.73,.58,0);
+ // Side chapels leave a continuous aisle between the arcade and the wall.
+ for(const s of [-1,1]){
+  const x=6.92*s;
+  inlay(g,x,-13.54,1.49,9.43);
+  box(g,x,.49,-18.04,2.04,.98,.85,tiled(2,1,ashlar));
+  box(g,x,1.04,-18.04,2.18,.16,.94,cream);
+  wall(x,-18.04,2.12,.9,0);
+  sprite(g,'autumn',4,x,2.99,-18.47,3.74,3.91,0xffffff,true);
+  for(const offset of [-.81,-.57,.57,.81])taper(g,x+offset,1.12,-17.88,.26+.25*Math.abs(offset));
+  W.lamps.push({x,y:2.18+dais,z:-17.74})
+ }
+ const fabric=texture((g,n)=>{
+ g.fillStyle='#822138';g.fillRect(0,0,n,n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const u=Math.abs(x-32),d=Math.abs(x%8-4)+Math.abs(y%8-4);
+  if(u<24&&Math.abs(23-u-Math.abs(y-32))<2)g.fillStyle='#a73745';
+  else if(u===25||u===31||u>25&&d===2)g.fillStyle='#d79e50';
+  else g.fillStyle=pick(['#862037','#7a2135','#801c31']);
+  g.fillRect(x,y,1,1)
+ }
+ },64);fabric.magFilter=T.NearestFilter;fabric.repeat.set(1,5);
+ box(g,0,.039,-13.5,3.32,.025,10.8,new T.MeshLambertMaterial({map:fabric}));
+ for(let x of [-1.56,1.56])box(g,x,.055,-13.5,.053,.012,10.8,gold);
+ box(g,0,.55,-17.5,3.1,1,1.1,tiled(3,1));wall(0,-17.5,3.1,1.1,0);
+ box(g,0,1.08,-17.5,3.42,.14,1.22,cream);
+ for(let i=0;i<14;i++){
+ const x=(rnd()-.5)*3,y=.18+rnd()*.35,z=-17.8+rnd()*.7;
+ cyl(g,x,1.14+y/2,z,.056,.056,y,cream);gem(g,x,1.19+y,z,.039,.09,.039,fire);halo(g,x,1.2+y,z,.64)
+ }
+ box(g,3,1.38,-18.65,1.75,2.78,.22,oak);for(let y of [.4,2.29])box(g,3,y,-18.52,1.8,.15,.08,iron);
+ lamp(3,3.05,-18.39);
+ northWing(W,g,lamp);
+}
+
+function northWing(W,g,lamp){
+ const {wall}=W;
  wall(0,-29.95,11.9,.45,0);
  for(const s of [-1,1])wall(s*5.82,-24.5,.48,11.3,0);
- const room=group(W.scene,0,0,-24.5);
+ const room=group(W.scene,0,dais,-24.5);
  W.interiors.push(room);
  // The furniture uses local coordinates relative to the middle of the wing.
  box(room,0,-.04,0,11.65,.18,11.22,tiled(12,11,paving,0xabafc7));
@@ -1539,7 +1602,7 @@ function northWing(W){
  wall(2.46,-21.47,3.28,1.2,0);
  sprite(room,'sacred',2,2.5,1.44,3.26,1.37,1.39,0xffffff,true);
  taper(room,1.12,1.06,3.11);taper(room,3.84,1.06,3.1,.55);
- W.lamps.push({x:1.2,y:1.9,z:-21.4});
+ W.lamps.push({x:1.2,y:dais+1.9,z:-21.4});
  bench(room,2.2,4.75,2.67);wall(2.2,-19.75,2.67,.61,0,null,1.1);
  // The infirmary cots face the entrance from the cloister.
  for(const a of [.06,4.35]){
@@ -1562,6 +1625,7 @@ function northWing(W){
  W.prior=brother(W,2,-4.97,-24.99,'Brother Ciaran');
  brother(W,0,2.51,-22.67,'Brother Bede','I copy each name twice. Once for the register and once in the margin, where a tired reader might stop and pray.');
  brother(W,1,2.8,-27.36,'Brother Lucan','The brothers kept two beds free for travelers. If you are weary, take either until morning.');
+ for(const monk of W.brothers)monk.body.position.y=dais;
  batch(room)
 }
 
@@ -1827,7 +1891,6 @@ export function catacombs(){
 function cathedralSquare(W){
  const {base:g,wall,lamp}=W;
  const stonework=tiled(3.4,1.35,ashlar),cap=tiled(3,.55,ashlar,0xffeacf);
- const leaf=(x,y,z,w,h,a=0)=>sprite(g,'autumn',7,x,y,z,w,h,0xffffff,true).rotation.y=a;
  function stall(x,z,a,id){
   const hut=group(g,x,0,z);hut.rotation.y=a;
   // Recessed stand and counter behind the illustrated wares.
@@ -1841,16 +1904,23 @@ function cathedralSquare(W){
   shade(g,x,z,4.6);wall(x,z,a===PI/2?1.46:3.2,a===PI/2?3.2:1.46,0)
  }
  stall(-9.83,-4.86,PI/2,2);stall(-9.83,-1.21,PI/2,0);
- stall(-9.78,6.57,PI,2);stall(-17.75,-.47,0,2);stall(-21.27,-.47,0,1);
+ stall(-9.78,6.57,PI,2);stall(-18.22,-.47,0,2);stall(-21.53,-.47,0,1);
  stall(-26.81,6.52,PI,2);
- const cart=group(g,5.18,0,-1.75);cart.rotation.y=-.39;
+ const cart=group(g,5.87,0,-1.28);cart.rotation.y=-.39;
  for(const side of [-1,1]){
   hoop(cart,.37,.55,.56*side,.51,.085,oak,14);
   box(cart,-.57,.59,side*.42,2.04,.09,.09,oak,.06)
  }
  box(cart,.42,.8,0,1.72,.46,.91,oak);
  sprite(cart,'autumn',3,0,.89,.64,2.99,2.67,0xffffff,true);
- wall(5.18,-1.75,2.7,1.47,0,null,1.16);shade(g,5.18,-1.75,3.72);
+ wall(5.87,-1.28,2.7,1.47,0,null,1.16);shade(g,5.87,-1.28,3.72);
+ parishClose(W,stonework,cap)
+}
+function parishClose(W,stonework,cap){
+ // Offset the wall, gate, plots and arcade together to keep the east lane clear.
+ const offset=4,g=group(W.base,offset,0,0);
+ const wall=(x,...args)=>W.wall(x+offset,...args),lamp=(x,...args)=>W.lamp(x+offset,...args);
+ const leaf=(x,y,z,w,h)=>sprite(g,'autumn',7,x,y,z,w,h,0xffffff,true);
  // Stone boundary with a clear three-metre entrance between the piers.
  function parapet(x,z,w,d){
   box(g,x,.55,z,w,1.1,d,stonework);
@@ -1875,7 +1945,7 @@ function cathedralSquare(W){
  arch(g,15,2.65,-1.6,1.64,.48);
  box(g,15,4.78,-1.6,.11,1.04,.13,gold);
  box(g,15,4.92,-1.6,.64,.1,.13,gold);
- const plots=graves.map(({plot})=>plot);
+ const plots=graves.map(({plot:[x,z]})=>[x-offset,z]);
  for(const [i,[x,z]] of [...plots,[18,-9.4],[10.35,-4.9],[10.35,-8.6],[19.76,-5.45],[19.58,-9.02]].entries()){
   const w=i<3?1.42:.94,h=i<3?1.39:1.02;
   box(g,x,.19,z,w,.39,2.3,stonework);wall(x,z,w,2.3,0,null,.4);
