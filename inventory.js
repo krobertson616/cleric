@@ -1,6 +1,6 @@
-import {smite} from './smite.js?v=0.10.1';
-import {itemIcons} from './art.js?v=0.10.1';
-import {spawns} from './depths.js?v=0.10.1';
+import {smiteStats} from './smite.js?v=0.11.0';
+import {itemIcons} from './art.js?v=0.11.0';
+import {spawns} from './depths.js?v=0.11.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -150,17 +150,17 @@ export function comparison(s,id){
  }).join('')
 }
 export const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
-function offhandChoice(s,st){
+function offhandChoice(s,st,smite){
  const active=s.offhand==='smite';
  const choice=(id,title,art,detail,on)=>'<button data-offhand="'+id+'" aria-pressed="'+on+'">'+art+
   '<span><strong>'+title+'</strong><small>'+detail+'</small></span><i>'+(on?'✓':'')+'</i></button>';
  return '<section class="offhands"><h3>Off hand</h3>'+
   choice('mercy','Mercy Bell',icon('bell'),'Stun · '+st.range+' m · '+st.ring+' s',!active)+
-  choice('smite','Holy Smite','<img alt="" src="art/smite.webp">',smite.damage+' damage · '+smite.range+' m · '+smite.cooldown+' s',active)+'</section>'
+  choice('smite','Holy Smite','<img alt="" src="art/smite.webp">',smite.damage+' dmg · '+smite.range+' m · '+smite.cooldown+' s'+(smite.jumps?' · '+(smite.jumps+1)+' targets':''),active)+'</section>'
 }
 export function inventoryPage(s,id,note=''){
  const selected=items[id],e=s.equipment,active=e[selected.slot]===id,available=owned(s,id);
- const st=stats(e,s.skills),reason=available?blocked(s,id):'Not collected';
+ const smite=smiteStats(s.skills),st=stats(e,s.skills),reason=available?blocked(s,id):'Not collected';
  const action=reason||(selected.key?'Drink potion':active?'Unequip':'Equip');
  const equipment=slots.map(slot=>{
   const worn=e[slot],show=worn||Object.keys(items).find(k=>items[k].slot===slot);
@@ -176,7 +176,7 @@ export function inventoryPage(s,id,note=''){
  }).join('');
  const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Block',st.guard],s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
  return '<section class="metrics"><span class="money"><small>Gold</small>'+s.gold+'</span>'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
- offhandChoice(s,st)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
+ offhandChoice(s,st,smite)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
  '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+
  '<section class="inspect"><figure>'+icon(id)+'</figure><small>'+selected.slot+(active?' · Equipped':available&&selected.key?' · ×'+s.potions[id]:'')+'</small>'+
  '<h3>'+selected.name+'</h3><p>'+(available?(selected.slot==='Key'&&s.loot.includes('sun')&&s.loot.includes('moon')?'Both seals are in your keeping. The northern gate is open.':selected.detail):(foundAt[id]&&!s.loot.includes(id==='hammer'?'crown':id)?'Found in the '+foundAt[id]+'.':'Available at Lantern Market from the '+({Weapon:'weaponsmith',Head:'armorer',Armor:'armorer'}[selected.slot]||'apothecary')+'.'))+'</p>'+

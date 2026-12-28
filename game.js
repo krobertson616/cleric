@@ -1,11 +1,11 @@
-import {createSmite,smite} from './smite.js?v=0.10.1';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.10.1';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.10.1';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.10.1';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.10.1';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.10.1';
+import {createSmite} from './smite.js?v=0.11.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.11.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.11.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.11.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.11.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.11.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.10.1';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.11.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -260,7 +260,7 @@ function startupError(error,step){
 }
 function begin(restart=false){
  lastRank=null;xpUntil=levelUntil=0;selectedSkill='mend';
- let data=restart?null:load();S=data||fresh();soundStart();chime(293);
+ let data=restart?null:load();S=data||fresh();if(S.offhand==='smite')selectedSkill='radiance';soundStart();chime(293);
  $('loading').hidden=false;
  let step='scene setup';
  try{
@@ -322,7 +322,7 @@ $('copy').onclick=e=>{
  if(b.dataset.offhand){
   const id=b.dataset.offhand;
   if(id!=='smite'&&id!=='mercy')return;
-  S.offhand=id;sync();save();tone(392,.33,.11,id==='smite'?1046:587);
+  S.offhand=id;selectedSkill=id==='smite'?'radiance':'resound';sync();save();tone(392,.33,.11,id==='smite'?1046:587);
   const spell=id==='smite';
   const tip=(spell?'Holy Smite':'Mercy Bell')+' equipped. '+(touch?'Tap the '+(spell?'star':'bell'):'Press Q or right-click')+
    (spell?' to fire a bolt. No Grace cost.':' to stun nearby enemies.');
@@ -472,15 +472,16 @@ function pulse(range,healing=false){
 function useOffhand(){
  if(mode!=='play')return;
  if(S.offhand!=='smite')return ring();
- if(!holy.launch(cam,time))return;
+ if(!holy.launch(cam,time,S.skills))return;
  tone(240,.26,.2,940,0,'triangle');tone(1046,.52,.13,522,.05);
  tone(1568,.48,.08,1046,.085)
 }
-function smiteImpact(e){
+function smiteImpact(e,amount,jump){
  if(!e){tone(360,.19,.05,110);return}
  e.aggro=true;
  if(e.kind!=='warden')e.stun=Math.max(e.stun,time+.24);
- hurtFoe(e,smite.damage);hit=time+.23;
+ hurtFoe(e,amount);hit=time+.23;
+ if(jump){tone(784*1.26**jump,.36,.12,1046*1.26**jump,jump*.045);return}
  tone(112,.26,.22,48,0,'triangle');tone(784,.39,.16,1568)
 }
 function ring(){

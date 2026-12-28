@@ -10,7 +10,7 @@ Use WASD to move and the mouse to look. If the cursor stays visible after closin
 Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
 ## Holy Smite
-Open Inventory with I and select Holy Smite in the Off hand row. Aim with the crosshair and press Q, right-click or tap the star on touch screens. The bolt hits the first enemy in its path for 2 damage, stops at walls and travels up to 18 m. It costs no Grace. The light above your palm brightens when the 1.1-second cooldown ends. Kills award the usual gold and XP.
+Open Inventory with I and select Holy Smite in the Off hand row. Aim with the crosshair and press Q, right-click or tap the star on touch screens. The base bolt hits the first enemy in its path for 2 damage, stops at walls and travels up to 18 m. It costs no Grace. The light above your palm brightens when the cooldown ends. Kills award the usual gold and XP.
 
 Select Mercy Bell in the same row to switch back. Both abilities are available from the start. Bell fittings and Chimes skills remain attached to the bell. With Smite equipped, press E at the golden seal to ring the ritual bell for Tomas. Strike the hanging bell in the foundry with your melee weapon.
 
@@ -19,6 +19,7 @@ Press K or tap Skills. Select a skill to see its effect and requirements, then c
 
 - Mercy strengthens Mend and defense. Sanctuary lets Mend interrupt nearby enemies.
 - Zeal improves melee reach, charge speed and dodging. Judgment raises heavy strikes to quadruple damage.
+- Holy Smite improves ranged attacks. Learn Radiance first for 3 direct damage. Chain Bolt adds one jump for 2 damage, and Quick Cast shortens the cooldown from 1.1 to 0.9 seconds. Learn both to unlock Daybreak for 4 direct damage and up to three jumps, each dealing 2 damage. Each jump selects the nearest enemy within 5 m of the last target with a clear path. A cast can hit each enemy only once.
 - Chimes increases the bell’s range, frequency and stun duration. Death Knell lets the bell damage every enemy it stuns.
 
 Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 20, husks 25, wraiths 35, the Drowner’s shell 75 and the Vault Warden 100. Each reward counts once. Level 2 takes 50 XP. Completing all encounters brings you to level 10 with 800 XP and nine skill points.

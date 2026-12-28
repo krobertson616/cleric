@@ -1,6 +1,6 @@
-import {populate} from './lowmere.js?v=0.10.1';
-import {spawns,enemies,rooms} from './depths.js?v=0.10.1';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.10.1';
+import {populate} from './lowmere.js?v=0.11.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.11.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.11.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;

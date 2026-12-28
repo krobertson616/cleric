@@ -1,6 +1,39 @@
 import * as T from './vendor/three.module.min.js';
 
-export const smite={damage:2,range:18,speed:21,cooldown:1.1};
+export function smiteStats(skills=[]){
+ const daybreak=skills.includes('daybreak');
+ return {range:18,speed:21,cooldown:skills.includes('quickCast') ? .9:1.1,
+  damage:daybreak?4:skills.includes('radiance')?3:2,
+  jumps:daybreak?3:skills.includes('chainBolt')?1:0}
+}
+
+// Trace each jump from the previous target, independent of the camera.
+// Sample the same collision grid as the projectile, including closed gates.
+const chest=e=>Math.min(1.55,e.stats.size*.6);
+export function chainTargets(first,targets,jumps,open){
+ const hits=[first];
+ for(let n=0;n<jumps;n++){
+  const from=hits.at(-1);
+  let best=null,nearest=5;
+  for(const e of targets){
+   if(!e.obj.visible||hits.includes(e))continue;
+   const dx=e.x-from.x,dz=e.z-from.z,d=Math.hypot(dx,dz);
+   if(d>nearest)continue;
+   const steps=Math.ceil(d/.09);
+   let clear=true;
+   for(let j=1;j<steps;j++){
+    const t=j/steps;
+    if(!open(from.x+dx*t,from.z+dz*t,.055,chest(from)+(chest(e)-chest(from))*t-.05)){
+     clear=false;break
+    }
+   }
+   if(clear){best=e;nearest=d}
+  }
+  if(!best)break;
+  hits.push(best)
+ }
+ return hits
+}
 
 // Only one bolt can be in flight at a time. Reuse its core,
 // trail and impact sprites across casts and zone changes.
@@ -30,13 +63,41 @@ export function createSmite(view,halo){
  const effects=new T.Group(),bolt=new T.Group();effects.add(bolt);
  const core=star(bolt,.52),glow=halo(bolt,0,0,0,2,0xffad2a,.95);
  const sparks=Array.from({length:12},()=>star(effects,.1));
+ // Reuse three short lightning strokes and a starburst at each endpoint.
+ const arcs=Array.from({length:3},()=>{
+  const points=new T.BufferAttribute(new Float32Array(13*3),3);
+  const stroke=new T.Line(new T.BufferGeometry().setAttribute('position',points),
+   new T.LineBasicMaterial({color:0xfff8c9,transparent:true,depthWrite:false,fog:false}));
+  stroke.frustumCulled=false;
+  const group=new T.Group();effects.add(group);group.add(stroke);group.visible=false;
+  const flare=star(group,.65),shine=halo(group,0,0,0,2,0xffb034,.9);
+  const beads=Array.from({length:6},()=>star(group,.15));
+  return {group,stroke,points,flare,shine,beads}
+ });
+ function link(arc,from,to){
+  const {points,flare,shine,beads,group}=arc;
+  group.visible=true;
+  for(let i=0;i<=12;i++){
+   const t=i/12,wave=Math.sin(Math.PI*t);
+   points.setXYZ(i,from.x+(to.x-from.x)*t+wave*.055*Math.sin(i*5),
+    chest(from)+(chest(to)-chest(from))*t+wave*.12*Math.cos(i*4),
+    from.z+(to.z-from.z)*t+wave*.055*Math.cos(i*3))
+  }
+  points.needsUpdate=true;
+  flare.position.set(to.x,chest(to),to.z);shine.position.copy(flare.position);
+  beads.forEach((s,i)=>s.position.fromBufferAttribute(points,2*i+1))
+ }
+ let smite=smiteStats();
  const origin=new T.Vector3(),forward=new T.Vector3(),offset=new T.Vector3();
  let distance=0,flying=false,burst=0,last=-10;
  function reset(scene){
   scene.add(effects);effects.visible=false;hand.visible=false;flying=false;burst=0;last=-10
  }
- function launch(camera,time){
+ function launch(camera,time,skills){
   if(time-last<smite.cooldown)return false;
+  // A respec while the bolt is in flight affects only future casts.
+  smite=smiteStats(skills);
+  for(const arc of arcs)arc.group.visible=false;
   last=time;distance=0;burst=0;flying=true;effects.visible=true;
   origin.copy(camera.position);camera.getWorldDirection(forward);
   // A short arc from the palm joins the sight line before melee range.
@@ -62,12 +123,25 @@ export function createSmite(view,halo){
     if(blocked||hit||distance>=smite.range){
      flying=false;burst=0;
      if(blocked)position(p,Math.max(.02,distance-.12));
-     onHit(hit);break
+     if(hit){
+      const hits=chainTargets(hit,targets,smite.jumps,open);
+      for(let i=1;i<hits.length;i++)link(arcs[i-1],hits[i-1],hits[i]);
+      hits.forEach((enemy,i)=>onHit(enemy,i===0?smite.damage:2,i))
+     }else onHit(null);
+     break
     }
    }
   }else burst+=dt;
   const fade=1-burst/.29;
   if(fade<=0){effects.visible=false;return}
+  for(const [i,arc] of arcs.entries()){
+   if(!arc.group.visible)continue;
+   const brightness=Math.min(1,fade*1.6);
+   arc.stroke.material.opacity=brightness;
+   arc.flare.scale.setScalar(fade*.94);arc.flare.material.rotation=burst*3;
+   arc.shine.material.opacity=fade*.95;
+   arc.beads.forEach((s,k)=>s.scale.setScalar(fade*(.15+.08*Math.sin(k+burst*23+i))))
+  }
   const scale=Math.min(1,distance*.53);
   core.material.opacity=fade;glow.material.opacity=fade*.95;
   core.material.rotation=flying?distance*.17:burst*3;

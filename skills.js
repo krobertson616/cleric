@@ -1,4 +1,4 @@
-import {spawns} from './depths.js?v=0.10.1';
+import {spawns} from './depths.js?v=0.11.0';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];
@@ -16,9 +16,14 @@ export function rank(s){
 const paths=[
  ['Mercy','Healing',['mend','grace','guard','haven']],
  ['Zeal','Melee',['haste','reach','step','wrath']],
- ['Chimes','Mercy Bell',['resound','echo','stun','toll']]
+ ['Chimes','Mercy Bell',['resound','echo','stun','toll']],
+ ['Holy Smite','Ranged',['radiance','chainBolt','quickCast','daybreak']]
 ];
 const skills={
+ radiance:['Radiance','palm','Raise Holy Smite’s direct damage from 2 to 3. Equip Holy Smite in Inventory to cast it.'],
+ chainBolt:['Chain Bolt','bolt','Smite jumps to the nearest visible enemy within 5 m of the first target, dealing 2 damage to it.'],
+ quickCast:['Quick Cast','hourglass','Reduce Holy Smite’s cooldown from 1.1 seconds to 0.9 seconds.'],
+ daybreak:['Daybreak','dawn','Smite deals 4 damage on impact, then jumps up to three times for 2 damage each. Each jump reaches 5 m and stops at walls.'],
  mend:['Kind Hands','robe','Mend restores 16 more health.'],
  grace:['Devotion','book','Gain 1 maximum Grace. Rest at a shrine or drink a potion to fill it.'],
  guard:['Shelter','plate','Block 3 more damage from every hit.'],
@@ -48,6 +53,18 @@ export function restoreSkills(s){
  return s
 }
 
+// Small, grid-aligned emblems match the pixel inventory art.
+const emblems={
+ palm:'<img alt="" src="art/smite.webp"><b class="handSpark">✦</b>',
+ bolt:'<path fill="#ffad31" d="M16 2h10L16 14h7L8 31l5-13H6zM5 8h4v4H5zM23 21h4v4h-4z"/><path fill="#fff9c2" d="M17 3h6L13 16h6l-8 10 4-10H9zM6 5h2v10H6zM2 9h10v2H2zM24 18h2v10h-2zM20 22h10v2H20z"/>',
+ hourglass:'<path fill="#ffb334" d="M6 2h20v3H6zM6 27h20v3H6zM8 5h2v6l6 5-6 5v6H8v-7l5-4-5-4zM24 5h-2v6l-6 5 6 5v6h2v-7l-5-4 5-4z"/><path fill="#fff8c6" d="M11 8h10v3l-5 4-5-4zM15 16h2v4h-2zM11 24l5-3 5 3v2H11zM7 2h18v1H7zM7 27h18v1H7z"/>',
+ dawn:'<path fill="#ff9925" d="M15 1h2v9h-2zM3 6l8 6-2 2zM29 6l-8 6 2 2zM1 15l8 2v2zM31 15l-8 2v2zM7 21v-5l5-5h8l5 5v5zM6 24h20v2H6zM12 28h8v2h-8z"/><path fill="#fff5aa" d="M10 21v-4l4-4h4l4 4v4H32v2H0v-2zM15 4h2v5h-2zM7 9l4 3-1 1zM25 9l-4 3 1 1z"/>'
+};
+function skillIcon(id,icon){
+ if(!Object.hasOwn(emblems,id))return icon(id);
+ if(id==='palm')return emblems.palm;
+ return '<svg class="emblem" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges">'+emblems[id]+'</svg>'
+}
 export function skillPage(s,selected,confirm,icon){
  const {level,points,label,fill,maxed}=rank(s),has=id=>s.skills.includes(id);
  const [name,,effect]=skills[selected],needs=missing(s,selected);
@@ -55,7 +72,7 @@ export function skillPage(s,selected,confirm,icon){
  function node(id){
   const [title,image]=skills[id],state=has(id)?'learned':missing(s,id).length?'locked':'open';
   return '<button class="node '+state+'" data-skill="'+id+'" aria-pressed="'+(selected===id)+'" aria-label="'+title+' · '+state+'">'+
-   '<span>'+icon(image)+(has(id)?'<i>✓</i>':'')+'</span>'+title+'</button>'
+   '<span>'+skillIcon(image,icon)+(has(id)?'<i>✓</i>':'')+'</span><em>'+title+'</em></button>'
  }
  function tree([path,tag,ids],i){
   const [root,a,b,end]=ids;
