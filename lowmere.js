@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {sprite,walkFrames} from './art.js?v=0.15.0';
+import {sprite,walkFrames} from './art.js?v=0.16.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -10,7 +10,7 @@ const neighbours=[
  ['Hugh',0,1.16,[[12.6,2.62],[21,2.55,2],[28,2.55,2],[22,4],[15,4],[8,2.58,2]],'The wraiths throw blue fire. Step aside as soon as you see it.'],
  ['Mara',3,1.02,[[25.2,1.2],[31,1.2,3.4],[32.7,4.1],[28,6.35],[22.6,5.6],[21.4,1.2,2]],'We bake before sunrise. The millers used to be first in line.'],
  ['Orin',2,.85,[[30.7,6.72],[25,6.5,1],[23,2.94],[32.3,2.94,2]],'Blue feverwort grows on High Street and beside each of the four roads out of town.'],
- ['Wren',1,1.32,[[26,-7],[26,-10.7,1.8],[25.6,-2.38],[23.78,-2.32],[23.78,1.35,2],[28.73,1.35],[28.73,-2.32],[26.4,-2.5]],'Three merchants still brave the market. Some nights they trade by candlelight.'],
+ ['Wren',1,1.32,[[26,-7],[26,-10.7,1.8],[25.6,-2.38],[25.6,1.35,2],[27.2,1.35],[26.4,-2.5]],'Sword and helm on the north side of Lantern Market. Look for the blue awning across the way for potions.'],
  ['Nessa',1,1.26,[[-17,3.82],[-22,3.82],[-23.3,5.9],[-29,5.9,2],[-29,0],[-23,0,1],[-22,2],[-12.9,2,3]],'Two seals open the north vault. One bears the sun, the other the moon.'],
  ['Silas',2,.78,[[-25.55,-2],[-25.55,-.16,2],[-27.2,.5],[-27.2,-2,3]],'The candles will burn until dawn.'],
  ['Maud',3,1.12,[[-30,3],[-33,5,2],[-33,1.3],[-28.9,.2,1],[-29,4.8]],'We come to the fountain now. Nobody will touch the well.'],
@@ -83,10 +83,10 @@ export function townMap(s){
  ].map(([x,z,label])=>'<g transform="translate('+x*4+' '+z*4+')"><rect x="-34" y="-10" width="68" height="20"/><text y="4">'+label+'</text></g>').join('');
  return '<svg class="plan townplan" viewBox="-164 -93 328 220" aria-label="Lowmere map, north at top">'+
  '<rect x="-157" y="-81" width="314" height="202" rx="3"/>'+
- '<path d="M0 -61V108M-104 12H104M-104 -47V12M104 -44V-10H95V12M-79 12V84H79V12M-43 12V-8M52 12V-34"/>'+
+ '<path d="M0 -61V108M-104 12H104M-104 -47V12M104 -44V12M-79 12V84H79V12M-43 12V-8M52 12V-34"/>'+
  '<path d="M-32 -81V-30M32 84V121M-157 5H-131M129 5H157"/>'+
  labels+'<text x="-43" y="-15">Mill</text><text x="52" y="-41">River</text><text x="15" y="-16">Well</text>'+
- '<text x="38" y="49">High Street</text><text x="-39" y="77">South Green</text>'+
+ '<text x="-104" y="51">Lion Inn</text><text x="0" y="47">High Street</text><text x="-39" y="77">South Green</text>'+
  (Math.abs(s.x)>39.6||Math.abs(s.z-5)>25.6?'':'<g transform="translate('+(s.x*4)+' '+(s.z*4)+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -8L5 5L0 2L-5 5Z"/></g>')+'</svg>'+
- '<p>Take the west road to the mill wheel. The hatch at its base leads straight to the Drowned Foundry.</p><small>North is up &nbsp; · &nbsp; Ride east or west along the market road, north beside the chapel or south past the belfry.</small>'
+ '<p>Lantern Market lies east. The smith and armorer face the apothecary. Rest at the Lion Inn south of the fountain.</p><small>North is up &nbsp; · &nbsp; Open doorways welcome visitors on foot. Find the mill hatch west of the well.</small>'
 }

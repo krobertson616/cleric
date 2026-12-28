@@ -3,6 +3,18 @@ export const patches=[
  [5,3.6,'High Street'],[-11.4,-49,'Abbey road'],[61,2.6,'Eastwatch road'],
  [12.5,61,'Farm road'],[-56,-1,'West road']
 ];
+// One random pick per district keeps Nell's directions useful. Save coordinates,
+// not just a seed, so a revision of the planting sites cannot move old blooms.
+const beds=[
+ [[-4.6,3.96],[5.4,4.2],[-4.6,6.4],[5.3,6.6],[-4.9,10.3],[4.9,11.2],[-4.9,14.6],[4.8,15.5],[-3.1,18.6],[3.1,18.25]],
+ [[-5,-30],[-11,-32],[-7.7,-41],[-14.5,-42],[-16.8,-51],[-11.1,-54],[-16.8,-58],[-11,-61],[-9.1,-67],[-15,-67.5]],
+ [[47,-2],[50,4],[55,-2],[59,4],[63,-4],[70,-1],[76,-9],[85,-3],[90,-9],[98,-1.1]],
+ [[5,38],[11,42],[7,49],[15.8,54],[11,59],[18,63],[12,69],[18,74],[10,80],[15,82]],
+ [[-46,4],[-50,-2],[-57,5.3],[-64,1.6],[-71,10.5],[-76,6],[-82,12],[-87,6],[-94,12],[-100,3.3]]
+];
+function scatter(){
+ return beds.map(pool=>pool[Math.floor(Math.random()*pool.length)].slice())
+}
 export const graves=[
  {name:'Osric',plot:[-29,-8.75],spawn:[-26,-7.2]},
  {name:'Lysa',plot:[-23,-8.75],spawn:[-21.5,-10.42]},
@@ -15,7 +27,7 @@ export const song=[2,0,1];
 export const quests={
  herbs:{name:'Five for the Fever',giver:'Nell',role:'Millwright',home:'High Street',xp:50,gold:0,
   offer:'My brother and I took sick after drinking from the well. Five blue feverwort blooms will make two doses. Will you gather them for us?',
-  clue:'Look for one bloom on High Street and one beside each of the four roads beyond town.',
+  clue:'Search the grass along High Street and both sides of each road beyond the gates. One bloom grows along each route.',
   reply:'My hands have stopped shaking. Take the other dose to Tomas in the chapel. Please, hurry.',
   end:'Nell is back on her feet. You made enough medicine for Tomas, too.'},
  graves:{name:'Earth to Earth',giver:'Silas',role:'Gravedigger',home:'Lion Square',xp:45,gold:30,
@@ -35,7 +47,7 @@ export const quests={
   end:'The abbey sings again. The lark, the roots, the heart.'}
 };
 export function newQuests(){
- return {picked:[],buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {flowers:scatter(),picked:[],buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
@@ -56,6 +68,13 @@ export function restoreQuests(s,raw=s){
  for(const k of ['post','peal'])if(![0,1,2,3].includes(s[k]))s[k]=0;
  // Old side quests paid immediately. Preserve both those payouts and unfinished work.
  const previous=raw.contracts;
+ // Migrate existing searches with stable sites and pick IDs.
+ const original=patches.map(([x,z])=>[x,z]);
+ if(!Array.isArray(raw.flowers)&& (s.picked.length||s.met))s.flowers=original;
+ else if(Array.isArray(raw.flowers))s.flowers=beds.map((pool,i)=>{
+  const p=raw.flowers[i];
+  return [...pool,original[i]].find(([x,z])=>x===p?.[0]&&z===p?.[1])||original[i]
+ });
  const started={herbs:s.met||s.picked.length,graves:s.buried.length,ferry:s.post,song:s.peal};
  s.contracts={};
  for(const key of Object.keys(quests)){
@@ -114,7 +133,7 @@ export function journal(s,first,art,bell){
 
 // World encounters remain playable independently of accepting a request.
 export function questActions(s,first,at){
- if(active(s,'herbs'))patches.forEach(([x,z],i)=>{
+ if(active(s,'herbs'))s.flowers.forEach(([x,z],i)=>{
   if(!s.picked.includes(i))at({quest:'herbs',i},x,z,'Gather feverwort · '+s.picked.length+'/5',2.5)
  });
  if(active(s,'graves'))graves.forEach(({name,plot},i)=>{

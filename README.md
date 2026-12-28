@@ -14,13 +14,13 @@ Look for a gold **!** above a nearby villager. Press E to talk, then select **Ac
 
 Press J or tap Quests for directions and progress. You can show one objective as text on the HUD. Use M to check landmarks and roads. Finish any optional quests before taking the wagon out of Lowmere.
 
-- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Bring her the medicine for 50 XP, then take the second dose to Tomas.
+- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Each new journey places one bloom along High Street and one on each of the four roads out of town, chosen from 50 possible spots. Reloading preserves the locations. Searches already underway in older saves keep their original blooms. Bring her the medicine for 50 XP, then take the second dose to Tomas.
 - **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
 - **The Last Crossing** — Ada by the south belfry asks about Mirror Tarn. Bring her the letter, ring the south bell and talk to her again for 35 XP and 25 gold.
 - **The Abbey Peal** — Ivo at the chapel steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
 
 ## The Lowmere Marches
-Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the chapel. The Foundry entrances automatically dismount you.
+Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the chapel or walking into a building. Outside town, the roads climb to terraces at Candle Farm, Ashen Graves, Eastwatch and Briar Abbey. The Foundry entrances automatically dismount you.
 
 Press M to switch between the town plan and countryside map. The four gates lead north to Briar Abbey, east to Eastwatch, south to Candle Farm and west to Ashen Graves. Follow the lanterns to ride the circuit. Clear each shrine’s defenders, then press E near the flame to restore health and Grace and claim 35 gold. You can return to a lit shrine to rest.
 
@@ -54,15 +54,17 @@ Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 2
 ## Inventory
 Open Inventory with I or the on-screen button. Time pauses while you compare and swap weapons, armor, headgear, relics and bell fittings. Select a dim item for its location. Collected gear and potion counts save with your journey. Chest gear equips automatically, and you can switch back at any time. The vault chest also unlocks Oathkeeper.
 
-Use 1 for a health potion or 2 for a Grace potion. You can also select a potion and choose Drink potion. Find more in the foundry chests or restock at the blue market stall in Lowmere.
+Use 1 for a health potion or 2 for a Grace potion. You can also select a potion and choose Drink potion. Find more in the foundry chests or restock at Bluebell Remedies in Lantern Market.
 
 ## Gold and merchants
 Each journey begins with 25 gold. Enemy drops go straight into your purse. Hounds drop 6 gold, husks 8, wraiths 12, the Drowner shell 25 and the Warden 48. Older saves receive credit for prior kills once.
 
-Walk east to Lantern Market and press E at a stall. Garrick trades weapons under red, Linnea trades potions and relics under blue, and Oswin trades armor under gold. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
+Walk east to Lantern Market. Step inside a striped storefront and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
 
 ## Lowmere
 Press M or tap Map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
+
+Walk through the open doorways on foot. Press E at the fire in The Lion Inn near Lion Square or Pilgrim House east of High Street to restore health, Grace and stamina. Across High Street, read the parish records in The Scriptorium for clues.
 
 ## Drowned Foundry
 Press M or tap Map underground to view the chambers, collected treasures and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.

@@ -1,4 +1,4 @@
-import {graves} from './quests.js?v=0.15.0';
+import {graves} from './quests.js?v=0.16.0';
 // World coordinates are shared by the roads, map, shrines and their defenders.
 export const outside=({x,z})=>Math.abs(x)>39.6||Math.abs(z-5)>25.6;
 export const shrines=[

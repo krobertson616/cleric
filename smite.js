@@ -9,7 +9,7 @@ export function smiteStats(skills=[]){
 
 // Trace each jump from the previous target, independent of the camera.
 // Sample the same collision grid as the projectile, including closed gates.
-const chest=e=>Math.min(1.55,e.stats.size*.6);
+const chest=e=>(e.obj?.position?.y||0)+Math.min(1.55,e.stats.size*.6);
 export function chainTargets(first,targets,jumps,open){
  const hits=[first];
  for(let n=0;n<jumps;n++){
@@ -109,7 +109,7 @@ export function createSmite(view,halo){
  function position(p,d){
   return p.copy(origin).addScaledVector(forward,d).addScaledVector(offset,(1-Math.min(d/2,1))**2*Math.min(d/.46,1))
  }
- function update(dt,inside,targets,open,onHit){
+ function update(dt,inside,targets,open,onHit,dungeon=inside){
   if(!effects.visible)return;
   if(flying){
    // Test every 9 cm so low frame rates cannot skip a wall or a target.
@@ -117,9 +117,9 @@ export function createSmite(view,halo){
    while(distance<end){
     distance=Math.min(end,distance+.09);
     const p=position(bolt.position,distance);
-    const blocked=p.y<.08||(inside&&p.y>6.1)||!open(p.x,p.z,.055,p.y-.05);
+    const blocked=p.y<.08||(dungeon&&p.y>6.1)||!open(p.x,p.z,.055,p.y-.05);
     const hit=!blocked&&inside&&targets.find(e=>e.obj.visible&&
-     p.y<e.stats.size+.12&&Math.hypot(p.x-e.x,p.z-e.z)<e.stats.size*.28+.1);
+     p.y<e.obj.position.y+e.stats.size+.12&&Math.hypot(p.x-e.x,p.z-e.z)<e.stats.size*.28+.1);
     if(blocked||hit||distance>=smite.range){
      flying=false;burst=0;
      if(blocked)position(p,Math.max(.02,distance-.12));

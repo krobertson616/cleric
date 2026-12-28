@@ -1,10 +1,10 @@
-import {merchants} from './art.js?v=0.15.0';
-import {items,prices,owned,comparison,icon} from './inventory.js?v=0.15.0';
+import {merchants} from './art.js?v=0.16.0';
+import {items,prices,owned,comparison,icon} from './inventory.js?v=0.16.0';
 
 export const vendors=[
- {name:'Garrick',role:'Weaponsmith',x:21.35,stock:['frost','sword','mace','hammer'],line:'A quick blade or a heavy blow? Try the balance.'},
- {name:'Linnea',role:'Apothecary',x:26.25,stock:['red','blue','ruby','beads','book','bell'],line:'Red for wounds, blue for Grace. Take a spare for the road.'},
- {name:'Oswin',role:'Armorer',x:31.16,stock:['wing','plate','helm','hide','mail','crown'],line:'A good helm costs less than a cracked skull.'}
+ {name:'Garrick',role:'Weaponsmith',stock:['frost','sword','mace','hammer'],line:'A quick blade or a heavy blow? Try the balance.'},
+ {name:'Linnea',role:'Apothecary',stock:['red','blue','ruby','beads','book','bell'],line:'Red for wounds, blue for Grace. Take a spare for the road.'},
+ {name:'Oswin',role:'Armorer',stock:['wing','plate','helm','hide','mail','crown'],line:'A good helm costs less than a cracked skull.'}
 ];
 function stock(s,vendor){
  return vendor.stock.filter(id=>!['hammer','crown'].includes(id)||s.loot.includes('crown'))

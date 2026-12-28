@@ -1,16 +1,18 @@
-import {patches,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.15.0';
-import {questIcons} from './art.js?v=0.15.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.15.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.15.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.15.0';
-import {createSmite} from './smite.js?v=0.15.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.15.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.15.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.15.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.15.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.15.0';
+import {buildingAt,doorwayAt} from './buildings.js?v=0.16.0';
+import {elevation} from './terrain.js?v=0.16.0';
+import {patches,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.16.0';
+import {questIcons} from './art.js?v=0.16.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.16.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.16.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.16.0';
+import {createSmite} from './smite.js?v=0.16.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.16.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.16.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.16.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.16.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.16.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.15.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.16.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -117,7 +119,7 @@ function payout(x,z,amount){
  for(let i=0;i<count;i++){
   const c=W.coins[coinIndex++%W.coins.length];
   Object.assign(c,{start:time,x,z,angle:2*PI*i/count,duration:.72+.04*i});
-  c.position.set(x,.7,z);c.visible=true
+  c.position.set(x,ground(x,z)+.7,z);c.visible=true
  }
 }
 function scatteredGold(){
@@ -129,6 +131,7 @@ function scatteredGold(){
   c.position.set(c.x+(S.x-c.x)*pull+spread*Math.cos(c.angle),
    .14+Math.max(0,1-t*1.8)*(.6+3.8*t)+1.1*pull,
    c.z+(S.z-c.z)*pull+spread*Math.sin(c.angle));
+  c.position.y+=ground(c.position.x,c.position.z);
   c.rotation.set(1.35+7*t,c.angle+4*t,t*5);
   c.scale.setScalar(1-pull)
  }
@@ -150,7 +153,7 @@ function resetEnemies(){
  for(const p of chips)W.scene.add(p);
  foes=(S.zone?spawns:defenders).map(([x,z,kind='husk'],id)=>{
  const stats=enemies[kind],obj=W.husks[id];
- obj.position.set(x,0,z);obj.visible=!(S.zone?S.kills:S.fieldKills).includes(id);
+ obj.position.set(x,ground(x,z),z);obj.visible=!(S.zone?S.kills:S.fieldKills).includes(id);
  if(obj.bolt)obj.bolt.visible=false;
  if(obj.warning)obj.warning.visible=false;
  return {x,z,id,obj,kind,stats,hp:stats.hp,stun:0,attack:0,recover:0,flash:-5,intent:null,resolve:0,aggro:false}
@@ -166,6 +169,18 @@ function rebuild(){
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
  W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ // Old checkpoints can fall inside new foundations or behind a shop counter.
+ if(!S.zone){
+  for(const p of [S,S.horse]){
+   const building=buildingAt(p.x,p.z,.41);
+   if(building&&(!open(p.x,p.z)||p===S.horse||S.riding)){
+    p.x=building.x;p.z=building.z+building.face*4.5
+   }else if(Math.abs(p.x-26)<8&&Math.abs(p.z+10)<2.5&&!open(p.x,p.z,.29,floorAt(p.x,p.z))){
+    // A prior save may be inside one of the new garden stalls.
+    p.x=26;p.z=-9
+   }
+  }
+ }
  // Loading or changing areas always places the player on a solid surface.
  feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
  resetEnemies();sync();updateCamera(false);
@@ -207,14 +222,18 @@ function sync(){
  $('offIcon')?.setAttribute('href',S.offhand==='fire'?'#holyFlame':S.offhand==='shield'?'#shield':S.offhand==='smite'?'#sun':'#bell');
  $('toll').setAttribute('aria-label',dual?'Hold to dual cast Holy Fire':S.offhand==='fire'?'Hold to channel Holy Fire':S.offhand==='shield'?'Hold to block':S.offhand==='smite'?'Holy Smite':'Mercy Bell');
  view.right.material.map=S.mainFire?view.offhands.fire:view.weapons[S.equipment.Weapon];
- const [a,b]=worlds;a.horse.visible=!S.riding;a.horse.position.set(S.horse.x,0,S.horse.z);
+ const [a,b]=worlds;a.horse.visible=!S.riding;a.horse.position.set(S.horse.x,elevation(S.horse.x,S.horse.z),S.horse.z);
  a.beacons.forEach((f,i)=>{
   const lit=S.shrines.includes(i);
   f.core.material=lit?f.gold:f.ember;
   f.glow.material.color.setHex(lit?0xffde73:0xff4321);
   f.beam.material.color.copy(f.glow.material.color)
  });
- a.patches.forEach((plant,i)=>plant.visible=!S.picked.includes(i));
+ a.patches.forEach((plant,i)=>{
+  const [x,z]=S.flowers[i];
+  plant.position.set(x,elevation(x,z)+.04,z);
+  plant.visible=!S.picked.includes(i)
+ });
  a.satchel.visible=S.post===0;
  if(!S.zone)updateSigns();
  a.rests.forEach(({bones,candle},i)=>{
@@ -652,7 +671,7 @@ function landSwing(){
 function fragments(e,strong){
  for(let i=0;i<(strong?13:7);i++){
   const p=chips[chipIndex++%chips.length],angle=i*2.4,dir=Math.sin(angle);
-  p.visible=true;p.position.set(e.x,(e.stats.size*.59),e.z);
+  p.visible=true;p.position.set(e.x,ground(e.x,e.z)+e.stats.size*.59,e.z);
   p.vx=dir*(1+i%4);p.vz=Math.cos(angle)*2.7;p.vy=1.4+i%5;
   p.life=.18+.05*(i%4)
  }
@@ -726,7 +745,7 @@ function burn(){
  stamina-=spell.cost;restAt=time+.55;
  if(S.mainFire)ritualStrike();
  if(!inBattle())return;
- const hits=fireHits(cam,foes,open,e=>{
+ const hits=fireHits(cam,foes,spellOpen,e=>{
   const counter=time<counterUntil;
   if(counter){counterUntil=0;cue('Counterstrike  +2',.78)}
   e.aggro=true;hurtFoe(e,spell.damage+(counter?2:0));fragments(e,dualFire(S));
@@ -758,7 +777,7 @@ function smiteImpact(e,amount,jump){
 }
 function ring(){
  if(time-ringTime<attributes().ring)return message('Wait for the echo to fade.','Mercy Bell',1.1);
- ringTime=time;echo.position.set(S.x,.17,S.z);chime();flash('#ffdda1',.13);
+ ringTime=time;echo.position.set(S.x,ground(S.x,S.z)+.17,S.z);chime();flash('#ffdda1',.13);
  if(inBattle()){
  pulse(radius());
  if(S.zone&&!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
@@ -889,6 +908,22 @@ function interact(which){
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
  case 'horse':mount();break;
+ case 'rest':{
+  const b=buildingAt(S.x,S.z);
+  S.hp=maxHP();S.grace=maxGrace();stamina=100;blessing();
+  progress('You rest by the hearth. Health, Grace and stamina restored.',b.title);
+  break
+ }
+ case 'read':{
+  const hints=[
+   'Feverwort loves grass at the edge of a road. Check both verges on the four ways out of Lowmere.',
+   'Silas tends Lion Square. His family have kept the graves beyond its northern arch for three generations.',
+   'The ferryman kept a jetty on the north bank of Mirror Tarn. His widow still waits by the south bell.',
+   'A lark sings high. Roots lie low. Between the two beats the heart of the abbey.'
+  ];
+  S.page=((S.page??-1)+1)%hints.length;
+  tone(349,.32);save();message(hints[S.page],'Parish records · '+(S.page+1)+' of 4',6);break
+ }
  case 'shrine':{
   const p=nearestShrine(S),i=shrines.indexOf(p);
   if(remaining(i).length)return message('Defeat the remaining guardians first.',p.name,1.8);
@@ -938,6 +973,14 @@ function action(){
  const r=near(x,z);if(r<=d)actions.push({key,label,r,input})
  }
  if(!S.zone){
+ const building=buildingAt(S.x,S.z);
+ if(building){
+  const {merchant:i,x,z,face,kind}=building;
+  if(i!==undefined)at(i,x,z-face*1.28,'Trade with '+vendors[i].name+' · '+vendors[i].role,2.72);
+  else if(kind==='library')at('read',x,z-face,'Read the parish records',2.65);
+  else at('rest',x,z-face*2.25,'Rest by the fire',3.26);
+  return actions[0]
+ }
  if(outside(S)){
   const p=nearestShrine(S),i=shrines.indexOf(p);
   at('shrine',p.x,p.z,S.shrines.includes(i)?'Rest at the shrine':'Light the shrine',3.1)
@@ -964,7 +1007,6 @@ function action(){
  if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
  if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
  }
- vendors.forEach((vendor,i)=>at(i,vendor.x,-1.25,'Trade with '+vendor.name+' · '+vendor.role,3.32));
  at('fountain',-26,3,'Rest at the fountain',3.3);
  at('belfry',0,27.6,'Ring the south bell',3.1);
  if(!actions.length&&!rite&&!S.riding&&near(S.horse.x,S.horse.z)<3.45&&sight(S.horse.x,S.horse.z)){
@@ -998,13 +1040,13 @@ function use(){const a=action();if(!a)return;if(a.key==='ring')ring();else if(a.
 let rideSpeed=0,gait=0,galloping=false,rideTurn=0,duck=0;
 function mount(){
  if(mode!=='play'||!grounded||rite||time-dodgeTime<dodgeDuration)return;
- if(S.zone||(!S.riding&&Math.abs(S.x)<5&&S.z< -7.6&&S.z> -20))return cue('Ride outdoors only',1.2);
+ if(S.zone||buildingAt(S.x,S.z)||(!S.riding&&Math.abs(S.x)<5&&S.z< -7.6&&S.z> -20))return cue('Ride outdoors only',1.2);
  if(S.riding){
   // Leave Rowan beside the rider, avoiding walls and impassable water.
   let placed=false;
   for(let a of [1.57,-1.57,3.14,0,.75,-.75,2.35,-2.35]){
    const x=S.x+Math.sin(a-S.yaw)*2.3,z=S.z-Math.cos(a-S.yaw)*2.3;
-   if(open(x,z,.52)&&sight(x,z)){S.horse={x,z};placed=true;break}
+   if(!buildingAt(x,z,.6)&&open(x,z,.52)&&sight(x,z)){S.horse={x,z};placed=true;break}
   }
   if(!placed)S.horse={x:S.x,z:S.z}
  }else if(near(S.horse.x,S.horse.z)>4){
@@ -1015,6 +1057,13 @@ function mount(){
  tone(120,.23,.19,36,0,'triangle');sync();save();
  if(S.riding)message(touch?'Hold the double arrow to gallop. Tap Dismount to walk.':'Shift to gallop · H to dismount · M for roads','Rowan',2.7);
  else cue('Dismounted',.8)
+}
+function ground(x,z){return S.zone?0:elevation(x,z)}
+// Movement and low barriers use height above local ground. Spell rays and
+// rendering use absolute height so fire and smite cannot go through hills.
+function spellOpen(x,z,r,y){
+ const local=y-ground(x,z);
+ return local>=0&&open(x,z,r,local)
 }
 function floorAt(x,z,r=.29){
  let floor=0;
@@ -1051,6 +1100,7 @@ function open(x,z,r=.29,height=0){
 }
 function slide(o,dx,dz){
  const height=o===S?feet:0;
+ if(S.riding&&o===S&&buildingAt(o.x+dx,o.z+dz))return;
  if(S.riding&&o===S&&Math.abs(o.x+dx)<4.9&&o.z+dz< -7.5&&o.z+dz> -19.5)return;
  if(open(o.x+dx,o.z,.29,height))o.x+=dx;if(open(o.x,o.z+dz,.29,height))o.z+=dz
 }
@@ -1058,7 +1108,7 @@ function updateCamera(moving){
  const dip=reduce?0:Math.sin(PI*clamp((time-dodgeTime)/dodgeDuration,0,1));
  const bob=reduce?0:Math.sin(moveTime)*.033;
  const gallop=S.riding&&moving&&!reduce?Math.sin(gait)*Math.min(1,rideSpeed/9):0;
- player.set(S.x,(S.riding?2.43:1.65)+feet-.105*dip+(S.riding?gallop*.064:moving?bob:0),S.z);const recoil=reduce?0:kick*Math.max(0,1-(time-kickTime)/.25)**2;
+ player.set(S.x,ground(S.x,S.z)+(S.riding?2.43:1.65)+feet-.105*dip+(S.riding?gallop*.064:moving?bob:0),S.z);const recoil=reduce?0:kick*Math.max(0,1-(time-kickTime)/.25)**2;
  cam.rotation.set(S.pitch+recoil,S.yaw,recoil*.4);cam.updateMatrixWorld();
  // Both illustrated arms pivot about the outside edges of the viewport.
  const a=cam.aspect,sway=moving?bob*.47:0;
@@ -1164,7 +1214,7 @@ function sight(x,z){
 }
 function cast(e,face){
  const b=e.obj.bolt;
- b.visible=true;b.position.set(e.x,1.04,e.z);
+ b.visible=true;b.position.set(e.x,ground(e.x,e.z)+1.04,e.z);
  b.dx=Math.sin(face)*7.2;b.dz=Math.cos(face)*7.2;b.end=time+3;
  tone(740,.66,.15,133)
 }
@@ -1187,7 +1237,7 @@ function combat(dt){
   if(!S.zone&&(e.kind==='skeleton')!==inYard(S))continue;
   const b=e.obj.bolt;
   if(b?.visible){
-   const p=b.position;p.x+=b.dx*dt;p.z+=b.dz*dt;
+   const p=b.position;p.x+=b.dx*dt;p.z+=b.dz*dt;p.y=ground(p.x,p.z)+1.04;
    if(time>b.end||!open(p.x,p.z,.09,1.04))b.visible=false;
    else if(feet<1.16){
     if(time-dodgeTime<.22&&Math.hypot(p.x-dodgeStartX,p.z-dodgeStartZ)<.55){
@@ -1198,7 +1248,10 @@ function combat(dt){
     }
    }
   }
-  if(e.obj.visible)advanceEnemy(e,context);
+  if(e.obj.visible){
+   advanceEnemy(e,context);
+   e.obj.position.y+=ground(e.x,e.z)
+  }
   if(mode!=='play')return
  }
  if(!S.zone)return;
@@ -1256,9 +1309,12 @@ function hud(){
  scatteredGold();
  combatHUD();
  let text=goal();
+ const building=!S.zone&&buildingAt(S.x,S.z);
+ if(!S.zone&&S.riding&&doorwayAt(S.x,S.z))text=touch?'Dismount to enter':'H · Dismount to enter';
+ if(building)text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest by the fire';
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
+ const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:building?.title||neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
@@ -1277,7 +1333,7 @@ function hud(){
 function render(){
  W.dust.position.y=Math.sin(.46*time)*.3;W.dust.position.x=Math.cos(time*.2);
  animateLight(W,player,time);
- fire.draw(cam,time,open,S.zone,reduce,W.lantern);
+ fire.draw(cam,time,spellOpen,S.zone,reduce,W.lantern);
  const age=time-ringTime;echo.visible=age<1.3;
  echo.scale.setScalar(.4+age*radius()/1.1);echo.material.opacity=Math.max(0,.93-age*.75);
  renderer.clear();renderer.render(W.scene,cam);renderer.clearDepth();renderer.render(view.scene,view.camera)
@@ -1298,7 +1354,7 @@ function loop(ts){
   const held=Math.min(freeze,interval/n);freeze-=held;
   const dt=interval/n-held;if(dt<=0)continue;
   time+=dt;updateHero(dt);burn();
-  holy.update(dt,inBattle(),foes,open,smiteImpact);
+  holy.update(dt,inBattle(),foes,spellOpen,smiteImpact,S.zone);
   if(S.zone)combat(dt);else overworld(dt);
  }
  if(mode!=='play')return;
