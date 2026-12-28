@@ -14,7 +14,7 @@ Look for a gold **!** above a nearby villager. Press E to talk, then select **Ac
 
 Press J or tap Quests for directions and progress. You can show one objective as text on the HUD. Use M to check landmarks and roads. Finish any optional quests before taking the wagon out of Lowmere.
 
-- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Each new journey places one bloom along High Street and one on each of the four roads out of town, chosen from 50 possible spots. Reloading preserves the locations. Searches already underway in older saves keep their original blooms. Bring her the medicine for 50 XP, then take the second dose to Tomas.
+- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Once you accept her quest, search the grass anywhere in Lowmere and the Marches. There are 96 wild plants, with no assigned districts. Each picked plant grows back at least 30 metres away after 60 seconds of play. Reloading preserves locations, timers and your gathered herbs. Take five to Bluebell Remedies under the blue awning on the south side of Lantern Market. Use the bubbling cauldron on the left as you enter, then confirm to brew two healing potions. Bring Nell the first dose for 50 XP, then take the second dose to Tomas.
 - **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
 - **The Last Crossing** — Ada by the south belfry asks about Mirror Tarn. Bring her the letter, ring the south bell and talk to her again for 35 XP and 25 gold.
 - **The Abbey Peal** — Ivo at the chapel steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
@@ -53,6 +53,8 @@ Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 2
 
 ## Inventory
 Open Inventory with I or the on-screen button. Time pauses while you compare and swap weapons, armor, headgear, relics and bell fittings. Select a dim item for its location. Collected gear and potion counts save with your journey. Chest gear equips automatically, and you can switch back at any time. The vault chest also unlocks Oathkeeper.
+
+After brewing Nell’s batch, use three more feverwort at the same cauldron for each Health Potion you want to keep. Quest doses are reserved for Nell and Tomas. Check your inventory for herb and dose counts.
 
 Use 1 for a health potion or 2 for a Grace potion. You can also select a potion and choose Drink potion. Find more in the foundry chests or restock at Bluebell Remedies in Lantern Market.
 

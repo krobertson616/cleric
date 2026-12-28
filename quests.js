@@ -1,20 +1,3 @@
-// Positions are shared by the world, journal and interactions.
-export const patches=[
- [5,3.6,'High Street'],[-11.4,-49,'Abbey road'],[61,2.6,'Eastwatch road'],
- [12.5,61,'Farm road'],[-56,-1,'West road']
-];
-// One random pick per district keeps Nell's directions useful. Save coordinates,
-// not just a seed, so a revision of the planting sites cannot move old blooms.
-const beds=[
- [[-4.6,3.96],[5.4,4.2],[-4.6,6.4],[5.3,6.6],[-4.9,10.3],[4.9,11.2],[-4.9,14.6],[4.8,15.5],[-3.1,18.6],[3.1,18.25]],
- [[-5,-30],[-11,-32],[-7.7,-41],[-14.5,-42],[-16.8,-51],[-11.1,-54],[-16.8,-58],[-11,-61],[-9.1,-67],[-15,-67.5]],
- [[47,-2],[50,4],[55,-2],[59,4],[63,-4],[70,-1],[76,-9],[85,-3],[90,-9],[98,-1.1]],
- [[5,38],[11,42],[7,49],[15.8,54],[11,59],[18,63],[12,69],[18,74],[10,80],[15,82]],
- [[-46,4],[-50,-2],[-57,5.3],[-64,1.6],[-71,10.5],[-76,6],[-82,12],[-87,6],[-94,12],[-100,3.3]]
-];
-function scatter(){
- return beds.map(pool=>pool[Math.floor(Math.random()*pool.length)].slice())
-}
 export const graves=[
  {name:'Osric',plot:[-29,-8.75],spawn:[-26,-7.2]},
  {name:'Lysa',plot:[-23,-8.75],spawn:[-21.5,-10.42]},
@@ -26,10 +9,10 @@ export const bells=[[-12,-81,'Low',196],[-8,-81,'Middle',294],[-4,-81,'High',392
 export const song=[2,0,1];
 export const quests={
  herbs:{name:'Five for the Fever',giver:'Nell',role:'Millwright',home:'High Street',xp:50,gold:0,
-  offer:'My brother and I took sick after drinking from the well. Five blue feverwort blooms will make two doses. Will you gather them for us?',
-  clue:'Search the grass along High Street and both sides of each road beyond the gates. One bloom grows along each route.',
+  offer:'My brother and I took sick after drinking from the well. Will you gather five blue feverwort blooms and brew us two healing potions? Linnea will lend you her cauldron.',
+  clue:'Look for blue flower clusters in open grass across Lowmere and the Marches. They grow back elsewhere. Bring five to Bluebell Remedies in Lantern Market.',
   reply:'My hands have stopped shaking. Take the other dose to Tomas in the chapel. Please, hurry.',
-  end:'Nell is back on her feet. You made enough medicine for Tomas, too.'},
+  end:'Nell is back on her feet. Use three spare blooms at Bluebell Remedies to brew a Health Potion for yourself.'},
  graves:{name:'Earth to Earth',giver:'Silas',role:'Gravedigger',home:'Lion Square',xp:45,gold:30,
   offer:'I buried Osric, Lysa and Bramwell myself. Last night all three came walking out of the yard. Will you put them to rest?',
   clue:'Pass under the arch north of Lion Fountain. Defeat the skeletons and bury the bones on each of the three stones. A candle will burn for each soul.',
@@ -47,7 +30,7 @@ export const quests={
   end:'The abbey sings again. The lark, the roots, the heart.'}
 };
 export function newQuests(){
- return {flowers:scatter(),picked:[],buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
@@ -62,20 +45,18 @@ function objectiveMet(s,key){
 export const ready=(s,key)=>active(s,key)&&objectiveMet(s,key);
 export function restoreQuests(s,raw=s){
  const valid=(arr,n)=>[...new Set(Array.isArray(arr)?arr:[])].filter(i=>Number.isInteger(i)&&i>=0&&i<n);
- s.picked=s.herb||s.nell?patches.map((_,i)=>i):valid(s.picked,patches.length);
- s.herb=s.picked.length===patches.length;
+ // Earlier saves tracked five individual sites. Keep gathered ingredients,
+ // retire those sites, and leave completed turn-ins intact.
+ const legacy=!Number.isSafeInteger(raw.feverwort)||raw.feverwort<0;
+ s.feverwort=legacy?(s.nell?0:s.herb?5:valid(raw.picked,5).length):raw.feverwort;
+ s.herb=!!(s.nell||(!legacy&&s.herb));
+ if(legacy)s.flowers=[];
+ delete s.picked;
  s.buried=valid(s.buried,graves.length);
  for(const k of ['post','peal'])if(![0,1,2,3].includes(s[k]))s[k]=0;
  // Old side quests paid immediately. Preserve both those payouts and unfinished work.
  const previous=raw.contracts;
- // Migrate existing searches with stable sites and pick IDs.
- const original=patches.map(([x,z])=>[x,z]);
- if(!Array.isArray(raw.flowers)&& (s.picked.length||s.met))s.flowers=original;
- else if(Array.isArray(raw.flowers))s.flowers=beds.map((pool,i)=>{
-  const p=raw.flowers[i];
-  return [...pool,original[i]].find(([x,z])=>x===p?.[0]&&z===p?.[1])||original[i]
- });
- const started={herbs:s.met||s.picked.length,graves:s.buried.length,ferry:s.post,song:s.peal};
+ const started={herbs:s.met||s.feverwort||s.herb,graves:s.buried.length,ferry:s.post,song:s.peal};
  s.contracts={};
  for(const key of Object.keys(quests)){
   const paid=key==='herbs'?s.nell:objectiveMet(s,key)&&(!previous||previous[key]==='paid');
@@ -92,7 +73,7 @@ export function sideXP(s){
 export function questGoal(s,key,first){
  const q=quests[key];
  if(ready(s,key))return 'Return to '+q.giver+' · '+q.home;
- if(key==='herbs')return 'Gather feverwort · '+s.picked.length+'/5';
+ if(key==='herbs')return s.feverwort>=5?'Brew at Bluebell Remedies · Lantern Market':'Gather feverwort · '+s.feverwort+'/5';
  if(key==='graves'){
   const fallen=graves.filter((_,i)=>s.fieldKills.includes(first+i)).length;
   return 'Parish Yard · '+fallen+'/3 slain · '+s.buried.length+'/3 buried'
@@ -103,7 +84,7 @@ export function questGoal(s,key,first){
 function clue(s,key){
  if(key==='ferry'&&s.post===1)return '“Ada, when the south bell rings, I’ll know the way home.” Deliver the letter to Ada at the south belfry.';
  if(key==='ferry'&&s.post===2)return 'Ada asks for one last toll. Ring the south bell beside her.';
- if(key==='herbs'&&s.picked.length)return 'Look for blue flowers. Still to search — '+patches.filter((_,i)=>!s.picked.includes(i)).map(p=>p[2]).join(' · ')+'.';
+ if(key==='herbs'&&s.feverwort>=5)return 'Go east from the well to Lantern Market. Enter the shop with the blue awning on the south side. Use the bubbling cauldron on your left to brew two healing potions.';
  return quests[key].clue
 }
 function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')}
@@ -133,8 +114,9 @@ export function journal(s,first,art,bell){
 
 // World encounters remain playable independently of accepting a request.
 export function questActions(s,first,at){
- if(active(s,'herbs'))s.flowers.forEach(([x,z],i)=>{
-  if(!s.picked.includes(i))at({quest:'herbs',i},x,z,'Gather feverwort · '+s.picked.length+'/5',2.5)
+ if(s.met)s.flowers.forEach((p,i)=>{
+  if(p&&!p[2]&&Math.abs(s.x-p[0])<=2.5&&Math.abs(s.z-p[1])<=2.5)
+   at({quest:'herbs',i},p[0],p[1],'Gather feverwort · '+s.feverwort+(s.herb||s.feverwort>=5?' held':'/5'),2.5)
  });
  if(active(s,'graves'))graves.forEach(({name,plot},i)=>{
   if(s.fieldKills.includes(first+i)&&!s.buried.includes(i))at({quest:'graves',i},...plot,'Bury '+name+'’s bones',2.5)

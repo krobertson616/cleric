@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.16.0';
-import {smiteStats} from './smite.js?v=0.16.0';
-import {itemIcons,shieldIcon} from './art.js?v=0.16.0';
-import {spawns} from './depths.js?v=0.16.0';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.17.0';
+import {smiteStats} from './smite.js?v=0.17.0';
+import {itemIcons,shieldIcon} from './art.js?v=0.17.0';
+import {spawns} from './depths.js?v=0.17.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -196,7 +196,7 @@ export function inventoryPage(s,id,note=''){
  const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],s.mainFire?[dualFire(s)?'Dual fire':'Fire',spell.damage/fireInterval+' dmg/s']:['Strike',st.damage],['Armor',st.guard],dualFire(s)?['Reach',spell.range+' m']:s.offhand==='fire'?['Fire',spell.damage/fireInterval+' dmg/s']:s.offhand==='shield'?['Parry','0.22 s']:s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
  return '<section class="metrics"><span class="money"><small>Gold</small>'+s.gold+'</span>'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
  handChoices(s,st,smite)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
- '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+
+ '<section class="satchel"><h3>Collection</h3>'+(s.met?'<p>Feverwort × '+s.feverwort+(s.herb&&!s.treated?' &nbsp; · &nbsp; Healing doses × '+(s.nell?1:2):'')+'</p>':'')+'<section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+
  '<section class="inspect"><figure>'+icon(id)+'</figure><small>'+selected.slot+(active?' · Equipped':available&&selected.key?' · ×'+s.potions[id]:'')+'</small>'+
  '<h3>'+selected.name+'</h3><p>'+(available?(selected.slot==='Key'&&s.loot.includes('sun')&&s.loot.includes('moon')?'Both seals are in your keeping. The northern gate is open.':selected.detail):(foundAt[id]&&!s.loot.includes(id==='hammer'?'crown':id)?'Found in the '+foundAt[id]+'.':'Available at Lantern Market from the '+({Weapon:'weaponsmith',Head:'armorer',Armor:'armorer'}[selected.slot]||'apothecary')+'.'))+'</p>'+
  '<section class="diff">'+comparison(s,id)+'</section><button data-use="'+id+'" '+(reason?'disabled':'')+'>'+action+'</button></section></section>'+

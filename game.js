@@ -1,18 +1,19 @@
-import {buildingAt,doorwayAt} from './buildings.js?v=0.16.0';
-import {elevation} from './terrain.js?v=0.16.0';
-import {patches,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.16.0';
-import {questIcons} from './art.js?v=0.16.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.16.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.16.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.16.0';
-import {createSmite} from './smite.js?v=0.16.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.16.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.16.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.16.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.16.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.16.0';
+import {buildingAt,doorwayAt} from './buildings.js?v=0.17.0';
+import {elevation} from './terrain.js?v=0.17.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.17.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.17.0';
+import {questIcons} from './art.js?v=0.17.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.17.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.17.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.17.0';
+import {createSmite} from './smite.js?v=0.17.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.17.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.17.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.17.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.17.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.17.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.16.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.17.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -169,6 +170,7 @@ function rebuild(){
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
  W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ seedField(S,worlds[0]);
  // Old checkpoints can fall inside new foundations or behind a shop counter.
  if(!S.zone){
   for(const p of [S,S.horse]){
@@ -203,6 +205,13 @@ function updateRank(){
  }
  lastRank=r
 }
+function syncField(){
+ worlds[0].patches.forEach((plant,i)=>{
+  const p=S.flowers[i];
+  plant.visible=!!p&&!p[2];
+  if(plant.visible)plant.position.set(p[0],elevation(p[0],p[1])+.04,p[1])
+ })
+}
 function sync(){
  updateRank();
  $('wallet').textContent=S.gold+' gold';
@@ -229,11 +238,7 @@ function sync(){
   f.glow.material.color.setHex(lit?0xffde73:0xff4321);
   f.beam.material.color.copy(f.glow.material.color)
  });
- a.patches.forEach((plant,i)=>{
-  const [x,z]=S.flowers[i];
-  plant.position.set(x,elevation(x,z)+.04,z);
-  plant.visible=!S.picked.includes(i)
- });
+ syncField();
  a.satchel.visible=S.post===0;
  if(!S.zone)updateSigns();
  a.rests.forEach(({bones,candle},i)=>{
@@ -419,9 +424,25 @@ function mapBody(){
  return body+'<button class="mapSwitch" data-map>'+(showRoads?'View town streets':'View countryside')+'</button>'
 }
 function drawMap(){$('heading').textContent=mapTitle();$('copy').innerHTML=mapBody()}
+function brewingPage(){
+ const {quest,cost,canBrew}=recipe(S);
+ const directions=!S.met?'Speak with Nell on High Street to learn how to gather feverwort.':
+  quest?'Set two healing potions aside for Nell and Tomas. Bring the first to Nell by the well.':
+  'Brew one Health Potion for your pack. Drink it to restore up to 50 health.';
+ const body='<section class="request"><header>'+icon('red')+'<h3>'+(quest?'Five for the Fever':'Health Potion')+'</h3></header>'+
+  '<p>'+directions+'</p><footer>Feverwort &nbsp; <b>'+S.feverwort+' held · '+cost+' needed</b></footer></section>';
+ return ['Bluebell Remedies · Cauldron',body,canBrew?(quest?'Brew two potions':'Brew potion'):'Back',canBrew?'Leave':null]
+}
+function finishBrewing(){
+ const {quest}=recipe(S);
+ run();
+ if(!brew(S))return;
+ tone(228,.46,.17,645);blessing();flash('#57e9da',.23);
+ progress(quest?'Two potions brewed. Bring the first to Nell on High Street.':'Health Potion added to your pack. · '+S.feverwort+' feverwort left',quest?quests.herbs.name:'Bluebell Remedies')
+}
 function panel(type){
  if(type==='map')showRoads=!S.zone&&(outside(S)||S.riding);
- $('panel').classList.toggle('requestPanel',type==='request');
+ $('panel').classList.toggle('requestPanel',type==='request'||type==='brew');
  $('panel').classList.toggle('journal',type==='journal');
  $('panel').classList.toggle('atlas',type==='map'&&!S.zone);
  $('panel').classList.toggle('talents',type==='skills');
@@ -433,6 +454,7 @@ function panel(type){
  let [heading,body,ok,back]={
  skills:['Skill Tree',type==='skills'?skillPage(S,selectedSkill,false,icon):'','Resume',null],
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
+ brew:type==='brew'?brewingPage():null,
  request:type==='request'?conversation(S,speakerKey,questIcons,icon('bell')):null,
  journal:['Quest Journal',type==='journal'?journal(S,firstGrave,questIcons,icon('bell')):'','Resume',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
@@ -447,6 +469,7 @@ function panel(type){
  $('back').hidden=!back;$('back').textContent=back
 }
 function accept(){
+ if(mode==='brew'){finishBrewing();return}
  if(mode==='request'){resolveRequest();return}
  if(mode==='guide')title();
  else if(['pause','map','journal','inventory','shop','skills'].includes(mode))run();
@@ -860,16 +883,18 @@ function resolveRequest(){
 }
 function questUse({quest,i}){
  const title=quests[quest].name;
+ if(quest==='herbs'){
+  if(!gather(S,i))return;
+  tone(625+Math.min(5,S.feverwort)*72,.7);
+  if(!S.herb&&S.feverwort===5)progress('Brew two potions at Bluebell Remedies in Lantern Market. Look left inside the blue shop.',title);
+  else progress('Feverwort gathered · '+S.feverwort+(S.herb||S.feverwort>5?' held':' / 5'),S.herb?'Herb pouch':title);
+  return
+ }
  if(!active(S,quest)||ready(S,quest)){
   if(quest==='song'&&S.contracts.song){W.chimes[i].struck=time;chime(bells[i][3])}
   return
  }
- if(quest==='herbs'){
-  if(S.picked.includes(i))return;
-  S.picked.push(i);S.herb=S.picked.length===patches.length;
-  tone(625+S.picked.length*72,.7);
-  progress(S.herb?'Two doses prepared. Bring the first to Nell.':'Feverwort gathered · '+S.picked.length+'/5',title)
- }else if(quest==='graves'){
+ if(quest==='graves'){
   if(!S.fieldKills.includes(firstGrave+i)||S.buried.includes(i))return;
   S.buried.push(i);chime(220);
   if(ready(S,quest))progress('Three flames burn in Parish Yard. Return to Silas in Lion Square.',title);
@@ -907,6 +932,7 @@ function interact(which){
  const focus={tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
+ case 'brew':panel('brew');break;
  case 'horse':mount();break;
  case 'rest':{
   const b=buildingAt(S.x,S.z);
@@ -916,7 +942,7 @@ function interact(which){
  }
  case 'read':{
   const hints=[
-   'Feverwort loves grass at the edge of a road. Check both verges on the four ways out of Lowmere.',
+   'Feverwort springs up in new meadows after picking. Linnea keeps her cauldron to the left of the door inside Bluebell Remedies.',
    'Silas tends Lion Square. His family have kept the graves beyond its northern arch for three generations.',
    'The ferryman kept a jetty on the north bank of Mirror Tarn. His widow still waits by the south bell.',
    'A lark sings high. Roots lie low. Between the two beats the heart of the abbey.'
@@ -976,10 +1002,11 @@ function action(){
  const building=buildingAt(S.x,S.z);
  if(building){
   const {merchant:i,x,z,face,kind}=building;
+  if(i===1)at('brew',x+face*cauldron.a,z+face*cauldron.c,'Use cauldron · '+S.feverwort+' feverwort',1.78);
   if(i!==undefined)at(i,x,z-face*1.28,'Trade with '+vendors[i].name+' · '+vendors[i].role,2.72);
   else if(kind==='library')at('read',x,z-face,'Read the parish records',2.65);
   else at('rest',x,z-face*2.25,'Rest by the fire',3.26);
-  return actions[0]
+  return actions.sort((a,b)=>a.r-b.r)[0]
  }
  if(outside(S)){
   const p=nearestShrine(S),i=shrines.indexOf(p);
@@ -999,7 +1026,7 @@ function action(){
  at('mill',-11,-1.95,'Descend the mill hatch',2.72);
  at('river',13,-8.52,'Enter the overflow tunnel',3.2);
  if(!S.cured)at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
- if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas feverwort':'Draw a chalk ward',2.74);
+ if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas a healing potion':'Draw a chalk ward',2.74);
  at('altar',0,-17.55,'Rest at the altar',1.9);
  if(S.gate)at('down',3,-18.52,'Descend the chapel stair',2.28);
  if(S.ward&&!S.free){
@@ -1311,7 +1338,10 @@ function hud(){
  let text=goal();
  const building=!S.zone&&buildingAt(S.x,S.z);
  if(!S.zone&&S.riding&&doorwayAt(S.x,S.z))text=touch?'Dismount to enter':'H · Dismount to enter';
- if(building)text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest by the fire';
+ if(building){
+  if(building.merchant===1)text=ready(S,'herbs')?'Return to Nell · High Street':'Cauldron on the left · Trade at the counter';
+  else text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest by the fire'
+ }
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
  const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:building?.title||neighbourhood(S);
@@ -1354,6 +1384,7 @@ function loop(ts){
   const held=Math.min(freeze,interval/n);freeze-=held;
   const dt=interval/n-held;if(dt<=0)continue;
   time+=dt;updateHero(dt);burn();
+  if(growField(S,worlds[0],dt)){syncField();save()}
   holy.update(dt,inBattle(),foes,spellOpen,smiteImpact,S.zone);
   if(S.zone)combat(dt);else overworld(dt);
  }
@@ -1366,7 +1397,7 @@ function look(dx,dy){
  S.yaw-=dx*(touch?.005:.0027);S.pitch=clamp(S.pitch-dy*(touch?.005:.0027),-1.25,1.23)
 }
 addEventListener('keydown',e=>{
- if(mode==='request'){
+ if(mode==='request'||mode==='brew'){
   if(e.code==='Escape'){speakerKey='';run()}
   else if(!e.repeat&&e.code==='KeyE')accept();
   return
@@ -1480,7 +1511,7 @@ $('audio').onclick=()=>{
 $('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 if(!document.fullscreenEnabled)$('fullBtn').hidden=true;
 $('begin').onclick=()=>begin();$('guide').onclick=()=>panel('guide');$('fresh').onclick=()=>panel('restart');
-$('ok').onclick=accept;$('back').onclick=()=>{if(mode==='request'){speakerKey='';run()}else title()};
+$('ok').onclick=accept;$('back').onclick=()=>{if(mode==='request'||mode==='brew'){speakerKey='';run()}else title()};
 $('chart').onclick=()=>panel('map');$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('mount').onclick=mount;
 $('dodge').onpointerdown=e=>{
  if(!S.riding)return dodge();

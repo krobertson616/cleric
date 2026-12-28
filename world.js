@@ -1,10 +1,11 @@
-import {buildings,buildingAt} from './buildings.js?v=0.16.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.16.0';
-import {patches,graves,letter,widow,bells,quests} from './quests.js?v=0.16.0';
-import {roads,shrines,defenders} from './marches.js?v=0.16.0';
-import {populate} from './lowmere.js?v=0.16.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.16.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.16.0';
+import {buildings,buildingAt} from './buildings.js?v=0.17.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.17.0';
+import {population,cauldron} from './forage.js?v=0.17.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.17.0';
+import {roads,shrines,defenders} from './marches.js?v=0.17.0';
+import {populate} from './lowmere.js?v=0.17.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.17.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.17.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -369,6 +370,32 @@ function townHouse(W,b){
  }
  if(merchant!==undefined){
   const id=merchant;
+  if(id===1){
+   const {a,c}=cauldron;
+   block(a,c,1.43,1.43);
+   const pot=group(room,a,0,c);
+   // A cast iron kettle over coals, with a hammered rim and brass handles.
+   cyl(pot,0,.15,0,.74,.79,.22,steel,16);
+   cyl(pot,0,.265,0,.60,.60,.04,bright(0xdb4120),16);
+   for(let i=0;i<14;i++){
+    const t=i*TAU/14;
+    gem(pot,.49*sin(t),.33,.49*cos(t),.115,.14+.07*cos(4*t),.12,i%2?light:bright(0xff6b17));
+    if(i%2===0)cyl(pot,.52*sin(t),.42,.52*cos(t),.065,.09,.34,iron)
+   }
+   halo(pot,0,.34,0,1.93,0xff6c16,.6);
+   cyl(pot,0,.605,0,.64,.40,.32,0x292235,16);
+   cyl(pot,0,.91,0,.535,.64,.31,0x38324a,16);
+   cyl(pot,0,1.085,0,.59,.535,.065,iron,16);
+   for(const [y,r] of [[.76,.64],[1.12,.58]])hoop(pot,0,y,0,r,.032,gold,16).rotation.x=PI/2;
+   for(const s of [-1,1]){
+    hoop(pot,.63*s,.92,0,.14,.034,gold,12);
+    gem(pot,.59*s,.94,0,.08,.08,.08,gold)
+   }
+   cyl(pot,0,1.124,0,.54,.54,.01,bright(0x159baa),20);
+   halo(pot,0,1.16,0,1.68,0x51ffed,.53);
+   // Attach animated bubbles after batching so each can rise independently.
+   W.kettle={room,a,c}
+  }
   block(0,-1.88,5.94,2.14);
   box(room,0,.51,-1.24,5.84,1,.74,oak);
   box(room,0,1.05,-1.24,5.94,.14,.96,oak);
@@ -416,7 +443,11 @@ function townHouse(W,b){
    }
   }
  }
- batch(room)
+ batch(room);
+ if(merchant===1){
+  const k=W.kettle;
+  k.bubbles=Array.from({length:16},(_,i)=>gem(room,k.a,1.14,k.c,.04,.04,.04,i%3?cyan:bright(0xd3fff7)))
+ }
 }
 
 
@@ -447,7 +478,9 @@ function outerLowmere(W){
    if(Math.abs(i)<28&&Math.abs(i+4)>6)pine(g,side*(41+rnd()*3),5+i,7+rnd()*9)
   }
  }
+ W.paved=[[0,4.5,4.83,25],[0,-1.16,25.8,3.16]];
  function road(x,z,w,d,y=0){
+  W.paved.push([x,z,w,d]);
   box(g,x,-.058+y,z,w,.126,d,tiled(w,d,paving,0xbdccdc))
  }
  function oakTree(x,z,h=8){
@@ -627,15 +660,16 @@ export function village(){
  villageWell(g);
  shade(g,4.3,-2.8,4.2);wall(4.3,-2.8,2.38,2.38,0);
  lamp(6,1.98,-2.8,true);lamp(-3.93,1.92,1.12,true);
- const herbs=W.herbs=group(scene,patches[0][0],.05,patches[0][1]);
+ const herbs=group(scene);
  // The harvestable herbs stay anchored to their stems from every angle.
  const leaves=sprite(herbs,'quest',2,0,.57,0,1.35,1.35,0xffffff,true);
  const cross=leaves.clone();cross.rotation.y=PI/2;herbs.add(cross);
  // Keep scenery placement stable after removing the old glowing particles.
  for(let j=0;j<36;j++)rnd();
- W.patches=patches.map(([x,z],i)=>{
-  if(!i)return herbs;
-  const bloom=herbs.clone();bloom.position.set(x,.05,z);scene.add(bloom);return bloom
+ W.patches=Array.from({length:population},(_,i)=>{
+  const bloom=i?herbs.clone():herbs;
+  if(i)scene.add(bloom);
+  bloom.visible=false;return bloom
  });
  for(let i=0;i<45;i++){
  const x=(rnd()>.5?1:-1)*(2.1+rnd()*1.06),z=rnd()*14+2;
@@ -980,6 +1014,15 @@ export function animateLight(W,p,time){
  if(W.interiors)for(const room of W.interiors){
   room.visible=Math.hypot(room.position.x-p.x,room.position.z-p.z)<24
  }
+ if(W.kettle?.room.visible){
+  const k=W.kettle;
+  k.bubbles.forEach((m,i)=>{
+   const t=(time*(.62+(i%5)*.13)+i*.381)%1;
+   const angle=i*2.4+t*.55,r=.19+.25*cos(i*5);
+   m.position.set(k.a+r*sin(angle),1.14+t*t*(i%3?.69:.16),k.c+r*cos(angle));
+   m.scale.setScalar((1-t)*(.039+.027*(i%3)))
+  })
+ }
  if(W.ripples)W.ripples.offset.x=Math.floor(time*7)/64;
  if(W.dome){W.dome.position.copy(p);W.stars.position.copy(p);W.dome.material.uniforms.clock.value=time;W.dome.material.uniforms.dawn.value=W.sky.intensity>2?1:0}
  W.lantern.position.copy(p);W.lantern.position.y-=.38;
@@ -995,7 +1038,7 @@ function countryside(W){
  horse.body=sprite(horse,'travel',0,0,1,0,2.21,2.04);
  shade(horse,0,0,3.8,1.95);
  const first=g.children.length;
- const segments=[];
+ const segments=W.routes=[];
  const track=tiled(4,4,paving,0xbda687);
  // Each road uses a continuous strip with a slightly worn edge.
  roads.forEach((road,n)=>{
