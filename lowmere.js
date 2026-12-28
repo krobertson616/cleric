@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {sprite,walkFrames} from './art.js?v=0.13.6';
+import {sprite,walkFrames} from './art.js?v=0.13.7';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[

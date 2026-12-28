@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.13.6';
-import {smiteStats} from './smite.js?v=0.13.6';
-import {itemIcons,shieldIcon} from './art.js?v=0.13.6';
-import {spawns} from './depths.js?v=0.13.6';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.13.7';
+import {smiteStats} from './smite.js?v=0.13.7';
+import {itemIcons,shieldIcon} from './art.js?v=0.13.7';
+import {spawns} from './depths.js?v=0.13.7';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
