@@ -306,23 +306,23 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
 }
 
 /* Left-hand abilities */
-.offhands{display:grid;grid-template-columns:auto repeat(3,1fr);gap:8px;align-items:center;text-align:left;margin:0 0 16px}
+.offhands{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:8px;align-items:center;text-align:left;margin:0 0 16px}
 .offhands h3{margin:0 12px 0 0;color:#e2c691;font:17px var(--royal)}
 .offhands button{background:#080e1b99;padding:4px 12px 4px 8px;border:1px solid #555257;text-align:left;justify-content:start;gap:9px;min-width:0}
-.offhands img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
+.offhands :is(img,.fireIcon){width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
 .offhands button[aria-pressed=true]{background:linear-gradient(100deg,#51361d9c,#241d17b0);border-color:#f7c874;box-shadow:inset 0 0 0 2px #18130f}
 .offhands strong{font:500 17px var(--royal);color:#ffe3a9}
 .offhands i{margin-left:auto;font-style:normal;color:#ffcf79}
 .inventory #copy .offhands small{color:#d5d9e5;letter-spacing:.025em;text-transform:none;font-size:13px}
 @media(min-width:561px){.inventory .tiles{grid-template-columns:repeat(5,1fr)}.inventory:not(.trading) .worn{min-height:51px;padding:4px}.inventory:not(.trading) .worn img{width:41px;height:41px}}
 @media(max-width:700px){
- .offhands{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+ .offhands{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
  .offhands h3,.offhands i{display:none}.offhands button{padding:6px 3px;gap:4px;justify-content:center}
- .offhands strong{font-size:14px}.offhands img{width:28px;height:28px}
+ .offhands strong{font-size:14px}.offhands :is(img,.fireIcon){width:28px;height:28px}
  .inventory #copy .offhands small{font-size:11px}
 }
-@media(max-width:430px){.offhands img{display:none}}
-@media(max-height:680px) and (min-width:831px){.offhands{margin-bottom:9px}.offhands img{width:36px;height:36px}.inventory:not(.trading) .inspect figure{height:56px}}
+@media(max-width:430px){.offhands :is(img,.fireIcon){display:none}}
+@media(max-height:680px) and (min-width:831px){.offhands{margin-bottom:9px}.offhands :is(img,.fireIcon){width:36px;height:36px}.inventory:not(.trading) .inspect figure{height:56px}}
 
 #stamina{background:#040f12;box-shadow:0 0 0 1px #7f976f;height:6px;margin:6px 1px 3px;padding:1px}
 #stamina i{display:block;height:100%;transform-origin:left;background:linear-gradient(#c2ec94,#4eba83)}
@@ -339,11 +339,13 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
  #hud.fighting #prompt{top:79%;font-size:13px}
  #hud.fighting #dialog{top:65%;font-size:13px;padding:4px 15px}
 }
-.offhands button{white-space:normal;line-height:1.25}
+.offhands button{white-space:normal;line-height:1.25;gap:5px;padding-inline:5px}
+.offhands .fireIcon{filter:drop-shadow(0 0 5px #ff73284a)}
+#hud.burning #stamina i{background:linear-gradient(#fff5a1,#ff7525)}
 .offhands strong,.offhands small{display:block}
-.offhands img{flex-shrink:0}
-@media(max-width:970px){.offhands h3,.offhands i{display:none}.offhands{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:600px){.offhands button{flex-direction:column;text-align:center}}
+.offhands :is(img,.fireIcon){flex-shrink:0}
+@media(max-width:970px){.offhands h3,.offhands i{display:none}.offhands{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.offhands{grid-template-columns:repeat(2,minmax(0,1fr))}.offhands button{justify-content:start;text-align:left}}
 #hud.guarding #aim{outline:2px solid #a7eaff;outline-offset:7px}
 #hud.guarding #stamina i{background:#8edcff}
 #hud.riding #prompt{top:82%;font-size:15px;padding:5px 22px}

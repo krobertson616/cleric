@@ -1,18 +1,19 @@
-import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.4';
-import {advanceEnemy,interrupt} from './battle.js?v=0.13.4';
-import {createSmite} from './smite.js?v=0.13.4';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.4';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.13.4';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.4';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.4';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.4';
+import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.5';
+import {advanceEnemy,interrupt} from './battle.js?v=0.13.5';
+import {createFire,fireCost,fireInterval,fireHits} from './fire.js?v=0.13.5';
+import {createSmite} from './smite.js?v=0.13.5';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.5';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.13.5';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.5';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.5';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.5';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.4';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.5';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
 const fresh=()=>({...kit(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
-let S,holy,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
+let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
 const gravity=20,jumpSpeed=7.2;
@@ -68,7 +69,7 @@ function init(){
  renderer=new T.WebGLRenderer({canvas,context:gl});
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
- view=hands();holy=createSmite(view,halo);worlds=[village(),dungeon()];resize();
+ view=hands();holy=createSmite(view,halo);fire=createFire(view,halo);worlds=[village(),dungeon()];resize();
  const chipGeo=new T.BoxGeometry(),gold=new T.MeshBasicMaterial({color:0xffd974}),ember=new T.MeshBasicMaterial({color:0xff632b});
  chips=Array.from({length:36},(_,i)=>{
   const p=new T.Mesh(chipGeo,i%3?gold:ember);p.visible=false;worlds[1].scene.add(p);return p
@@ -163,7 +164,7 @@ function rebuild(){
  for(const p of chips)p.visible=false;
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
- W=worlds[S.zone];holy.reset(W.scene);W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ W=worlds[S.zone];stopFire();nextBurn=0;fire.reset(W.scene);holy.reset(W.scene);W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
  // Loading or changing areas always places the player on a solid surface.
  feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
  resetEnemies();sync();updateCamera(false);
@@ -197,9 +198,9 @@ function sync(){
  $('mount').textContent=S.riding?'Dismount':'Ride';
  $('shiftLabel').textContent=S.riding?'Gallop':'Dodge';
  $('dodge').setAttribute('aria-label',S.riding?'Hold to gallop':'Dodge');
- if($('offLabel'))$('offLabel').textContent=S.offhand==='shield'?'Block':S.offhand==='smite'?'Smite':'Bell';
- $('offIcon')?.setAttribute('href',S.offhand==='shield'?'#shield':S.offhand==='smite'?'#sun':'#bell');
- $('toll').setAttribute('aria-label',S.offhand==='shield'?'Hold to block':S.offhand==='smite'?'Holy Smite':'Mercy Bell');
+ if($('offLabel'))$('offLabel').textContent=S.offhand==='fire'?'Holy Fire (hold)':S.offhand==='shield'?'Block':S.offhand==='smite'?'Smite':'Bell';
+ $('offIcon')?.setAttribute('href',S.offhand==='fire'?'#holyFlame':S.offhand==='shield'?'#shield':S.offhand==='smite'?'#sun':'#bell');
+ $('toll').setAttribute('aria-label',S.offhand==='fire'?'Hold to channel Holy Fire':S.offhand==='shield'?'Hold to block':S.offhand==='smite'?'Holy Smite':'Mercy Bell');
  view.right.material.map=view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;a.horse.visible=!S.riding;a.horse.position.set(S.horse.x,0,S.horse.z);
  a.beacons.forEach((f,i)=>{
@@ -233,7 +234,7 @@ function travel(zone,x,z,yaw,txt){
  rebuild();save();flash('#0a1424',1);message(txt,zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
-function clearKeys(){releaseGuard();galloping=false;charge=buffered=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){stopFire();releaseGuard();galloping=false;charge=buffered=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
 // A menu releases the mouse deliberately. Its unlock notification can arrive
 // after the player has already closed the menu. Only pause for a live lock.
 const mouseHelp=$('mouseHelp');
@@ -295,7 +296,7 @@ function begin(restart=false){
   step='drawing the first frame';render()
  }catch(error){startupError(error,step);return}
  $('loading').hidden=true;run();save();
- message(data?'Your journey continues.':touch?'Tap Ride to mount Rowan. Tap Map to see the roads.':'H to ride Rowan · M for roads · I to equip the Vigil Shield.',data?'Lowmere':'The Well That Answers',5)
+ message(data?'Your journey continues.':touch?'Tap Ride to mount Rowan. Tap Map to see the roads.':'H to ride Rowan · M for roads · I to equip Holy Fire.',data?'Lowmere':'The Well That Answers',5)
 }
 function title(){
  mode='title';clearKeys();releaseMouse();
@@ -304,7 +305,7 @@ function title(){
  if(ambient)ambient.gain.value=.012
 }
 const guide=touch?
- '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, off hand, heal <b>Sword, bell/star, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div><div>Skill tree<b>Tap Skills</b></div>':
+ '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, off hand, heal <b>Sword, off hand, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div><div>Skill tree<b>Tap Skills</b></div>':
  '<div>Mount / dismount<b>H outdoors</b></div><div>Gallop<b>Hold Shift</b></div><div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Off hand<b>Q / Right-click</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Skill tree<b>K</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
 let selectedItem='club';
 function openSkills(){
@@ -347,10 +348,10 @@ $('copy').onclick=e=>{
  if(mode!=='inventory')return;
  if(b.dataset.offhand){
   const id=b.dataset.offhand;
-  if(!['smite','mercy','shield'].includes(id))return;
+  if(!['smite','mercy','shield','fire'].includes(id))return;
   S.offhand=id;selectedSkill=id==='smite'?'radiance':'resound';sync();save();tone(392,.33,.11,id==='smite'?1046:587);
   const spell=id==='smite';
-  const tip=id==='shield'?'Hold '+(touch?'the shield':'right-click or Q')+' to block. Raise it just before impact to stagger the attacker.':(spell?'Holy Smite':'Mercy Bell')+' equipped. '+(touch?'Tap the '+(spell?'star':'bell'):'Press Q or right-click')+
+  const tip=id==='fire'?'Hold '+(touch?'the flame':'right-click or Q')+' to sweep flames across enemies. Release to recover stamina.':id==='shield'?'Hold '+(touch?'the shield':'right-click or Q')+' to block. Raise it just before impact to stagger the attacker.':(spell?'Holy Smite':'Mercy Bell')+' equipped. '+(touch?'Tap the '+(spell?'star':'bell'):'Press Q or right-click')+
    (spell?' to fire a bolt. No Grace cost.':' to stun nearby enemies.');
   $('copy').innerHTML=inventoryPage(S,selectedItem,tip);
   $('copy').querySelector('.offhands [aria-pressed=true]')?.focus({preventScroll:true})
@@ -385,7 +386,7 @@ function panel(type){
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[type==='map'?mapTitle():'',type==='map'?mapBody():'','Resume',null],
- guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip the bell, Holy Smite or Vigil Shield in Inventory. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in Inventory. Hold '+(touch?'the flame button':'right-click or Q')+' to burn enemies in a cone until stamina runs out. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -460,7 +461,7 @@ const dodgeDuration=.27,dodgeCooldown=()=>S.skills.includes('step') ? .7 : 1,dod
 let charge=null,heavySwing=false,dodgeTime=-5,dodgeX=0,dodgeZ=0;
 const chargeLevel=()=>charge?clamp((time-charge.start)/attributes().charge,0,1):0;
 function startStrike(input){
- if(mode!=='play'||guarding||charge||time-dodgeTime<.12)return;
+ if(mode!=='play'||burning||guarding||charge||time-dodgeTime<.12)return;
  charge={input,start:Math.max(time,recoverUntil),ready:false}
 }
 function endStrike(input){
@@ -480,7 +481,7 @@ function movement(){
 function dodge(){
  if(S.riding||mode!=='play'||!grounded||time-dodgeTime<dodgeCooldown())return;
  if((swing&&!swing.struck)||!spend(22))return;
- releaseGuard();dodgeStartX=S.x;dodgeStartZ=S.z;buffered=null;
+ stopFire();releaseGuard();dodgeStartX=S.x;dodgeStartZ=S.z;buffered=null;
  const {x,z,len}=movement();
  // Lock in the direction on the first frame, including when looking around.
  dodgeX=len>.05?x/len:Math.sin(S.yaw);
@@ -500,7 +501,8 @@ function dodgeStep(dt){
 }
 function combatHUD(){
  $('hud').classList.toggle('guarding',!!guarding);
- $('stamina').hidden=!inBattle()&&!guarding;
+ $('hud').classList.toggle('burning',!!burning);
+ $('stamina').hidden=!inBattle()&&!guarding&&S.offhand!=='fire';
  $('stamina').firstElementChild.style.transform='scaleX('+stamina/100+')';
  $('stamina').classList.toggle('low',stamina<22);
  $('timing').hidden=time>=cueUntil;
@@ -555,7 +557,7 @@ function hurtFoe(e,n){
 // Resolve a swing when the weapon crosses the reticle. Its stats and
 // timing belong to the weapon held at release, even if a menu opens.
 function attack(heavy=false){
- if(guarding||mode!=='play'||time<recoverUntil||time-dodgeTime<.17)return;
+ if(burning||guarding||mode!=='play'||time<recoverUntil||time-dodgeTime<.17)return;
  if(!spend(heavy?28:14))return;
  const weapon=attributes();
  charge=null;heavySwing=heavy;swingTime=time;
@@ -634,8 +636,55 @@ function pulse(range,healing=false){
   if(!healing&&S.skills.includes('toll'))hurtFoe(e,1)
  }
 }
+// Pay once per pulse, including the first. Releasing and tapping again
+// cannot shorten the interval. The attack follows the current aim.
+let burning=false,nextBurn=0,roar=null,noise=null;
+function stopFire(input){
+ if(input&&input!==burning)return;
+ burning=false;
+ if(roar){
+  const t=audio.currentTime;
+  roar.gain.gain.setTargetAtTime(0,t,.032);
+  roar.source.stop(t+.17);roar=null
+ }
+}
+function ignite(input){
+ if(burning||time-dodgeTime<dodgeDuration||time<recoverUntil)return;
+ if(stamina<fireCost)return cue('Low stamina',.65,true);
+ charge=buffered=null;burning=input;nextBurn=Math.max(time,nextBurn);
+ tone(160,.28,.23,45,0,'triangle');tone(523,.42,.1,1046);
+ if(!audio?.createBuffer||muted)return;
+ if(!noise){
+  noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+  const data=noise.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ }
+ const source=audio.createBufferSource(),low=audio.createBiquadFilter(),gain=audio.createGain();
+ source.buffer=noise;source.loop=true;low.type='lowpass';low.frequency.value=680;
+ gain.gain.value=0;gain.gain.setTargetAtTime(.55,audio.currentTime,.06);
+ source.connect(low);low.connect(gain);gain.connect(bus);source.start();
+ roar={source,gain,low}
+}
+function burn(){
+ if(!burning)return;
+ if(S.offhand!=='fire'||mode!=='play')return stopFire();
+ if(roar)roar.low.frequency.value=670+150*Math.sin(time*13)+95*Math.sin(time*27);
+ if(time+1e-8<nextBurn)return;
+ if(stamina<fireCost){stopFire();cue('Low stamina',.7,true);return}
+ nextBurn+=fireInterval;
+ stamina-=fireCost;restAt=time+.55;
+ if(!inBattle())return;
+ const hits=fireHits(cam,foes,open,e=>{
+  const counter=time<counterUntil;
+  if(counter){counterUntil=0;cue('Counterstrike  +2',.78)}
+  e.aggro=true;hurtFoe(e,counter?3:1);fragments(e,false);
+  hit=time+.12;$('contact').classList.toggle('crush',counter)
+ });
+ if(hits)tone(126,.14,.17,48,0,'triangle')
+}
 function useOffhand(input='key'){
  if(mode!=='play')return;
+ if(S.offhand==='fire')return ignite(input);
  if(S.offhand==='shield')return raiseGuard(input);
  if(S.offhand!=='smite')return ring();
  if(inBattle()&&stamina<18){cue('Low stamina',.6,true);return}
@@ -836,7 +885,7 @@ function mount(){
  }else if(near(S.horse.x,S.horse.z)>4){
   tone(920,.3,.16,1568);tone(1400,.35,.12,900,.24)
  }
- releaseGuard();autoFace=null;rideSpeed=gait=rideTurn=0;galloping=false;
+ stopFire();releaseGuard();autoFace=null;rideSpeed=gait=rideTurn=0;galloping=false;
  S.riding=!S.riding;S.pitch=S.riding?-.12:0;
  tone(120,.23,.19,36,0,'triangle');sync();save();
  if(S.riding)message(touch?'Hold the double arrow to gallop. Tap Dismount to walk.':'Shift to gallop · H to dismount · M for roads','Rowan',2.7);
@@ -915,11 +964,12 @@ function updateCamera(moving){
   l.rotation.z=-.21+.25*guardLift+recoil
  }
  const casting=S.offhand==='smite';
- if(casting){
+ if(casting||S.offhand==='fire'){
   l.scale.set(h*1.08/a,h*1.08,1);
   l.position.set(-1+(.435*h+sway)/a,-1+.43*h+sway-inertia-dip*.09,0)
  }
  holy.pose(l,casting,time,a,h,reduce);
+ fire.pose(l,S.offhand==='fire',!!burning,time,a,h,reduce);
  const weapon=S.equipment.Weapon,original=weapon==='club';
  const pull=original ? -.07 : weapon==='hammer' ? .32 : weapon==='mace' ? .16 : .015;
  // Enlarge the blade and grip together, anchoring the cuff below the HUD.
@@ -931,7 +981,7 @@ function updateHero(dt){
  rideTurn*=Math.exp(-dt*6);
  const crowd=S.riding&&foes.some(e=>e.obj.visible&&near(e.x,e.z)<6);
  duck+=((crowd?1:0)-duck)*(1-Math.exp(-dt*10));
- if(!guarding&&time>=restAt&&(!charge||stamina<28))stamina=Math.min(100,stamina+37*dt);
+ if(!guarding&&!burning&&time>=restAt&&(!charge||stamina<28))stamina=Math.min(100,stamina+37*dt);
  if(swing&&!swing.struck&&time>=swingTime+swing.lead)landSwing();
  if(swing&&time>=recoverUntil)swing=null;
  if(buffered&&time>=recoverUntil){
@@ -950,7 +1000,7 @@ function updateHero(dt){
   charge.ready=true;tone(480,.24,.12,720);tone(960,.3,.09,960,.055)
  }
  const {x,z,len}=movement(),dodging=dodgeStep(dt);
- const burden=guarding?.48:inBattle()?(swing?(heavySwing?.45:.7):charge?.62:1):1;
+ const burden=burning?.68:guarding?.48:inBattle()?(swing?(heavySwing?.45:.7):charge?.62:1):1;
  const gallop=galloping||dir('ShiftLeft')||dir('ShiftRight')||dir('KeyC');
  const target=outside(S)?(gallop?17:9.4):(gallop?10:7);
  rideSpeed+=((S.riding&&len>.05?target:0)-rideSpeed)*(1-Math.exp(-dt*6));
@@ -1097,7 +1147,9 @@ function hud(){
 }
 function render(){
  W.dust.position.y=Math.sin(.46*time)*.3;W.dust.position.x=Math.cos(time*.2);
- animateLight(W,player,time);const age=time-ringTime;echo.visible=age<1.3;
+ animateLight(W,player,time);
+ fire.draw(cam,time,open,S.zone,reduce,W.lantern);
+ const age=time-ringTime;echo.visible=age<1.3;
  echo.scale.setScalar(.4+age*radius()/1.1);echo.material.opacity=Math.max(0,.93-age*.75);
  renderer.clear();renderer.render(W.scene,cam);renderer.clearDepth();renderer.render(view.scene,view.camera)
 }
@@ -1116,7 +1168,7 @@ function loop(ts){
  for(let i=0;i<n&&mode==='play';i++){
   const held=Math.min(freeze,interval/n);freeze-=held;
   const dt=interval/n-held;if(dt<=0)continue;
-  time+=dt;updateHero(dt);
+  time+=dt;updateHero(dt);burn();
   holy.update(dt,inBattle(),foes,open,smiteImpact);
   if(S.zone)combat(dt);else overworld(dt);
  }
@@ -1156,7 +1208,9 @@ addEventListener('keydown',e=>{
 
 });
 addEventListener('keyup',e=>{
- keys.delete(e.code);if(e.code==='KeyQ'&&guarding==='key')releaseGuard();if(e.code==='KeyF')endStrike('key')
+ keys.delete(e.code);
+ if(e.code==='KeyQ'){stopFire('key');if(guarding==='key')releaseGuard()}
+ if(e.code==='KeyF')endStrike('key')
 });
 addEventListener('blur',()=>{if(mode==='play')panel('pause')});
 document.addEventListener('pointerlockchange',()=>{
@@ -1188,6 +1242,7 @@ canvas.addEventListener('pointerup',e=>{
  }else if(!touch)endStrike('canvas')
 });
 canvas.addEventListener('pointercancel',e=>{
+ if(e.pointerType==='mouse')stopFire('mouse');
  if(drag?.id===e.pointerId){drag=null;if(charge?.input==='canvas')charge=null}
 });
 document.addEventListener('mousedown',e=>{
@@ -1196,7 +1251,7 @@ document.addEventListener('mousedown',e=>{
  if(e.button===0&&locked)startStrike('mouse');
  if(e.button===2&&(locked||e.target===canvas))useOffhand('mouse')
 });
-document.addEventListener('mouseup',e=>{if(e.button===0)endStrike('mouse');if(e.button===2&&guarding==='mouse')releaseGuard()});
+document.addEventListener('mouseup',e=>{if(e.button===0)endStrike('mouse');if(e.button===2)stopFire('mouse');if(e.button===2&&guarding==='mouse')releaseGuard()});
 canvas.oncontextmenu=e=>e.preventDefault();
 // Some embedded browsers won't lock at all. Keep mouse look usable there,
 // with horizontal edge turning so the cursor never limits a full turn.
@@ -1249,11 +1304,11 @@ strikeButton.onpointercancel=strikeButton.onlostpointercapture=e=>{
 };
 const offButton=$('toll');
 offButton.onpointerdown=e=>{
- if(S.offhand==='shield'){offButton.setPointerCapture(e.pointerId);useOffhand('touch')}
+ if(S.offhand==='shield'||S.offhand==='fire'){offButton.setPointerCapture(e.pointerId);useOffhand('touch')}
 };
-offButton.onpointerup=offButton.onlostpointercapture=offButton.onpointercancel=()=>{if(guarding==='touch')releaseGuard()};
-offButton.onclick=()=>{if(S.offhand!=='shield')useOffhand()};
-addEventListener('resize',resize);addEventListener('pagehide',()=>{if(mode==='play')save()});
+offButton.onpointerup=offButton.onlostpointercapture=offButton.onpointercancel=()=>{stopFire('touch');if(guarding==='touch')releaseGuard()};
+offButton.onclick=()=>{if(S.offhand!=='shield'&&S.offhand!=='fire')useOffhand()};
+addEventListener('resize',resize);addEventListener('pagehide',()=>{stopFire();if(mode==='play')save()});
 for(let i=0;i<48;i++){
  let len=i%6===0?46:i%2===0?39:34;
  if(i===0||i===24)continue;

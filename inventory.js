@@ -1,6 +1,7 @@
-import {smiteStats} from './smite.js?v=0.13.4';
-import {itemIcons,shieldIcon} from './art.js?v=0.13.4';
-import {spawns} from './depths.js?v=0.13.4';
+import {fireRange,fireInterval} from './fire.js?v=0.13.5';
+import {smiteStats} from './smite.js?v=0.13.5';
+import {itemIcons,shieldIcon} from './art.js?v=0.13.5';
+import {spawns} from './depths.js?v=0.13.5';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -42,7 +43,7 @@ export function kit(){
  return {offhand:'mercy',gold:25,gear:[...starter],equipment:{...basic},potions:{red:2,blue:1}}
 }
 export function restoreKit(s,previous){
- if(s.offhand!=='smite'&&s.offhand!=='shield')s.offhand='mercy';
+ if(!['smite','shield','fire'].includes(s.offhand))s.offhand='mercy';
  // Award old checkpoints the same gold as new runs, once.
  if(!Number.isFinite(previous.gold)){
   s.gold=25+(s.shell?bounty('drowner'):0);
@@ -157,6 +158,7 @@ function offhandChoice(s,st,smite){
  return '<section class="offhands"><h3>Off hand</h3>'+
   choice('mercy','Mercy Bell',icon('bell'),'Stun · '+st.range+' m · '+st.ring+' s',s.offhand==='mercy')+
   choice('smite','Holy Smite','<img alt="" src="art/smite.webp">',smite.damage+' dmg · '+smite.range+' m · '+smite.cooldown+' s'+(smite.jumps?' · '+(smite.jumps+1)+' targets':''),active)+
+  choice('fire','Holy Fire','<svg class="fireIcon" aria-hidden="true"><use href="#holyFlame"/></svg>','Hold · '+fireRange+' m cone',s.offhand==='fire')+
   choice('shield','Vigil Shield','<img alt="" src="'+shieldIcon+'">','Hold to block · Time to parry',s.offhand==='shield')+'</section>'
 }
 export function inventoryPage(s,id,note=''){
@@ -175,7 +177,7 @@ export function inventoryPage(s,id,note=''){
   return '<button data-item="'+key+'" class="tile'+(locked?' locked':'')+'" title="'+label+'" aria-label="'+label+
    '" aria-pressed="'+(id===key)+'">'+icon(key)+badge+'</button>'
  }).join('');
- const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Armor',st.guard],s.offhand==='shield'?['Parry','0.22 s']:s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
+ const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Armor',st.guard],s.offhand==='fire'?['Fire',(1/fireInterval)+' dmg/s']:s.offhand==='shield'?['Parry','0.22 s']:s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
  return '<section class="metrics"><span class="money"><small>Gold</small>'+s.gold+'</span>'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
  offhandChoice(s,st,smite)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
  '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+

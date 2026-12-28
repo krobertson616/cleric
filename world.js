@@ -1,7 +1,7 @@
-import {roads,shrines,defenders} from './marches.js?v=0.13.4';
-import {populate} from './lowmere.js?v=0.13.4';
-import {spawns,enemies,rooms} from './depths.js?v=0.13.4';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.13.4';
+import {roads,shrines,defenders} from './marches.js?v=0.13.5';
+import {populate} from './lowmere.js?v=0.13.5';
+import {spawns,enemies,rooms} from './depths.js?v=0.13.5';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.13.5';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;

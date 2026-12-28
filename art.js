@@ -61,7 +61,8 @@ for(let n=0;n<4;n++)itemIcons.push(frame(wares,512+n%2*512,n<2?0:512,512,512,96)
 const travelArt=[frame(rider,10,12,604,561,185),frame(rider,688,18,505,580,146),
  frame(rider,90,635,448,604,150),frame(rider,605,642,643,565,248)];
 export const shieldIcon=travelArt[2].image.toDataURL?.();
-const offhands={shield:travelArt[2],mercy:cast[4],smite:frame(palm,0,0,320,320,144)};
+const castingHand=frame(palm,0,0,320,320,144);
+const offhands={shield:travelArt[2],mercy:cast[4],smite:castingHand,fire:castingHand};
 const weapons={frost:frame(wares,0,0,512,1024,140),club:cast[5],sword:frame(arms,0,0,512,1024,116),
  mace:frame(arms,460,0,540,1024,120),hammer:frame(arms,1000,0,536,1024,120)};
 const memo=new Map();
