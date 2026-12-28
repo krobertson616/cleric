@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {sprite,walkFrames} from './art.js?v=0.13.3';
+import {sprite,walkFrames} from './art.js?v=0.13.4';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -25,12 +25,12 @@ export function populate(W,shade){
  W.folk=neighbours.map(([name,type,speed,path,line],index)=>{
   const body=new T.Group();W.scene.add(body);
   const size=[1.98,1.9,1.82,1.84][type]*(1+.027*(index%3-1));
-  const art=sprite(body,'folk',type*4,0,size*.472,0,size,size);
+  const art=sprite(body,'folk',type*4,0,size*.472,0,size,size,0xffffff,true);
   art.material=art.material.clone();
   art.material.color.setHex([0xffffff,0xffd6b8,0xc7e2ff,0xdeb4eb][Math.floor(index/4)]);
   shade(body,0,0,1.34,.84);
   body.position.set(path[0][0],0,path[0][1]);
-  return {name,type,speed,path,line,body,art,target:1,wait:0,phase:0,heading:0,view:0}
+  return {name,type,speed,path,line,body,art,target:1,wait:0,phase:0,side:1,view:0}
  })
 }
 
@@ -43,28 +43,25 @@ export function walkTown(W,player,dt){
   const toward=(dx*ax+dz*az)/(d*range||1);
   const walking=f.wait<=0&&!(range<1.15&&toward>.05);
   if(walking&&d>0){
-   f.heading=Math.atan2(dx,dz);
    p.x+=dx/d*step;p.z+=dz/d*step;
    f.phase=(f.phase+step/1.43)%1;
    if(step===d){f.target=(f.target+1)%f.path.length;f.wait=wait}
   }else f.wait=Math.max(0,f.wait-dt);
   // Project the current stride into the viewer's frame. A small dead band
   // avoids flickering between a profile and a head-on pose at corners.
-  const facing=(Math.sin(f.heading)*ax+Math.cos(f.heading)*az)/(range||1);
+  const facing=walking?toward:1;
   if(Math.abs(facing)>.77)f.view=facing>0?1:2;
   else if(Math.abs(facing)<.63)f.view=0;
   let frame;
   if(f.view===0){
+   f.side=dx*az-dz*ax<0?-1:1;
    frame=f.type*4+Math.floor(f.phase*4)
   }else{
    frame=16+f.type*4+(f.view===2?2:0)+(walking&&f.phase>=.5?1:0)
   }
   f.art.material.map=walkFrames[frame];
-  // Orient the body along the path. Select the matching fixed profile
-  // or end view without continuously rotating the actor towards the camera.
-  f.art.scale.x=f.art.scale.y*(f.view!==0&&walking&&f.phase>=.5?-1:1);
-  f.body.rotation.y=f.heading;
-  f.art.rotation.y=f.view===0?-Math.PI/2:0;
+  f.art.scale.x=f.art.scale.y*(f.view===0?f.side:walking&&f.phase>=.5?-1:1);
+  f.body.rotation.y=Math.atan2(ax,az);
   f.body.visible=range>.4;
   f.body.position.y=walking?.029*Math.abs(Math.sin(f.phase*2*Math.PI)):0
  }

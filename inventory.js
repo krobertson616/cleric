@@ -1,6 +1,6 @@
-import {smiteStats} from './smite.js?v=0.13.3';
-import {itemIcons,shieldIcon} from './art.js?v=0.13.3';
-import {spawns} from './depths.js?v=0.13.3';
+import {smiteStats} from './smite.js?v=0.13.4';
+import {itemIcons,shieldIcon} from './art.js?v=0.13.4';
+import {spawns} from './depths.js?v=0.13.4';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},

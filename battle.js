@@ -89,11 +89,10 @@ export function advanceEnemy(e,c){
  const a=e.intent,wind=a?Math.min(1,(time-a.start)/(a.release-a.start)):0;
  const impact=Math.max(0,(e.flash-time)/.19),stunned=e.stun>time;
  const surge=a&&time>a.release?Math.sin(Math.PI*Math.min(1,(time-a.release)/.21)):0;
- // Face the locked attack direction or an acquired target. Idle and
- // staggered enemies keep their heading when the player circles them.
- if(a)obj.rotation.y=a.face;
- else if(sees&&!stunned&&time>=e.recover)obj.rotation.y=face;
- obj.body.rotation.z=(stunned?-.15:0)+impact*.18-wind*.1;
+ // Keep the health bar readable as the player circles a committed swing.
+ // Hit detection still uses the heading stored by prepare().
+ obj.rotation.y=face;
+ obj.body.material.rotation=(stunned?-.15:0)+impact*.18-wind*.1;
  obj.body.material.color.setHex(impact>.5?0xff7252:stunned?0x92d8ff:a?(wind>.8?0xff3420:0xffb351):0xffffff);
  obj.body.scale.set(stats.size*(1+wind*.06),stats.size*(1-.12*wind-.09*impact),1);
  obj.body.position.y=stats.size*(.47-.064*wind-.04*impact)+surge*.38;
