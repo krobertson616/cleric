@@ -1,4 +1,4 @@
-// The three sheets are source art. Sample individual frames on a small integer grid
+// The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
 
@@ -9,8 +9,8 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),
+const [actors,props,walls,depths,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
@@ -24,7 +24,7 @@ function frame(source,x,y,w,h,size){
   const rgba=ctx.getImageData(0,0,w,h),d=rgba.data;
   for(let i=0;i<d.length;i+=4){
    let r=d[i],v=d[i+1],b=d[i+2];
-   if(source===actors){
+   if(source===actors||source===depths){
     if(v>Math.max(r,b)+29)d[i+3]=0;
     else d[i+1]=Math.min(v,Math.max(r,b)+5)
    }else{
@@ -42,11 +42,11 @@ function frame(source,x,y,w,h,size){
  return tex
 }
 const makeSheet=(image,width)=>Array.from({length:6},(_,i)=>frame(image,i%3*512,Math.floor(i/3)*512,512,512,width));
-const cast=makeSheet(actors,152),nature=makeSheet(props,144);
+const cast=makeSheet(actors,152),nature=makeSheet(props,144),loot=makeSheet(depths,152);
 export const [stone,paving,boards,grass]=Array.from({length:4},(_,i)=>frame(walls,i%2*627+4,Math.floor(i/2)*627+4,619,619,128));
 const memo=new Map();
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,flat=false){
- const tex=(kind==='people'?cast:nature)[id],key=[kind,id,color,flat].join();
+ const tex=(kind==='people'?cast:kind==='depths'?loot:nature)[id],key=[kind,id,color,flat].join();
  if(!memo.has(key)){
   const C=flat?T.MeshBasicMaterial:T.SpriteMaterial;
   memo.set(key,new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))

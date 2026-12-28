@@ -1,9 +1,10 @@
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js';
 import * as T from './vendor/three.module.min.js';
 import {village,dungeon,hands,foe,animateLight,halo} from './world.js';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({hp:100,grace:3,kills:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+const fresh=()=>({hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
 let S,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -12,7 +13,7 @@ let ringTime=-5,swingTime=-5,hurtTime=-5,noticeUntil=0,rite=0,lure=0,sealTime=0,
 let muted=false,audio,bus,ambient,walkX=0,walkZ=0,drag=null,joystick=null,frames=0,frameCost=0;
 const keys=new Set(),tmp=new T.Vector3(),v=new T.Vector3();
 function load(){
- try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return s}catch{}
+ try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return {...fresh(),...s}}catch{}
 }
 function save(){
  if(!S||S.hp<=0)return;
@@ -70,10 +71,32 @@ function init(){
  w.scene.add(w.dust)
  }
 }
+const has=id=>S.loot.includes(id);
+const maxHP=()=>has('mail')?125:100;
+const maxGrace=()=>has('book')?4:3;
+const radius=()=>has('bell')?9.6:6.6;
+const unlocked=()=>has('sun')&&has('moon');
+function claim(){
+ const room=roomAt(S.x,S.z);
+ if(!room||has(room.id)||near(room.x,room.z)>2.55)return;
+ if(room.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible)){
+  message('Defeat the Warden to claim the crown.','Vault of Vows',2);return
+ }
+ S.loot.push(room.id);
+ if(room.id==='mail')S.hp+=25;
+ if(room.id==='book')S.grace++;
+ if(room.id==='crown')S.hp=maxHP();
+ blessing();flash('#ffd373',.4);
+ const seal=room.id==='sun'||room.id==='moon';
+ progress(seal&&unlocked()?'The vault opens north of the casting hall.':room.benefit,room.item)
+}
 function resetEnemies(){
- foes=[[-7.6,8.7],[7.6,9],[4.6,.5],[-3.1,-4.5]].map(([x,z],id)=>{
- let obj=worlds[1].husks[id];obj.position.set(x,0,z);obj.visible=!S.kills.includes(id);
- return {x,z,id,obj,hp:3,stun:0,attack:0,aggro:false}
+ foes=spawns.map(([x,z,kind='husk'],id)=>{
+ const stats=enemies[kind],obj=worlds[1].husks[id];
+ obj.position.set(x,0,z);obj.visible=!S.kills.includes(id);
+ if(obj.bolt)obj.bolt.visible=false;
+ if(obj.warning)obj.warning.visible=false;
+ return {x,z,id,obj,kind,stats,hp:stats.hp,stun:0,attack:0,aggro:false}
  })
 }
 function rebuild(){
@@ -91,9 +114,15 @@ function sync(){
  a.nell.scale.y=S.nell?1.02:1;
  b.water.visible=!!S.valve;b.holy.visible=!!S.blessed;b.gate.visible=!S.gate;
  b.boss.visible=!S.shell;
+ b.vault.visible=!unlocked();
+ b.treasure.forEach((chest,i)=>{
+  chest.visible=!has(rooms[i].id);chest.collider[4]=chest.visible?1.2:0
+ });
+ $('chart').hidden=!S.zone;
+ $('chart').textContent=(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
  $('region').textContent=S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
- $('hp').firstElementChild.style.width=S.hp+'%';
- $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(3-S.grace)
+ $('hp').firstElementChild.style.width=(100*S.hp/maxHP())+'%';
+ $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(maxGrace()-S.grace)
 }
 function progress(text,speaker=''){
  sync();save();if(text)message(text,speaker)
@@ -134,32 +163,33 @@ function panel(type){
  if(ambient)ambient.gain.value=.011;
  $('hud').hidden=true;$('panel').hidden=false;$('tools').hidden=type!=='pause';
  let [heading,body,ok,back]={
- guide:['How to Play',guide+'<p>Follow the gold diamond. Ring to stun nearby husks, then strike with your mace. Rest at a shrine to refill Grace.</p>','Back',null],
+ map:['Drowned Foundry',type==='map'?mapPage(S):'','Resume',null],
+ guide:['How to Play',guide+'<p>Follow the gold diamond. Ring to stun nearby enemies, then strike. Explore the side arches for treasure. '+(touch?'Tap Map':'Press M')+' in the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
- win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the chapel, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of 4 husks defeated</p><small>End of the first chapter</small>','Play Again','Title Screen']
+ win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the chapel, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered</p><small>End of the first chapter</small>','Play Again','Title Screen']
  }[type];
  $('heading').textContent=heading;$('copy').innerHTML=body;$('ok').firstElementChild.textContent=ok;
  $('back').hidden=!back;$('back').textContent=back
 }
 function accept(){
  if(mode==='guide')title();
- else if(mode==='pause')run();
+ else if(mode==='pause'||mode==='map')run();
  else if(mode==='restart'||mode==='win')begin(true);
  else if(mode==='death'){
- S.hp=100;S.grace=3;travel(0,0,-11,PI,'You wake beside the shrine.');run()
+ S.hp=maxHP();S.grace=maxGrace();travel(0,0,-11,PI,'You wake beside the shrine.');run()
  }
 }
 function damage(n){
- if(time-hurtTime<.68||mode!=='play'||S.cured)return;
+ if(time-hurtTime<.68||mode!=='play'||(S.cured&&!S.zone))return;
  S.hp=Math.max(0,S.hp-n);hurtTime=time;flash('#b10014',.47);tone(110,.37,.4,33);sync();
  if(!S.hp)panel('death')
 }
 function mend(){
- if(S.hp===100)return message('You are already at full health.','Mend',1.7);
+ if(S.hp===maxHP())return message('You are already at full health.','Mend',1.7);
  if(!S.grace)return message('Rest at the chapel altar or the foundry font.','Grace spent',2.2);
- S.grace--;S.hp=Math.min(100,S.hp+42);blessing();flash('#53ffc2',.21);progress('Your wounds close.','Mend')
+ S.grace--;S.hp=Math.min(maxHP(),S.hp+42);blessing();flash('#53ffc2',.21);progress('Your wounds close.','Mend')
 }
 function attack(){
  if(time-swingTime<.45)return;swingTime=time;tone(200,.23,.12,44,0,'triangle');
@@ -167,9 +197,13 @@ function attack(){
  if(S.zone){
  for(let e of foes){
  let d=near(e.x,e.z);
- if(!e.obj.visible||d>2.97||((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))<.25*d)continue;
- e.hp--;e.stun=Math.max(e.stun,time+.4);e.aggro=true;connected=true;
- e.flash=time+.19;if(e.hp<=0){e.obj.visible=false;S.kills.push(e.id);save();growl()}
+ if(!e.obj.visible||d>2.97||!sight(e.x,e.z)||((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))<.25*d)continue;
+ e.hp-=has('mace')?2:1;
+ if(e.kind!=='warden')e.stun=Math.max(e.stun,time+.4);e.aggro=true;connected=true;
+ e.flash=time+.19;if(e.hp<=0){e.obj.visible=false;S.kills.push(e.id);
+  if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
+  if(has('crown'))S.hp=Math.min(maxHP(),S.hp+12);
+  sync();save();growl()}
  }
  if(S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure){summon();connected=true}
  }else if(rite===2&&near(0,-9.28)<3.35){
@@ -182,9 +216,11 @@ function ring(){
  if(time-ringTime<2.3)return message('Wait for the echo to fade.','Mercy Bell',1.1);
  ringTime=time;echo.position.set(S.x,.17,S.z);chime();flash('#ffdda1',.13);
  if(S.zone){
- for(let e of foes){if(!e.obj.visible)continue;e.aggro=true;if(near(e.x,e.z)<6.6)e.stun=time+2.5}
+ for(let e of foes){if(!e.obj.visible||near(e.x,e.z)>=radius()||!sight(e.x,e.z))continue;
+  e.aggro=true;e.stun=time+(e.kind==='warden'?.92:2.5);
+  if(e.windup){e.windup=0;e.obj.warning.visible=false}}
  if(!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
- else if(foes.some(e=>e.stun>time))message('Husks stagger. Strike now.','Mercy Bell',1.8)
+ else if(foes.some(e=>e.stun>time))message('Strike while they stagger.','Mercy Bell',1.8)
  }else if(!S.free&&S.ward&&!rite&&near(0,-9.28)<2.95){
  rite=1;face(0,-15.1,-.1);sealTime=time;growl();message('The shadow tears free. Strike when it reaches the seal.','Tomas',2.8)
  }else if(!S.cured&&near(4.3,-2.8)<5){tone(176,2,.33,50,.5);message('“Let me in.” It speaks with your voice.','Beneath the well',3)}
@@ -218,6 +254,8 @@ function interact(which){
  const focus={nell:[-2.1,1],tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],herb:[5,3.6,-.37],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
+ case 'chest':claim();break;
+ case 'vault':message('Find the Sun Seal in the west and the Moon Seal in the east.','Vault of Vows');break;
  case 'nell':
  if(!S.met&&S.herb)S.met=true;
  if(!S.met){S.met=true;progress('“The mill crew fell ill. Please, bring the blue feverwort by the road.”','Nell, millwright');break}
@@ -230,17 +268,17 @@ function interact(which){
  if(!S.treated){S.treated=true;blessing();progress('His fever breaks, but his reflection is still pulling a rope.','Tomas');break}
  if(!S.ward){S.ward=true;blessing();progress('Stand at the golden circle in the aisle. Turn toward Tomas and ring.','Ward drawn');break}
  message(S.free?'“Meet me at the well when the water runs clear.”':'“It knows my name.”','Tomas');break;
- case 'altar':S.hp=100;S.grace=3;blessing();progress('Health and Grace restored.','Chapel altar');break;
+ case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Chapel altar');break;
  case 'mill':if(!S.nell){message('Help Nell stop the wheel or use the overflow tunnel east of the well.','Locked hatch');break}
- travel(1,-7.6,13.25,0,'Ring to stagger the husks. Strike while they reel.');break;
- case 'river':travel(1,7.6,13.25,0,'Ring to stun the husks. Go through the gap by the right wall.');break;
+ travel(1,-7.6,13.25,0,'Ring to stun the husk. Take the left arch to the forge for loot.');break;
+ case 'river':travel(1,7.6,13.25,0,'Ring to stun the husk. Take the right arch into the archives for loot.');break;
  case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
  case 'backRiver':travel(0,13,-6.3,PI/2,'A whisper rises from the well.');break;
  case 'down':travel(1,0,5,0,'You descend the chapel stair.');break;
  case 'up':travel(0,2.75,-16.3,PI,'The chapel door swings open.');break;
  case 'gate':S.gate=true;tone(142,.6,.3,44);progress('The shortcut to the chapel is open.','Iron gate',2);break;
  case 'valve':S.valve=true;tone(90,1.63,.4,23,0,'triangle');progress('Water fills the casting channel. Bless it at the blue font.','Sluice');break;
- case 'font':S.grace=3;S.hp=100;blessing();
+ case 'font':S.grace=maxGrace();S.hp=maxHP();blessing();
  if(!S.valve)progress('Grace restored. Open the sluice to flood the channel.','Font');
  else if(!S.blessed){S.blessed=true;progress('Strike the hanging bell or ring yours beside it.','Blessed water')}
  else progress('Health and Grace restored.','Font');break;
@@ -257,12 +295,12 @@ function action(){
  const r=near(x,z);if(r<=d)actions.push({key,label,r,input})
  }
  if(!S.zone){
- if(S.cured){at('wagon',0,13.3,'Take the road out',3);return actions[0]}
+ if(S.cured)at('wagon',0,13.3,'Take the road out',3);
  at('nell',-2.1,1,S.met&&!S.nell&&S.herb?'Give Nell feverwort':'Talk to Nell');
  if(!S.herb)at('herb',5,3.6,'Gather feverwort',2.42);
  at('mill',-11,-1.95,S.nell?'Descend the mill hatch':'Inspect the mill hatch',2.72);
  at('river',13,-8.52,'Enter the overflow tunnel',3.2);
- at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
+ if(!S.cured)at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
  if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas feverwort':'Draw a chalk ward',2.74);
  at('altar',0,-17.55,'Rest at the altar',1.9);
  if(S.gate)at('down',3,-18.52,'Descend the chapel stair',2.28);
@@ -272,6 +310,9 @@ function action(){
  if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
  }
  }else{
+ const room=roomAt(S.x,S.z);
+ if(room&&!has(room.id)&&near(room.x,room.z)<=2.55&&sight(room.x,room.z))at('chest',room.x,room.z,'Open chest',2.55);
+ if(!unlocked())at('vault',0,-15.42,'Inspect the sealed vault');
  at('backMill',-7.6,15.5,'Return to the mill',2.6);
  at('backRiver',7.6,15.5,'Return to the river',2.6);
  if(!S.valve)at('valve',-7,-1,'Turn the sluice wheel');
@@ -307,7 +348,8 @@ function updateJump(dt){
  }
 }
 function open(x,z,r=.29,height=0){
- if(S.zone?(Math.abs(x)>9.57||z<-14.4||z>14.88||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>17.3||z>16.9||z< -20))return false;
+ if(S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
+ (z< -15.42&&Math.abs(x)>7.35)||(!unlocked()&&z< -15+r)||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>17.3||z>16.9||z< -20))return false;
  return !W.walls.some(([l,h,b,f,top])=>height<top&&x>l-r&&x<h+r&&z>b-r&&z<f+r)
 }
 function slide(o,dx,dz){
@@ -349,25 +391,59 @@ function updateHero(dt){
  }
  updateJump(dt);updateCamera(grounded&&len>.05)
 }
-function combat(dt){
- for(let e of foes){
- if(!e.obj.visible)continue;
- let d=near(e.x,e.z),face=Math.atan2(S.x-e.x,S.z-e.z);
- e.obj.rotation.y=face;e.obj.rotation.x=e.flash>time?-.73:e.stun>time?-.35:0;
- e.obj.scale.setScalar(e.flash>time?.89:1);
- e.obj.body.material.color.setHex(e.flash>time?0xff6455:e.stun>time?0x98deff:0xffffff);
- e.obj.health.visible=e.aggro;e.obj.health.children[1].scale.x=e.hp/3;
- if(d<6.3)e.aggro=true;
- if(e.aggro&&e.stun<time&&!S.shell){
- if(d>1.32){
- let a=face;
- if(e.z>6.4&&S.z<5.9)a=Math.atan2(Math.sign(e.x)*7.45-e.x,4.9-e.z);
- if(e.z<5.82&&S.z>6.3)a=Math.atan2(Math.sign(S.x)*7.45-e.x,7-e.z);
- slide(e,Math.sin(a)*1.46*dt,Math.cos(a)*1.46*dt)
- }else if(time>e.attack){e.attack=time+1.8;damage(13)}
+// Sample the segment at intervals shorter than our thinnest solid wall.
+function sight(x,z){
+ const steps=Math.ceil(near(x,z)/.32);
+ for(let i=1;i<steps;i++){
+  if(!open(S.x+(x-S.x)*i/steps,S.z+(z-S.z)*i/steps,.02,1.25))return false
  }
- e.obj.position.set(e.x,.07+.067*Math.sin(3*time+e.id),e.z);
- if(S.shell)e.obj.visible=false;
+ return true
+}
+function cast(e,face){
+ const b=e.obj.bolt;
+ b.visible=true;b.position.set(e.x,1.04,e.z);
+ b.dx=Math.sin(face)*4.6;b.dz=Math.cos(face)*4.6;b.end=time+3;
+ tone(740,.66,.15,133)
+}
+function combat(dt){
+ for(const chest of W.treasure){
+  chest.spark.position.y=1.52+Math.sin(3*time)*.13;chest.spark.rotation.y=time*2
+ }
+ for(const e of foes){
+ const {obj,kind,stats}=e,b=obj.bolt,warning=obj.warning;
+ if(b?.visible){
+  const p=b.position;p.x+=b.dx*dt;p.z+=b.dz*dt;
+  if(time>b.end||!open(p.x,p.z,.09,1.04))b.visible=false;
+  else if(near(p.x,p.z)<.52&&feet<1.16){b.visible=false;damage(stats.damage)}
+ }
+ if(!obj.visible)continue;
+ const d=near(e.x,e.z),face=Math.atan2(S.x-e.x,S.z-e.z);
+ const sees=d<(e.aggro?13:kind==='husk'?6.3:9.6)&&sight(e.x,e.z);
+ if(sees)e.aggro=true;
+ else if(d>13)e.aggro=false;
+ obj.rotation.y=face;obj.rotation.x=e.flash>time?-.48:e.stun>time?-.27:0;
+ obj.scale.setScalar(e.flash>time?.9:1);
+ obj.body.material.color.setHex(e.flash>time?0xff6455:e.stun>time?0x98deff:e.windup?0xff7232:0xffffff);
+ obj.health.visible=e.aggro;obj.health.children[1].scale.x=e.hp/stats.hp;
+ if(e.windup){
+  if(time>=e.windup){
+   e.windup=0;warning.visible=false;
+   if(d<3&&sees)damage(stats.damage);
+   tone(96,.5,.45,24,0,'triangle')
+  }
+ }else if(sees&&e.stun<time){
+  if(d>(b?7:warning?2.2:1.32)){
+   slide(e,Math.sin(face)*stats.speed*dt,Math.cos(face)*stats.speed*dt)
+  }else if(time>e.attack){
+   e.attack=time+stats.delay;
+   if(b)cast(e,face);
+   else if(warning){
+    e.windup=time+.85;warning.position.set(e.x,.15,e.z);warning.visible=true;
+    growl();message('Dodge out of the red circle!','Vault Warden',.86)
+   }else damage(stats.damage)
+  }
+ }
+ obj.position.set(e.x,.055+(b?.22:.05)*Math.sin((b?3:6)*time+e.id)+(b?.24:0),e.z);
  }
  W.valve.rotation.z=S.valve?1.2:0;W.mold.rotation.z=lure?Math.sin((time-lure)*9)*.32:0;
  if(!S.shell){
@@ -397,7 +473,18 @@ function overworld(dt){
 }
 function hud(){
  let [text,x,z,y]=goal();
- if(S.zone&&S.z>6&&Math.abs(S.x)>2.1){x=7.36*Math.sign(S.x);z=5.36;y=1.65;text='Pass through the outer arch'}
+ const room=S.zone&&roomAt(S.x,S.z);
+ const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
+ if(S.zone)$('region').textContent=room?.name||(S.z>6?'Drowned Foundry':'Casting Hall');
+ if(room){
+  if(!has(room.id)){
+   x=room.x;z=room.z;y=1.9;text='Search for treasure';
+   if(fightingWarden)text='Defeat the Vault Warden'
+  }else if(room.id==='crown'){x=0;z=-15.42;y=2;text='Return to the casting hall'}
+  else if(S.z> -4.6){
+   x=Math.sign(S.x)*(S.z>5.8?19:15);z=S.z>5.8?5.8:-4.6;y=1.8;text='Explore the next chamber'
+  }else{x=Math.sign(S.x)*10.4;z=-9;y=1.8;text=unlocked()?'Vault open · North of the hall':'Return to the casting hall'}
+ }else if(S.zone&&S.z>6&&Math.abs(S.x)>2.1){x=7.36*Math.sign(S.x);z=5.36;y=1.65;text='Pass through the outer arch'}
  if(!S.zone&&z> -7&&S.z< -8&&Math.abs(S.x)<5){x=0;z=-6.47;y=1.65}
  if(!S.zone&&z< -10&&(S.z> -7.4||Math.abs(S.x)>5)){x=0;z=-8.25;y=2.1}
  if(!S.zone&&S.z< -7.9&&Math.abs(S.x)>5.25){x=6.25*Math.sign(S.x);z=-6.8;y=1.78}
@@ -409,7 +496,7 @@ function hud(){
  target.project(cam);
  let edge=behind||Math.abs(target.x)>.91;
  let xx=edge?side*.89:target.x,yy=edge?0:clamp(target.y,-.48,.61);
- m.hidden=d<2.35||!!lure;m.classList.toggle('edge',edge);
+ m.hidden=d<2.35||!!lure||fightingWarden;m.classList.toggle('edge',edge);
  m.style.left=(50+50*xx)+'%';m.style.top=(50-50*yy)+'%';
  m.firstElementChild.style.transform='rotate('+(edge&&side<0?-135:45)+'deg)';
  m.lastElementChild.textContent=Math.round(d)+' m';
@@ -421,7 +508,7 @@ function hud(){
 function render(){
  W.dust.position.y=Math.sin(.46*time)*.3;W.dust.position.x=Math.cos(time*.2);
  animateLight(W,player,time);const age=time-ringTime;echo.visible=age<1.3;
- echo.scale.setScalar(.4+age*6);echo.material.opacity=Math.max(0,.93-age*.75);
+ echo.scale.setScalar(.4+age*radius()/1.1);echo.material.opacity=Math.max(0,.93-age*.75);
  renderer.clear();renderer.render(W.scene,cam);renderer.clearDepth();renderer.render(view.scene,view.camera)
 }
 let nextFrame=0;
@@ -448,8 +535,11 @@ function look(dx,dy){
  S.yaw-=dx*(touch?.005:.0027);S.pitch=clamp(S.pitch-dy*(touch?.005:.0027),-1.25,1.23)
 }
 addEventListener('keydown',e=>{
+ if(e.code==='KeyM'&&!e.repeat&&S?.zone){
+  if(mode==='map')run();else if(mode==='play')panel('map');return
+ }
  if(e.code==='Escape'){
- if(mode==='play')panel('pause');else if(['pause','guide'].includes(mode))accept();else if(mode==='restart')title();return
+ if(mode==='play')panel('pause');else if(['pause','guide','map'].includes(mode))accept();else if(mode==='restart')title();return
  }
  if(mode!=='play')return;
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
@@ -501,7 +591,7 @@ $('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen(
 if(!document.fullscreenEnabled)$('fullBtn').hidden=true;
 $('begin').onclick=()=>begin();$('guide').onclick=()=>panel('guide');$('fresh').onclick=()=>panel('restart');
 $('ok').onclick=accept;$('back').onclick=title;
-$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('hit').onclick=attack;$('toll').onclick=ring;
+$('chart').onclick=()=>panel('map');$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('hit').onclick=attack;$('toll').onclick=ring;
 addEventListener('resize',resize);addEventListener('pagehide',()=>{if(mode==='play')save()});
 for(let i=0;i<48;i++){
  let len=i%6===0?46:i%2===0?39:34;

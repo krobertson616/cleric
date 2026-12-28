@@ -1,3 +1,4 @@
+import {spawns,enemies,rooms} from './depths.js';
 import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
@@ -289,25 +290,113 @@ export function foe(scene,boss=false){
  halo(g,0,boss?1.79:1.63,.04,boss?1.27:.56,0xfc3311,.37);
  return g
 }
+function wings(W,ripples){
+ const {base:g,scene,wall,lamp}=W;
+ function door(x,z,side=false){
+  const a=group(g,x,0,z);if(side)a.rotation.y=PI/2;
+  arch(a,0,3.18,0,1.98,.51);box(a,0,5.4,0,4.4,1.7,.84,tiled(4,2));
+  for(let i of [-1,1]){
+   post(a,i*2.02,0,3.24,.33);
+   wall(x+(side?0:i*2),z+(side?i*2:0),.58,.58,0)
+  }
+ }
+ function mural(x,z,id,size,angle=0){
+  sprite(g,'depths',id,x,size*.438,z,size,size,0xffffff,true).rotation.y=angle
+ }
+ for(const s of [-1,1]){
+  const X=n=>s*n;
+  box(g,X(18),-.19,1,15,.37,34,tiled(15,34,paving,s<0?0xffb799:0x98bdda));
+  box(g,X(18),6.45,1,15,.6,34,tiled(15,34,stone,0x7e776d));
+  wall(X(25),1,.8,34);wall(X(17.7),-15.42,15,.84);wall(X(17.7),16,15,.85);
+  for(const [a,b] of [[-16,-11],[-7,8],[12,18]])wall(X(10.4),(a+b)/2,.84,b-a);
+  for(const z of [-9,10]){
+   door(X(10.4),z,true);lamp(X(11.22),2.3,z+2.38);
+   halo(g,X(10.64),2.36,z,4,s<0?0xff6815:0x359fff,.25)
+  }
+  for(const [z,x] of [[5.8,19],[-4.6,15]]){
+   wall(X((10+x-2)/2),z,x-12,.84);wall(X((25+x+2)/2),z,23-x,.84);
+   door(X(x),z);for(const k of [-1,1])lamp(X(x+2.36),2.16,z+k*.67)
+  }
+  for(const z of [-13,-6.8,-3,4,7.5,14]){
+   post(g,X(24.49),z,6,.44);box(g,X(17.6),5.88,z,14,.52,.44,tiled(14,.55))
+  }
+  for(const z of [-10,1,10])lamp(X(24.1),2.23,z);
+  for(const x of [13.5,22.5]){
+   post(g,X(x),-11,6,.45);wall(X(x),-11,.87,.87,0);lamp(X(x),2.38,-10.41)
+  }
+  for(const x of [13,16.5,20,23]){
+   sprite(g,'prop',3,X(x),3,-14.87,3.2,5,s<0?0xffc363:0x74caff,true);
+   halo(g,X(x),3.2,-14.46,5,s<0?0xff941d:0x149fff,.67)
+  }
+  for(const x of [14,18,22]){
+   box(g,X(x),.32,-7.13,1.92,.65,1.19,tiled(2,.7));box(g,X(x),.7,-7.13,2.06,.15,1.26,steel);
+   wall(X(x),-7.13,2,1.26,0,iron,.78)
+  }
+  wall(6.25*s,-15.42,8.5,.84);wall(8*s,-22.3,.82,14.4);lamp(2.54*s,2.3,-14.68);
+  for(let z of [-19,-25.5]){
+   post(g,s*5,z,6,.59);wall(s*5,z,1,1,0);lamp(s*5,2.1,z+.67)
+  }
+  for(let x of [2.4,5.7])windowPane(g,s*x,3,-28.9,1.45)
+ }
+ mural(-24.31,10.6,4,5.85,PI/2);wall(-24,10.6,.95,4.8,0);
+ halo(g,-23.45,1.51,10.6,6,0xff5612,.68);
+ for(let z of [7.95,13.1])lamp(-23.15,1.74,z,true);
+ for(let z of [8,12.65])mural(24.28,z,5,4.76,-PI/2);
+ wall(24.3,10,.69,9.4,0);
+ for(let x of [13.1,16.73,20.36,23.2])mural(x,15.34,5,4.02);
+ mural(13.4,6.39,5,4.5);
+ for(let i=0;i<12;i++){
+  const x=-12.6-(i%4)*3.42,z=-2.8+Math.floor(i/4)*3.2;
+  for(let j=0;j<5+i%5;j++)hoop(g,x,6-j*.34,z,.217,.044,iron,9).rotation.y=j%2*PI/2
+ }
+ for(let x of [-18,-21]){
+  post(g,x,2,6,.45);wall(x,2,.84,.84,0);lamp(x,2.5,2.56)
+ }
+ box(g,17.7,.019,.6,13.69,.029,9.52,new T.MeshBasicMaterial({map:ripples,color:0x80d4ff}));
+ for(let x of [14.8,20.4])for(let z of [-1.96,3.14]){
+  post(g,x,z,6,.5);wall(x,z,.9,.9,0);halo(g,x,1.06,z+.53,3,0x3ef4ff,.62)
+ }
+ for(let j=0;j<8;j++)box(g,17.6,.05,-3.4+j*1.14,2.78,.08,1.06,tiled(3,1));
+ wall(0,-29.46,16.8,1);door(0,-15.42);
+ box(g,0,-.19,-22.75,16,.37,13.5,tiled(16,14,paving));
+ box(g,0,6.45,-22.75,16,.6,13.5,tiled(16,14));
+ W.vault=group(scene,0,0,-15.42);
+ for(let i=-5;i<=5;i++)box(W.vault,i*.36,2.46,0,.115,4.92,.1,iron);
+ for(let y of [.71,2.53])box(W.vault,0,y,0,4,.17,.18,gold);
+ for(let s of [-1,1]){
+  hoop(W.vault,s*.75,1.62,.12,.41,.065,s<0?fire:cyan);
+  halo(W.vault,s*.75,1.62,.21,2.25,s<0?0xffb13a:0x52faff,.7)
+ }
+ seal(scene,0,-22.5,3.6);
+ W.treasure=rooms.map(({x,z})=>{
+  const chest=group(scene,x,0,z);
+  sprite(chest,'depths',3,0,.63,0,1.7);
+  halo(chest,0,1.12,0,2.74,0xffac37,.41);
+  chest.spark=gem(chest,0,1.63,0,.083,.19,.083,fire);
+  shade(g,x,z,2.64,1.5);wall(x,z,1.1,.75,0,iron,1.2);
+  chest.collider=W.walls.at(-1);
+  return chest
+ });
+}
 export function dungeon(){
  const W=world(true),{scene,base:g,lamp,wall}=W;
  box(g,0,-.19,1,22,.37,34,tiled(24,36,paving,0xcdcedb));
  box(g,0,6.45,1,22,.6,34,tiled(22,34,stone,0x7e776d));
  for(let s of [-1,1]){
- wall(s*10.4,1,.84,34);wall(s*2.25,11,1.25,11.2);
+ wall(s*2.25,11,1.25,11.2);
  wall(s*4.2,6,3.4,1);wall(s*9.42,6,1.16,1);
  for(let z of [6.42,11.22]){
   post(g,s*6.02,z,3,.31);post(g,s*8.81,z,3,.31);
   arch(g,s*7.41,3,z,1.4,.38);
   box(g,s*7.41,5.35,z,3.44,2,.51,tiled(3.44,2))
  }
- for(let z of [-9,-4,1.58]){
+ for(let z of [-4,1.58]){
   const w=sprite(g,'prop',3,s*9.9,3.2,z,3.33,4.19,0xff874a,true);
   w.rotation.y=-s*PI/2;halo(g,s*9.67,3.1,z,4.26,0xfc6820,.56)
  }
  // side gates leave room for the player to dodge
  wall(s*5.6,12,2,1.3,2.25);
- lamp(s*4,2.22,6.61);lamp(s*9.7,2.2,11.4);
+ lamp(s*4,2.22,6.61);lamp(s*9.7,2.2,12.5);
  for(let z of [-12,-6,0,5]){
  post(g,s*9.39,z,6,.55);lamp(s*8.9,2.8,z);
  box(g,s*6.1,5.92,z,7.8,.42,.54,tiled(6,1,stone,0xbab2a5));
@@ -315,7 +404,7 @@ export function dungeon(){
  for(let z of [-10,2.8]){
  post(g,s*5,z,5.9,.46);wall(s*5,z,.79,.79,0);lamp(s*5,2.72,z+.56);
  }
- for(let j=0;j<5;j++){let x=s*(1.2+j*1.5);
+ for(let j=1;j<5;j++){let x=s*(1.2+j*1.5);
  box(g,x,2,-14.8,1.22,4,.18,0x141620);arch(g,x,4,-14.75,.69,.18);
  for(let v of [-.39,0,.39])box(g,x+v,2,-14.57,.08,4.26,.14,iron)
  }
@@ -325,7 +414,7 @@ export function dungeon(){
  }
  for(let i=0;i<6;i++)box(g,s*6.5,.11+i*.105,14.5+i*.44,6.75,.22+i*.21,.5,tiled(6,.6));
  }
- wall(0,-15.42,21,.84);wall(0,17.3,21,.72);
+ wall(0,17.3,21,.72);
  // Chapel stair passage
  for(let z of [-10,2.8])arch(g,0,1.09,z,5,.57);
  for(let z of [6,9,12,15])arch(g,0,2.73,z,1.91,.47);
@@ -359,8 +448,24 @@ export function dungeon(){
  line(g,[0,2.56,-2.12],[0,6,-2.12],.053,iron);wall(0,-2.12,.85,.85,0);
  W.boss=foe(scene,true);W.boss.scale.setScalar(1.88);W.boss.body.material.fog=false;halo(W.boss,0,1.3,-.1,4.55,0xe74600,.39);
  W.boss.position.set(0,.15,-10.67);
- W.husks=Array.from({length:4},()=>{
- const h=foe(scene),bar=h.health=group(h,0,2.02,0);
+ wings(W,ripples);
+ W.husks=spawns.map(([,,kind='husk'])=>{
+ const {size,frame}=enemies[kind];
+ const h=kind==='husk'?foe(scene):group(scene);
+ if(frame!==undefined){
+  h.body=sprite(h,'depths',frame,0,size*.46,0,size);
+  h.body.material=h.body.material.clone();
+  shade(h,0,0,size*1.1,size*.58)
+ }
+ if(kind==='wraith'){
+  h.bolt=group(scene);
+  gem(h.bolt,0,0,0,.16,.16,.16,cyan);
+  halo(h.bolt,0,0,0,1.54,0x2bcaff,.96)
+ }
+ if(kind==='warden'){
+  h.warning=hoop(scene,0,.14,0,3,.074,bright(0xff491a),48);h.warning.rotation.x=PI/2
+ }
+ const bar=h.health=group(h,0,size+.13,0);
  box(bar,0,0,0,1.06,.095,.04,iron);box(bar,0,0,.035,1,.046,.015,bright(0xfd7551));return h
  });batch(g);return W
 }
