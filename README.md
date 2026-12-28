@@ -7,7 +7,16 @@ Serve the repository root as a static website. For example, run `python3 -m http
 ## Controls
 Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q rings, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
 
-Tap left mouse or F to strike. Hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
+Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
+
+## Levels and skills
+Press K or tap Skills. Select a skill to see its effect and requirements, then choose Learn to spend one point. Learn both middle skills in a branch to unlock its final skill. Mix branches or reset your choices for free. Your level, points and skills persist across deaths and reloads. Existing journeys receive credit for completed encounters.
+
+- Mercy strengthens Mend and defense. Sanctuary lets Mend interrupt nearby enemies.
+- Zeal improves melee reach, charge speed and dodging. Judgment raises heavy strikes to quadruple damage.
+- Chimes increases the bell’s range, frequency and stun duration. Death Knell lets the bell damage every enemy it stuns.
+
+Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 20, husks 25, wraiths 35, the Drowner’s shell 75 and the Vault Warden 100. Each reward counts once. Level 2 takes 50 XP. Completing all encounters brings you to level 10 with 800 XP and nine skill points.
 
 ## Inventory
 Open Inventory with I or the on-screen button. Time pauses while you compare and swap weapons, armor, headgear, relics and bell fittings. Select a dim item for its location. Collected gear and potion counts save with your journey. Chest gear equips automatically, and you can switch back at any time. The vault chest also unlocks Oathkeeper.

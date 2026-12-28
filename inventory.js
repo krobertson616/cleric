@@ -62,15 +62,23 @@ export function restoreKit(s,previous){
  }
  cap(s);return s
 }
-export function stats(e){
+export function stats(e,skills=[]){
  const w=items[e.Weapon];
- return {hp:(e.Armor==='mail'?125:100)+(e.Head==='wing'?15:0),grace:e.Relic==='book'?4:3,range:e.Bell==='bell'?9.6:6.6,
+ const result={hp:(e.Armor==='mail'?125:100)+(e.Head==='wing'?15:0),grace:e.Relic==='book'?4:3,range:e.Bell==='bell'?9.6:6.6,
   guard:(e.Armor==='hide'?2:e.Armor==='plate'?4:0)+(['helm','wing'].includes(e.Head)?1:0),mend:e.Armor==='robe'?42:e.Armor==='plate'?28:34,
   ring:e.Relic==='beads'?1.8:2.3,drain:(e.Head==='crown'?12:0)+(e.Relic==='ruby'?5:0),
-  damage:w.damage,speed:w.speed,charge:w.charge,reach:w.reach}
+  damage:w.damage,speed:w.speed,charge:w.charge,reach:w.reach};
+ if(skills.includes('mend'))result.mend+=16;
+ if(skills.includes('guard'))result.guard+=3;
+ if(skills.includes('grace'))result.grace++;
+ if(skills.includes('haste'))result.charge=+(result.charge-.15).toFixed(2);
+ if(skills.includes('reach'))result.reach=+(result.reach+.6).toFixed(1);
+ if(skills.includes('resound'))result.range+=2;
+ if(skills.includes('echo'))result.ring=+(result.ring-.4).toFixed(1);
+ return result
 }
 function cap(s){
- const limit=stats(s.equipment);
+ const limit=stats(s.equipment,s.skills);
  s.hp=Math.min(s.hp,limit.hp);s.grace=Math.min(s.grace,limit.grace)
 }
 export function storeTreasure(s,id){
@@ -88,7 +96,7 @@ export function storeTreasure(s,id){
    if(id==='crown')s.gear.push('hammer')
   }
  }
- if(id==='crown')s.hp=stats(s.equipment).hp;
+ if(id==='crown')s.hp=stats(s.equipment,s.skills).hp;
  const drop=['book','moon','bell'].includes(id)?'blue':'red';
  s.potions[drop]++;cap(s);
  return {potion:items[drop].name,coins}
@@ -98,7 +106,7 @@ function nextGear(s,id){
  return {...s.equipment,[slot]:s.equipment[slot]===id?fallback[slot]||null:id}
 }
 function blocked(s,id){
- const item=items[id],limit=stats(s.equipment);
+ const item=items[id],limit=stats(s.equipment,s.skills);
  if(item.slot==='Key')return s.loot.includes('sun')&&s.loot.includes('moon')?'Vault unlocked':'Key item';
  if(item.slot==='Potion'){
   if(!s.potions[id])return 'Out of stock';
@@ -126,10 +134,10 @@ const foundAt={mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',boo
 const statLabels={damage:'Strike',speed:'Recovery',reach:'Reach',charge:'Charge',guard:'Damage blocked',hp:'Max health',grace:'Max Grace',range:'Bell radius',mend:'Mend',ring:'Bell cooldown',drain:'Health per kill'};
 const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
 export function comparison(s,id){
- const item=items[id],slot=item.slot,current=stats(s.equipment);
+ const item=items[id],slot=item.slot,current=stats(s.equipment,s.skills);
  if(!slots.includes(slot))return '';
  const active=s.equipment[slot]===id;
- const target=stats({...s.equipment,[slot]:id});
+ const target=stats({...s.equipment,[slot]:id},s.skills);
  const keys=slot==='Weapon'?['damage','speed','reach','charge']:
   Object.keys(statLabels).filter(k=>current[k]!==target[k]);
  return keys.map(k=>{
@@ -142,7 +150,7 @@ export function comparison(s,id){
 export const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
 export function inventoryPage(s,id,note=''){
  const selected=items[id],e=s.equipment,active=e[selected.slot]===id,available=owned(s,id);
- const st=stats(e),reason=available?blocked(s,id):'Not collected';
+ const st=stats(e,s.skills),reason=available?blocked(s,id):'Not collected';
  const action=reason||(selected.key?'Drink potion':active?'Unequip':'Equip');
  const equipment=slots.map(slot=>{
   const worn=e[slot],show=worn||Object.keys(items).find(k=>items[k].slot===slot);

@@ -1,5 +1,6 @@
+import {rank,restoreSkills,learn,skillPage} from './skills.js';
 import {vendors,trade,browse,marketPage} from './market.js';
-import {bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js';
 import {walkTown,neighbourhood,townMap} from './lowmere.js';
 import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js';
 import * as T from './vendor/three.module.min.js';
@@ -7,7 +8,7 @@ import {village,dungeon,hands,foe,animateLight,halo} from './world.js';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({...kit(),hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+const fresh=()=>({...kit(),skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
 let S,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -16,7 +17,7 @@ let ringTime=-5,swingTime=-5,hurtTime=-5,noticeUntil=0,rite=0,lure=0,sealTime=0,
 let muted=false,audio,bus,ambient,walkX=0,walkZ=0,drag=null,joystick=null,frames=0,frameCost=0;
 const keys=new Set(),tmp=new T.Vector3(),v=new T.Vector3();
 function load(){
- try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return restoreKit({...fresh(),...s},s)}catch{}
+ try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return restoreKit(restoreSkills({...fresh(),...s}),s)}catch{}
 }
 function save(){
  if(!S||S.hp<=0)return;
@@ -75,7 +76,7 @@ function init(){
  }
 }
 const has=id=>S.loot.includes(id);
-const attributes=()=>stats(S.equipment);
+const attributes=()=>stats(S.equipment,S.skills);
 const maxHP=()=>attributes().hp;
 const maxGrace=()=>attributes().grace;
 const radius=()=>attributes().range;
@@ -151,7 +152,26 @@ function rebuild(){
  feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
  resetEnemies();sync();updateCamera(false);
 }
+let lastRank,xpUntil=0,levelUntil=0,recentXP=0,selectedSkill='mend';
+function updateRank(){
+ const r=rank(S);
+ $('skillLabel').textContent='Lv. '+r.level+'   ·   '+(touch?'':'K · ')+'Skills'+(r.points?'   ✦ '+r.points:'');
+ $('skills').classList.toggle('unspent',r.points>0);
+ $('skills').title=r.label;
+ $('xpFill').style.width=(100*r.fill)+'%';
+ if(lastRank&&r.xp>lastRank.xp){
+  recentXP=(time<xpUntil?recentXP:0)+r.xp-lastRank.xp;
+  xpUntil=time+2.3;
+  if(r.level>lastRank.level){
+   levelUntil=time+4;
+   [392,523,659,784].forEach((n,i)=>tone(n,1,.18,n,i*.11))
+  }
+  $('xpGain').textContent='+'+recentXP+' XP'+(time<levelUntil?'  ·  Level '+r.level+'  ✦  '+(touch?'Tap Skills':'K for Skills'):'')
+ }
+ lastRank=r
+}
 function sync(){
+ updateRank();
  $('wallet').textContent=S.gold+' gold';
  view.right.material.map=view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;a.herbs.visible=!S.herb;a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
@@ -214,6 +234,7 @@ function run(){
  capture();nextFrame=requestAnimationFrame(loop)
 }
 function begin(restart=false){
+ lastRank=null;xpUntil=levelUntil=0;selectedSkill='mend';
  let data=restart?null:load();S=data||fresh();soundStart();chime(293);
  $('loading').hidden=false;
  try{init();rebuild()}catch(e){console.error(e);$('loading').textContent='Unable to start 3D. Enable WebGL 2 and refresh this page.';return}
@@ -227,9 +248,25 @@ function title(){
  if(ambient)ambient.gain.value=.012
 }
 const guide=touch?
- '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div>':
- '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
+ '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div><div>Skill tree<b>Tap Skills</b></div>':
+ '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Skill tree<b>K</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
 let selectedItem='club';
+function openSkills(){
+ if(mode==='play')panel('skills')
+}
+$('skills').onclick=openSkills;
+function skillClick(b){
+ const {skill,learn:id,refund}=b.dataset;
+ if(skill)selectedSkill=skill;
+ if(id&&learn(S,id)){
+  blessing();sync();save()
+ }else if(refund==='yes'){
+  S.skills=[];S.grace=Math.min(S.grace,maxGrace());
+  tone(440,.36,.16,220);sync();save()
+ }
+ $('copy').innerHTML=skillPage(S,selectedSkill,refund==='ask',icon);
+ if(skill||id)$('copy').querySelector('.node[aria-pressed=true]')?.focus({preventScroll:true})
+}
 function openPack(){
  if(mode!=='play')return;
  selectedItem=S.equipment.Weapon;
@@ -248,6 +285,7 @@ function applyItem(id){
 $('copy').onclick=e=>{
  const b=e.target.closest('button');
  if(!b)return;
+ if(mode==='skills')return skillClick(b);
  if(mode==='shop')return shopClick(b);
  if(mode!=='inventory')return;
  if(b.dataset.item){
@@ -260,16 +298,18 @@ $('copy').onclick=e=>{
 $('bagLabel').textContent=touch?'Inventory':'I · Inventory';
 $('bag').onclick=openPack;
 function panel(type){
+ $('panel').classList.toggle('talents',type==='skills');
  $('panel').classList.toggle('inventory',type==='inventory'||type==='shop');
  $('panel').classList.toggle('trading',type==='shop');
  if(mode==='play')save();mode=type;clearKeys();releaseMouse();
  if(ambient)ambient.gain.value=.011;
  $('hud').hidden=true;$('panel').hidden=false;$('tools').hidden=type!=='pause';
  let [heading,body,ok,back]={
+ skills:['Skill Tree',type==='skills'?skillPage(S,selectedSkill,false,icon):'','Resume',null],
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[S?.zone?'Drowned Foundry':'Lowmere',type==='map'?(S.zone?mapPage(S):townMap(S)):'','Resume',null],
- guide:['How to Play',guide+'<p>Release when the charge bar turns gold for triple damage. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Visit Lantern Market east of the well to trade with gold from enemies. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>Heal villagers and defeat enemies for XP. Each level grants a skill point. Release when the charge bar turns gold for a heavy strike. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Visit Lantern Market east of the well to trade with gold from enemies. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -280,13 +320,13 @@ function panel(type){
 }
 function accept(){
  if(mode==='guide')title();
- else if(['pause','map','inventory','shop'].includes(mode))run();
+ else if(['pause','map','inventory','shop','skills'].includes(mode))run();
  else if(mode==='restart'||mode==='win')begin(true);
  else if(mode==='death'){
  S.hp=maxHP();S.grace=maxGrace();travel(0,0,-11,PI,'You wake beside the shrine.');run()
  }
 }
-const dodgeDuration=.27,dodgeCooldown=1,dodgeDistance=3.2;
+const dodgeDuration=.27,dodgeCooldown=()=>S.skills.includes('step') ? .7 : 1,dodgeDistance=3.2;
 let charge=null,heavySwing=false,dodgeTime=-5,dodgeX=0,dodgeZ=0;
 const chargeLevel=()=>charge?clamp((time-charge.start)/attributes().charge,0,1):0;
 function startStrike(input){
@@ -306,7 +346,7 @@ function movement(){
  return {x:right*c-forward*s,z:-forward*c-right*s,len:Math.hypot(forward,right)}
 }
 function dodge(){
- if(mode!=='play'||!grounded||time-dodgeTime<dodgeCooldown)return;
+ if(mode!=='play'||!grounded||time-dodgeTime<dodgeCooldown())return;
  const {x,z,len}=movement();
  // Lock in the direction on the first frame, including when looking around.
  dodgeX=len>.05?x/len:Math.sin(S.yaw);
@@ -333,7 +373,7 @@ function combatHUD(){
   meter.classList.toggle('ready',ready);
   meter.lastElementChild.textContent=ready?'Release · Heavy strike':'Charging'
  }
- const progress=clamp((time-dodgeTime)/dodgeCooldown,0,1);
+ const progress=clamp((time-dodgeTime)/dodgeCooldown(),0,1);
  evade.hidden=progress>=1;
  if(!evade.hidden)evade.firstElementChild.style.transform='scaleX('+progress+')'
 }
@@ -346,7 +386,17 @@ function damage(n){
 function mend(){
  if(S.hp===maxHP())return message('You are already at full health.','Mend',1.7);
  if(!S.grace)return message('Rest at the chapel altar or the foundry font.','Grace spent',2.2);
+ if(S.zone&&S.skills.includes('haven'))pulse(5,true);
  S.grace--;S.hp=Math.min(maxHP(),S.hp+attributes().mend);blessing();flash('#53ffc2',.21);progress('Your wounds close.','Mend')
+}
+function hurtFoe(e,n){
+ e.hp-=n;e.flash=time+.19;
+ if(e.hp>0)return;
+ e.obj.visible=false;S.kills.push(e.id);payout(e.x,e.z,bounty(e.kind));
+ if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
+ const drain=attributes().drain;
+ if(drain)S.hp=Math.min(maxHP(),S.hp+drain);
+ sync();save();growl()
 }
 function attack(heavy=false){
  const weapon=attributes();
@@ -359,12 +409,8 @@ function attack(heavy=false){
  for(let e of foes){
  let d=near(e.x,e.z);
  if(!e.obj.visible||d>weapon.reach||!sight(e.x,e.z)||((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))<.25*d)continue;
- e.hp-=weapon.damage*(heavy?3:1);
+ hurtFoe(e,weapon.damage*(heavy?(S.skills.includes('wrath')?4:3):1));
  if(e.kind!=='warden')e.stun=Math.max(e.stun,time+(heavy?1:.4));e.aggro=true;connected=true;
- e.flash=time+.19;if(e.hp<=0){e.obj.visible=false;S.kills.push(e.id);payout(e.x,e.z,bounty(e.kind));
-  if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
-  if(weapon.drain)S.hp=Math.min(maxHP(),S.hp+weapon.drain);
-  sync();save();growl()}
  }
  if(S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure){summon();connected=true}
  }else if(rite===2&&near(0,-9.28)<3.35){
@@ -373,15 +419,23 @@ function attack(heavy=false){
  if(connected){if(heavy)tone(64,.53,.42,28);tone(107,.29,.42,46,0,'square');hit=time+(heavy?.34:.2);flash(heavy?'#ffae3e':'#ffd283',heavy?.3:.16)}
 }
 function summon(){lure=time;chime(155);growl();message('The Drowner lunges at the sound.','The casting mold',2)}
+function pulse(range,healing=false){
+ const longer=!healing&&S.skills.includes('stun');
+ for(const e of foes){
+  if(!e.obj.visible||near(e.x,e.z)>=range||!sight(e.x,e.z))continue;
+  const duration=healing?2:e.kind==='warden'?(longer?1.32:.92):(longer?3.5:2.5);
+  e.aggro=true;e.stun=Math.max(e.stun,time+duration);
+  if(e.windup){e.windup=0;e.obj.warning.visible=false}
+  if(!healing&&S.skills.includes('toll'))hurtFoe(e,1)
+ }
+}
 function ring(){
  if(time-ringTime<attributes().ring)return message('Wait for the echo to fade.','Mercy Bell',1.1);
  ringTime=time;echo.position.set(S.x,.17,S.z);chime();flash('#ffdda1',.13);
  if(S.zone){
- for(let e of foes){if(!e.obj.visible||near(e.x,e.z)>=radius()||!sight(e.x,e.z))continue;
-  e.aggro=true;e.stun=time+(e.kind==='warden'?.92:2.5);
-  if(e.windup){e.windup=0;e.obj.warning.visible=false}}
+ pulse(radius());
  if(!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
- else if(foes.some(e=>e.stun>time))message('Strike while they stagger.','Mercy Bell',1.8)
+ else if(foes.some(e=>e.obj.visible&&e.stun>time))message('Strike while they stagger.','Mercy Bell',1.8)
  }else if(!S.free&&S.ward&&!rite&&near(0,-9.28)<2.95){
  rite=1;face(0,-15.1,-.1);sealTime=time;growl();message('The shadow tears free. Strike when it reaches the seal.','Tomas',2.8)
  }else if(!S.cured&&near(4.3,-2.8)<5){tone(176,2,.33,50,.5);message('“Let me in.” It speaks with your voice.','Beneath the well',3)}
@@ -663,6 +717,7 @@ function overworld(dt){
  }
 }
 function hud(){
+ $('xpGain').hidden=time>=Math.max(xpUntil,levelUntil);
  $('gain').hidden=time>=goldUntil;
  if(S.zone)scatteredGold();
  combatHUD();
@@ -735,6 +790,9 @@ addEventListener('keydown',e=>{
   if(mode==='inventory')selectedItem=potion;
   applyItem(potion);return
  }
+ if(e.code==='KeyK'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){
+  if(mode==='skills')run();else openSkills();return
+ }
  if(e.code==='KeyI'&&!e.repeat){
   if(mode==='inventory')run();else openPack();return
  }
@@ -742,7 +800,7 @@ addEventListener('keydown',e=>{
   if(mode==='map')run();else if(mode==='play')panel('map');return
  }
  if(e.code==='Escape'){
- if(mode==='play')panel('pause');else if(['pause','guide','map','inventory','shop'].includes(mode))accept();else if(mode==='restart')title();return
+ if(mode==='play')panel('pause');else if(['pause','guide','map','inventory','shop','skills'].includes(mode))accept();else if(mode==='restart')title();return
  }
  if(mode!=='play')return;
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
