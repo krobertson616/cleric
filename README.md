@@ -9,11 +9,16 @@ Use WASD to move and the mouse to look. If your browser won't capture the pointe
 
 Tap left mouse or F to strike. Hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
+## Inventory
+Open Inventory with I or the on-screen button. Time pauses while you compare and swap weapons, armor, headgear, relics and bell fittings. Select a dim item for its location. Collected gear and potion counts save with your journey. Chest gear equips automatically, and you can switch back at any time. The vault chest also unlocks Oathkeeper.
+
+Use 1 for a health potion or 2 for a Grace potion. You can also select a potion and choose Drink potion. Find more in the foundry chests or restock at the blue market stall in Lowmere.
+
 ## Lowmere
 Press M or tap Town map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 
 ## Drowned Foundry
-Press M or tap Map underground to view the chambers, equipped relics and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest and equips its contents. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.
+Press M or tap Map underground to view the chambers, collected treasures and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.
 
 Three.js, Cinzel and DM Sans are distributed with their respective licenses in vendor. The AI-generated cover, actor, material and scenery sheets are in art/. The game samples them into native-resolution sprites and repeating surfaces. Three.js renders the world and the weapon view separately. Web Audio handles the sound effects.
 

@@ -9,8 +9,8 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,depths,town,walk,travel,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),
+const [actors,props,walls,depths,town,walk,travel,items,arms,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
@@ -21,6 +21,9 @@ function frame(source,x,y,w,h,size){
  else{
   const raw=document.createElement('canvas');raw.width=w;raw.height=h;
   const ctx=raw.getContext('2d');ctx.drawImage(source,-x,-y);
+  // Adjacent weapon silhouettes share a few columns at different heights.
+  if(source===arms&&x===0)ctx.clearRect(460,0,52,500);
+  if(source===arms&&x===460)ctx.clearRect(0,500,54,524);
   const rgba=ctx.getImageData(0,0,w,h),d=rgba.data;
   for(let i=0;i<d.length;i+=4){
    let r=d[i],v=d[i+1],b=d[i+2];
@@ -47,6 +50,13 @@ export const [stone,paving,boards,grass]=Array.from({length:4},(_,i)=>frame(wall
 const shops=Array.from({length:6},(_,i)=>frame(town,i%3*512,i<3?0:493,512,i<3?493:531,172));
 export const walkFrames=[walk,travel].flatMap(image=>Array.from({length:16},(_,i)=>
  frame(image,Math.round(i%4*313.5),Math.round(Math.floor(i/4)*313.5),313,313,116)));
+export const itemIcons=Array.from({length:16},(_,i)=>{
+ const x=i===0?6:Math.round(i%4*313.5),y=Math.round(Math.floor(i/4)*313.5);
+ const tile=frame(items,x,y,313,313,96);
+ return tile.image.toDataURL?.()
+});
+const weapons={club:cast[5],sword:frame(arms,0,0,512,1024,116),
+ mace:frame(arms,460,0,540,1024,120),hammer:frame(arms,1000,0,536,1024,120)};
 const memo=new Map();
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,flat=false){
  const tex=(kind==='people'?cast:kind==='depths'?loot:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,flat].join();
@@ -63,7 +73,7 @@ export function weaponLayer(){
  camera.position.z=1;
  const left=sprite(scene,'people',4,0,0,0,1,1,0xffffff,true);
  const right=sprite(scene,'people',5,0,0,0,1,1,0xffffff,true);
- return {scene,camera,left,right}
+ return {scene,camera,left,right,weapons}
 }
 // The kit uses millimetre integers. Generate the masonry UVs on the dominant
 // plane of each carved face so that reveals and bevels also pick up texture.
