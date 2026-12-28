@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Mercy Bell — The Well That Answers</title>
+<link rel="stylesheet" href="game.css">
+<link rel="preload" href="lowmere.webp" as="image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ecc982' d='M16 1 19 6 Q25 7 25 16L29 25H3L7 16Q7 7 13 6ZM12 27H20Q16 35 12 27'/%3E%3C/svg%3E">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="bell" viewBox="0 0 48 48"><path d="M20 10a4 4 0 1 1 8 0M7 35c9-9 0-24 17-25 17 1 8 16 17 25v2H7zM19 39q5 10 10 0M10 31h28M20 16q-4 2-4 9"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M6 8l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="sword" viewBox="0 0 24 24"><path d="m8 13 11-11 3 .2V6L11 16m-6-6 9 9m-5-4-6 6m-2-2 4 4"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><path d="m12 1 2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2ZM5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+</defs></svg>
+<canvas id="game"></canvas>
+<div id="shade"></div><div id="flash"></div>
+<main id="menu">
+<div id="cover"></div><div id="ash"></div>
+<section id="logo">
+<svg class="crest" viewBox="0 0 160 110" aria-hidden="true">
+ <g transform="translate(80 56)" id="rays"></g>
+ <path d="M80 2l3 8-3 8-3-8zM80 91l3 7-3 9-3-9zM8 55l17-2 4 2-4 2zM152 55l-17-2-4 2 4 2Z" fill="currentColor"/>
+ <g stroke-width="1.4"><path d="M75 36c-5-10 15-10 10 0M56 74c13-14 0-36 24-38 24 2 11 24 24 38M56 74h48v4H56zM60 69h40M65 64h30M72 80q8 12 16 0M67 58q1-13 8-15M80 26v-6"/><path d="M80 42l2 9 6 2-6 1-2 7-2-7-5-1 5-2Z" fill="currentColor"/></g>
+</svg>
+<div class="the"><i></i>THE<i></i></div>
+<h1>Mercy Bell</h1>
+<div class="orn"><i></i><svg><use href="#sun"/></svg><i></i></div>
+<div class="chapter">The Well That Answers</div>
+<nav>
+<button id="begin" class="primary"><span>Begin Journey</span></button>
+<button id="guide"><svg><use href="#book"/></svg>How to Play</button>
+<button hidden id="fresh">New Journey</button>
+</nav>
+</section>
+<div class="version">FIRST PLAYABLE &nbsp; / &nbsp; V 0.1</div>
+</main>
+<div id="hud" hidden>
+<div id="mission"><small id="region"></small><div id="task"></div></div>
+<div id="aim"></div><div id="marker" hidden><b></b><span></span></div>
+<div id="dialog" hidden></div><div id="prompt" hidden></div>
+<div id="vitals"><div><svg><use href="#sun"/></svg></div><section><div id="hp"><i></i></div><span id="grace"></span> <small>Grace</small></section></div>
+<div id="keys"><kbd>Q</kbd> Bell <kbd>R</kbd> Mend <kbd>Space</kbd> Strike <kbd>Esc</kbd> Pause</div>
+<div id="mobile"><div id="stick"><div></div></div><button id="hit"><svg><use href="#sword"/></svg></button><button id="toll"><svg><use href="#bell"/></svg></button><button id="mend">+</button><button id="stop">Ⅱ</button></div>
+</div>
+<div id="tools"><button id="audio" title="Toggle sound" aria-label="Toggle sound"><svg><use href="#sound"/></svg></button><button id="fullBtn" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg><use href="#full"/></svg></button></div>
+<div id="panel" hidden><article>
+<small>THE MERCY BELL</small><h2 id="heading"></h2>
+<div id="copy"></div>
+<button class="primary" id="ok"><span>Resume</span></button>
+<button id="back">Title Screen</button>
+</article></div>
+<div id="loading" hidden>Entering Lowmere…</div>
+<script type="module" src="./game.js"></script>
+</body></html>

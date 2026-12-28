@@ -1,0 +1,479 @@
+import * as T from './vendor/three.module.min.js';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js';
+const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
+const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const name='mercy.lowmere.1';
+const fresh=()=>({hp:100,grace:3,kills:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+let S,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
+let autoFace=null;
+let ringTime=-5,swingTime=-5,hurtTime=-5,noticeUntil=0,rite=0,lure=0,sealTime=0,moveTime=0,step=0,hit=0;
+let muted=false,audio,bus,ambient,walkX=0,walkZ=0,drag=null,joystick=null,frames=0,frameCost=0;
+const keys=new Set(),tmp=new T.Vector3(),v=new T.Vector3();
+function load(){
+ try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return s}catch{}
+}
+function save(){
+ if(!S||S.hp<=0)return;
+ try{localStorage.setItem(name,JSON.stringify(S))}catch{}
+}
+function soundStart(){
+ if(muted)return;
+ try{
+ if(!audio){
+ audio=new AudioContext();bus=audio.createGain();bus.connect(audio.destination);bus.gain.value=.44;
+ ambient=audio.createGain();ambient.gain.value=.06;ambient.connect(bus);
+ for(let f of [73.42,110,146.2,147.8]){let o=audio.createOscillator();o.frequency.value=f;o.connect(ambient);o.start()}
+ }
+ audio.resume();
+ }catch{}
+}
+function tone(f,d=.4,vol=.24,end=f,delay=0,type='sine'){
+ if(!audio||muted)return;let t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.02)
+}
+function chime(f=392){[1,2.01,2.65,4.13,5.42].forEach((n,i)=>tone(f*n,3.3-i*.4,.37/(1+i),f*n*.999))}
+function blessing(){[293.66,440,587.33,739.99].forEach((f,i)=>tone(f,1.6,.17,f,i*.125))}
+function growl(){tone(124,.95,.23,36,0,'triangle');tone(79,1.35,.38,26,.12)}
+function message(a,b='',sec=4){
+ $('dialog').innerHTML=(b?'<small>'+b+'</small>':'')+a;$('dialog').hidden=false;noticeUntil=time+sec
+}
+function flash(color,alpha=.5){
+ $('flash').style.background=color;
+ $('flash').animate([{opacity:alpha},{opacity:0}],{duration:540,fill:'forwards'})
+}
+function resize(){
+ if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);
+ for(let c of [cam,view.camera]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
+}
+function init(){
+ if(renderer)return;
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
+ if(!gl)throw Error('WebGL 2 unavailable');
+ const ext=gl.getExtension('WEBGL_debug_renderer_info');
+ const soft=ext&&/swiftshader|llvmpipe|softpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+ renderer=new T.WebGLRenderer({canvas,context:gl});
+ renderer.autoClear=false;renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,(soft?630:1920)/innerWidth));
+ cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
+ view=hands();worlds=[village(),dungeon()];resize();
+ shadow=foe(worlds[0].scene,true);shadow.scale.setScalar(1.17);
+ tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);
+ const gr=new T.RingGeometry(.98,1,80);echo=new T.Mesh(gr,new T.MeshBasicMaterial({color:0xffcb68,side:T.DoubleSide,transparent:true,depthWrite:false}));echo.rotation.x=-PI/2;
+ glint=halo(worlds[0].scene,0,0,0,1.8);
+ for(let w of worlds){
+ let geo=new T.BufferGeometry(),a=[];for(let i=0;i<450;i++)a.push(Math.random()*34-17,Math.random()*7,Math.random()*34-17);
+ geo.setAttribute('position',new T.Float32BufferAttribute(a,3));
+ w.dust=new T.Points(geo,new T.PointsMaterial({size:.033,color:0xffdda2,opacity:.7,transparent:true,depthWrite:false}));
+ w.scene.add(w.dust)
+ }
+}
+function resetEnemies(){
+ foes=[[-7.6,8.7],[7.6,9],[4.6,.5],[-3.1,-4.5]].map(([x,z],id)=>{
+ let obj=worlds[1].husks[id];obj.position.set(x,0,z);obj.visible=!S.kills.includes(id);
+ return {x,z,id,obj,hp:3,stun:0,attack:0,aggro:false}
+ })
+}
+function rebuild(){
+ autoFace=null;
+ W=worlds[S.zone];W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ resetEnemies();sync();updateCamera(false);
+}
+function sync(){
+ const [a,b]=worlds;a.herbs.visible=!S.herb;a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
+ a.returned.visible=!!S.cured;
+ a.tomas.scale.y=S.free?1:.78;a.sky.intensity=S.cured?2.45:1.4;
+ a.scene.fog.color.setHex(S.cured?0x95adc0:0x416782);
+ a.nell.scale.y=S.nell?1:.89;
+ b.water.visible=!!S.valve;b.holy.visible=!!S.blessed;b.gate.visible=!S.gate;
+ b.boss.visible=!S.shell;
+ $('region').textContent=S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
+ $('hp').firstElementChild.style.width=S.hp+'%';
+ $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(3-S.grace)
+}
+function progress(text,speaker=''){
+ sync();save();if(text)message(text,speaker)
+}
+function travel(zone,x,z,yaw,txt){
+ S.zone=zone;S.x=x;S.z=z;S.yaw=yaw;S.pitch=0;
+ rebuild();save();flash('#0a1424',1);message(txt,zone?'The Drowned Foundry':'Lowmere',3.7)
+}
+const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
+function clearKeys(){keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
+function capture(){
+ if(touch||!canvas.requestPointerLock||document.pointerLockElement)return;
+ try{let result=canvas.requestPointerLock();result?.catch(()=>{})}catch{}
+}
+function run(){
+ $('panel').hidden=$('menu').hidden=$('tools').hidden=true;$('hud').hidden=false;
+ mode='play';last=performance.now();cancelAnimationFrame(nextFrame);soundStart();if(ambient)ambient.gain.value=.06;
+ capture();nextFrame=requestAnimationFrame(loop)
+}
+function begin(restart=false){
+ let data=restart?null:load();S=data||fresh();soundStart();chime(293);
+ $('loading').hidden=false;
+ try{init();rebuild()}catch(e){console.error(e);$('loading').textContent='Unable to start 3D. Enable WebGL 2 and refresh this page.';return}
+ $('loading').hidden=true;run();save();
+ message(data?'Your journey continues.':touch?'Drag to look. Use the left pad to move.':'WASD to move. Mouse or arrow keys to look.',data?'Lowmere':'The Well That Answers',5)
+}
+function title(){
+ mode='title';clearKeys();document.exitPointerLock?.();
+ $('panel').hidden=$('hud').hidden=true;$('menu').hidden=$('tools').hidden=false;
+ $('begin').firstElementChild.textContent=load()?'Continue':'Begin Journey';$('fresh').hidden=!load();
+ if(ambient)ambient.gain.value=.012
+}
+const guide=touch?
+ '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div>':
+ '<div>Move / run<b>WASD / Shift</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Strike<b>Click or Space</b></div><div>Mend / pause<b>R / Esc</b></div>';
+function panel(type){
+ if(mode==='play')save();mode=type;clearKeys();document.exitPointerLock?.();
+ if(ambient)ambient.gain.value=.011;
+ $('hud').hidden=true;$('panel').hidden=false;$('tools').hidden=type!=='pause';
+ let [heading,body,ok,back]={
+ guide:['How to Play',guide+'<p>Follow the gold diamond. Ring to stun nearby husks, then strike with your mace. Rest at a shrine to refill Grace.</p>','Back',null],
+ pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
+ restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
+ death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
+ win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the chapel, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of 4 husks defeated</p><small>End of the first chapter</small>','Play Again','Title Screen']
+ }[type];
+ $('heading').textContent=heading;$('copy').innerHTML=body;$('ok').firstElementChild.textContent=ok;
+ $('back').hidden=!back;$('back').textContent=back
+}
+function accept(){
+ if(mode==='guide')title();
+ else if(mode==='pause')run();
+ else if(mode==='restart'||mode==='win')begin(true);
+ else if(mode==='death'){
+ S.hp=100;S.grace=3;travel(0,0,-11,PI,'You wake beside the shrine.');run()
+ }
+}
+function damage(n){
+ if(time-hurtTime<.68||mode!=='play'||S.cured)return;
+ S.hp=Math.max(0,S.hp-n);hurtTime=time;flash('#b10014',.47);tone(110,.37,.4,33);sync();
+ if(!S.hp)panel('death')
+}
+function mend(){
+ if(S.hp===100)return message('You are already at full health.','Mend',1.7);
+ if(!S.grace)return message('Rest at the chapel altar or the foundry font.','Grace spent',2.2);
+ S.grace--;S.hp=Math.min(100,S.hp+42);blessing();flash('#53ffc2',.21);progress('Your wounds close.','Mend')
+}
+function attack(){
+ if(time-swingTime<.45)return;swingTime=time;tone(200,.23,.12,44,0,'triangle');
+ let connected=false;
+ if(S.zone){
+ for(let e of foes){
+ let d=near(e.x,e.z);
+ if(!e.obj.visible||d>2.97||((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))<.25*d)continue;
+ e.hp--;e.stun=Math.max(e.stun,time+.4);e.aggro=true;connected=true;
+ e.flash=time+.19;if(e.hp<=0){e.obj.visible=false;S.kills.push(e.id);save();growl()}
+ }
+ if(S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure){summon();connected=true}
+ }else if(rite===2&&near(0,-9.28)<3.35){
+ rite=3;connected=true;message('The tether breaks. Banish the shadow.','The Drowner',3)
+ }
+ if(connected){tone(107,.29,.42,46,0,'square');hit=time+.2;flash('#ffd283',.16)}
+}
+function summon(){lure=time;chime(155);growl();message('The Drowner lunges at the sound.','The casting mold',2)}
+function ring(){
+ if(time-ringTime<2.3)return message('Wait for the echo to fade.','Mercy Bell',1.1);
+ ringTime=time;echo.position.set(S.x,.17,S.z);chime();flash('#ffdda1',.13);
+ if(S.zone){
+ for(let e of foes){if(!e.obj.visible)continue;e.aggro=true;if(near(e.x,e.z)<6.6)e.stun=time+2.5}
+ if(!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
+ else if(foes.some(e=>e.stun>time))message('Husks stagger. Strike now.','Mercy Bell',1.8)
+ }else if(!S.free&&S.ward&&!rite&&near(0,-9.28)<2.95){
+ rite=1;face(0,-15.1,-.1);sealTime=time;growl();message('The shadow tears free. Strike when it reaches the seal.','Tomas',2.8)
+ }else if(!S.cured&&near(4.3,-2.8)<5){tone(176,2,.33,50,.5);message('“Let me in.” It speaks with your voice.','Beneath the well',3)}
+}
+function goal(){
+ if(S.zone){
+ if(!S.valve)return ['Open the sluice',-7,-1,1.95];
+ if(!S.blessed)return ['Bless the water at the font',7,-1,2.1];
+ if(!S.shell)return [lure?'Watch the crossing':'Strike the hanging bell',0,-2.12,2.8];
+ return [S.gate?'Climb to the chapel':'Unbolt the chapel stair',0,7,2.5]
+ }
+ if(S.cured)return ['Leave Lowmere by wagon',0,13.3,2.55];
+ if(!S.met)return ['Speak with Nell',-2.1,1,2.19];
+ if(!S.herb)return ['Gather feverwort',5,3.6,1.35];
+ if(!S.nell)return ['Treat Nell',-2.1,1,2.32];
+ if(!S.treated)return ['Examine Tomas in the chapel',0,-15.1,2.08];
+ if(!S.shell&&!S.ward&&!S.free)return ['Enter the mill or ward Tomas first',-11,-1.95,2.39];
+ if(!S.shell&&S.free)return ['Descend beneath the mill',-11,-1.95,2.35];
+ if(!S.free){
+ if(!S.ward)return ['Draw a ward around Tomas',0,-15.1,2.22];
+ if(!rite)return ['Ring the bell at the golden seal',0,-9.28,.58];
+ return [rite===1?'Wait for the shadow':rite===2?'Strike the shadow with your mace':'Banish the Drowner',0,-9.28,2.56]
+ }
+ return ['Draw water from the well',4.3,-2.8,2]
+}
+function face(x,z,pitch=-.13){
+ let target=Math.atan2(S.x-x,S.z-z);
+ autoFace={yaw:S.yaw+Math.atan2(Math.sin(target-S.yaw),Math.cos(target-S.yaw)),pitch}
+}
+function interact(which){
+ const focus={nell:[-2.1,1],tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],herb:[5,3.6,-.37],valve:[-7,-1],font:[7,-1]};
+ if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
+ switch(which){
+ case 'nell':
+ if(!S.met&&S.herb)S.met=true;
+ if(!S.met){S.met=true;progress('“The mill crew fell ill. Please, bring the blue feverwort by the road.”','Nell, millwright');break}
+ if(!S.herb){message('“Look for blue flowers just east of the road.”','Nell');break}
+ if(!S.nell){S.nell=true;blessing();progress('“I’ll stop the wheel. Please check on my brother Tomas in the chapel.”','Nell');break}
+ message('“The mill hatch is open. The river tunnel also leads below.”','Nell');break;
+ case 'herb':S.herb=true;tone(770,.7);progress('Two doses gathered. Enough for Nell and Tomas.','Feverwort');break;
+ case 'tomas':
+ if(!S.nell){message('The man shivers. The millwright outside may know why.','The sick man');break}
+ if(!S.treated){S.treated=true;blessing();progress('His fever breaks, but his reflection is still pulling a rope.','Tomas');break}
+ if(!S.ward){S.ward=true;blessing();progress('Stand at the golden circle in the aisle. Turn toward Tomas and ring.','Ward drawn');break}
+ message(S.free?'“Meet me at the well when the water runs clear.”':'“It knows my name.”','Tomas');break;
+ case 'altar':S.hp=100;S.grace=3;blessing();progress('Health and Grace restored.','Chapel altar');break;
+ case 'mill':if(!S.nell){message('Help Nell stop the wheel or use the overflow tunnel east of the well.','Locked hatch');break}
+ travel(1,-7.6,13.25,0,'Ring to stagger the husks. Strike while they reel.');break;
+ case 'river':travel(1,7.6,13.25,0,'Ring to stun the husks. Go through the gap by the right wall.');break;
+ case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
+ case 'backRiver':travel(0,13,-6.3,PI/2,'A whisper rises from the well.');break;
+ case 'down':travel(1,0,5,0,'You descend the chapel stair.');break;
+ case 'up':travel(0,2.75,-16.3,PI,'The chapel door swings open.');break;
+ case 'gate':S.gate=true;tone(142,.6,.3,44);progress('The shortcut to the chapel is open.','Iron gate',2);break;
+ case 'valve':S.valve=true;tone(90,1.63,.4,23,0,'triangle');progress('Water fills the casting channel. Bless it at the blue font.','Sluice');break;
+ case 'font':S.grace=3;S.hp=100;blessing();
+ if(!S.valve)progress('Grace restored. Open the sluice to flood the channel.','Font');
+ else if(!S.blessed){S.blessed=true;progress('Strike the hanging bell or ring yours beside it.','Blessed water')}
+ else progress('Health and Grace restored.','Font');break;
+ case 'banish':S.free=true;rite=0;blessing();flash('#ffeabc',.8);progress(S.shell?'The Drowner dissolves into ash. Check the well.':'A shadow dives into the bucket. Destroy its shell under the mill.','Tomas is free');break;
+ case 'well':
+ if(S.shell&&S.free){S.cured=true;blessing();chime(330);flash('#ffda82');progress('“Just water. Thank you.” The mill starts turning again.','Tomas')}
+ else message('Something deep below is calling your name.','The well');break;
+ case 'wagon':S.won=true;save();blessing();panel('win');break
+ }
+}
+function action(){
+ let actions=[];
+ function at(key,x,z,label,d=2.65,input='E'){
+ const r=near(x,z);if(r<=d)actions.push({key,label,r,input})
+ }
+ if(!S.zone){
+ if(S.cured){at('wagon',0,13.3,'Take the road out',3);return actions[0]}
+ at('nell',-2.1,1,S.met&&!S.nell&&S.herb?'Give Nell feverwort':'Talk to Nell');
+ if(!S.herb)at('herb',5,3.6,'Gather feverwort',2.42);
+ at('mill',-11,-1.95,S.nell?'Descend the mill hatch':'Inspect the mill hatch',2.72);
+ at('river',13,-8.52,'Enter the overflow tunnel',3.2);
+ at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
+ if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas feverwort':'Draw a chalk ward',2.74);
+ at('altar',0,-17.55,'Rest at the altar',1.9);
+ if(S.gate)at('down',3,-18.52,'Descend the chapel stair',2.28);
+ if(S.ward&&!S.free){
+ if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,'Q');
+ if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Space');
+ if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
+ }
+ }else{
+ at('backMill',-7.6,15.5,'Return to the mill',2.6);
+ at('backRiver',7.6,15.5,'Return to the river',2.6);
+ if(!S.valve)at('valve',-7,-1,'Turn the sluice wheel');
+ at('font',7,-1,S.valve&&!S.blessed?'Bless the channel':'Rest at the font');
+ if(!S.shell&&S.blessed&&!lure)at('hit',0,-2.12,'Strike the hanging bell',2.75,'Space');
+ at(S.gate?'up':'gate',0,7,S.gate?'Climb to the chapel':'Unbolt the gate',2.54)
+ }
+ return actions.sort((a,b)=>a.r-b.r)[0]
+}
+function use(){const a=action();if(!a)return;if(a.key==='ring')ring();else if(a.key==='hit')attack();else interact(a.key)}
+
+function open(x,z,r=.29){
+ if(S.zone?(Math.abs(x)>9.57||z<-14.4||z>14.88||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>17.3||z>16.9||z< -20))return false;
+ return !W.walls.some(([l,h,b,f])=>x>l-r&&x<h+r&&z>b-r&&z<f+r)
+}
+function slide(o,dx,dz){
+ if(open(o.x+dx,o.z))o.x+=dx;if(open(o.x,o.z+dz))o.z+=dz
+}
+function updateCamera(moving){
+ const bob=reduce?0:Math.sin(moveTime)*.033;
+ player.set(S.x,1.65+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
+ const a=view.camera.aspect,scale=Math.min(1,a/.99),sway=moving?bob*.45:0;
+ const strike=Math.sin(PI*clamp((time-swingTime)/.4,0,1))**2;
+ const toll=clamp(1-(time-ringTime)*1.05,0,1);
+ let l=view.left,r=view.right;
+ l.position.set(-.371*a+sway+.068*toll,-.152+sway+.1*toll,-.962);
+ l.scale.setScalar(scale*.89);l.rotation.z=-.26+.17*toll;l.grip.rotation.z=Math.sin(toll*15)*toll*.82;
+ r.position.set(.407*a+sway-.396*strike,-.38-sway-.14*strike,-.943-.19*strike);
+ r.scale.setScalar(scale*.72);r.rotation.set(-.28-strike*1.09,.14,.2+.94*strike);
+}
+function updateHero(dt){
+ const dir=k=>+keys.has(k);
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k))||walkX||walkZ)autoFace=null;
+ if(autoFace){
+ const f=1-Math.exp(-dt*10);
+ S.yaw+=(autoFace.yaw-S.yaw)*f;S.pitch+=(autoFace.pitch-S.pitch)*f;
+ if(Math.abs(autoFace.yaw-S.yaw)+Math.abs(autoFace.pitch-S.pitch)<.002)autoFace=null
+ }
+ S.yaw+=dt*2.15*(dir('ArrowLeft')-dir('ArrowRight'));
+ S.pitch=clamp(S.pitch+dt*1.36*(dir('ArrowUp')-dir('ArrowDown')),-1.25,1.23);
+ let f=dir('KeyW')-dir('KeyS')-walkZ,b=dir('KeyD')-dir('KeyA')+walkX,len=Math.hypot(f,b);
+ let speed=(dir('ShiftLeft')||dir('ShiftRight')?6.4:3.92)*dt/Math.max(len,1);
+ if(len>.05){
+ slide(S,(b*Math.cos(S.yaw)-f*Math.sin(S.yaw))*speed,(-f*Math.cos(S.yaw)-b*Math.sin(S.yaw))*speed);
+ moveTime+=speed*len*2.44;
+ if(time>step){step=time+(speed/dt>5?.29:.43);tone(98,.124,.125,34,0,'triangle')}
+ }
+ updateCamera(len>.05)
+}
+function combat(dt){
+ for(let e of foes){
+ if(!e.obj.visible)continue;
+ let d=near(e.x,e.z),face=Math.atan2(S.x-e.x,S.z-e.z);
+ e.obj.rotation.y=face;e.obj.rotation.x=e.flash>time?-.73:e.stun>time?-.35:0;
+ e.obj.scale.setScalar(e.flash>time?.89:1);
+ e.obj.health.visible=e.aggro;e.obj.health.children[1].scale.x=e.hp/3;
+ if(d<6.3)e.aggro=true;
+ if(e.aggro&&e.stun<time&&!S.shell){
+ if(d>1.32){
+ let a=face;
+ if(e.z>6.4&&S.z<5.9)a=Math.atan2(Math.sign(e.x)*7.45-e.x,4.9-e.z);
+ if(e.z<5.82&&S.z>6.3)a=Math.atan2(Math.sign(S.x)*7.45-e.x,7-e.z);
+ slide(e,Math.sin(a)*1.46*dt,Math.cos(a)*1.46*dt)
+ }else if(time>e.attack){e.attack=time+1.8;damage(13)}
+ }
+ e.obj.position.set(e.x,.07+.067*Math.sin(3*time+e.id),e.z);
+ if(S.shell)e.obj.visible=false;
+ }
+ W.valve.rotation.z=S.valve?1.2:0;W.mold.rotation.z=lure?Math.sin((time-lure)*9)*.32:0;
+ if(!S.shell){
+ const f=lure?clamp((time-lure)/1.83,0,1):0;
+ W.boss.position.set(0,.33+Math.sin(time*2.2)*.18,-10.6+6*f*f);
+ W.boss.rotation.y=Math.atan2(S.x,S.z+10.6);
+ if(!lure&&near(0,-10.6)<3.5)damage(14);
+ if(f>=1){
+ S.shell=true;lure=0;growl();flash('#80ecff',.84);blessing();
+ progress(S.free?'The Drowner is gone. Return to the well.':'A shadow races toward the chapel. Follow it to Tomas.','The bronze shell breaks')
+ }
+ }
+}
+function overworld(dt){
+ const g=W;g.wheel.rotation.z+=!S.nell||S.cured?dt*.5:0;
+ g.ward.rotation.y=time*.19;g.trap.rotation.y=-time*.16;
+ g.nell.position.y=.05+.012*Math.sin(2*time);g.tomas.position.y=.062+.013*Math.sin(2*time);
+ if(near(-2.1,1)<5)g.nell.rotation.y=Math.atan2(S.x+2.1,S.z-1);
+ shadow.visible=!!rite;tether.visible=rite===1||rite===2;
+ if(rite){
+ let f=clamp((time-sealTime)/2.36,0,1);
+ if(f===1&&rite===1){rite=2;chime(180)}
+ shadow.position.set(0,.17+.099*Math.sin(3*time),-14.9+f*5.62);shadow.rotation.y=Math.atan2(S.x,S.z-shadow.position.z);
+ shadow.scale.setScalar(rite===3?.44:1.11);
+ let attr=tether.geometry.attributes.position;attr.setXYZ(0,0,1,-15.1);attr.setXYZ(1,0,1,shadow.position.z);attr.needsUpdate=true;tether.frustumCulled=false
+ }
+}
+function hud(){
+ let [text,x,z,y]=goal();
+ if(S.zone&&S.z>6&&Math.abs(S.x)>2.1){x=7.36*Math.sign(S.x);z=5.36;y=1.65;text='Pass through the outer arch'}
+ if(!S.zone&&z> -7&&S.z< -8&&Math.abs(S.x)<5){x=0;z=-6.47;y=1.65}
+ if(!S.zone&&z< -10&&(S.z> -7.4||Math.abs(S.x)>5)){x=0;z=-8.25;y=2.1}
+ if(!S.zone&&S.z< -7.9&&Math.abs(S.x)>5.25){x=6.25*Math.sign(S.x);z=-6.8;y=1.78}
+ const t=$('task');if(t.textContent!==text)t.textContent=text;
+ let m=$('marker'),target=tmp.set(x,y,z),d=near(x,z);
+ glint.position.set(x,y-.27,z);glint.visible=d>2.5;
+ let ahead=v.copy(target).sub(player).applyQuaternion(cam.quaternion.clone().invert());
+ let side=ahead.x>=0?1:-1,behind=ahead.z>-.01;
+ target.project(cam);
+ let edge=behind||Math.abs(target.x)>.91;
+ let xx=edge?side*.89:target.x,yy=edge?0:clamp(target.y,-.48,.61);
+ m.hidden=d<2.35||!!lure;m.classList.toggle('edge',edge);
+ m.style.left=(50+50*xx)+'%';m.style.top=(50-50*yy)+'%';
+ m.firstElementChild.style.transform='rotate('+(edge&&side<0?-135:45)+'deg)';
+ m.lastElementChild.textContent=Math.round(d)+' m';
+ const a=action(),p=$('prompt');p.hidden=!a;
+ if(a&&p.dataset.action!==a.label){p.dataset.action=a.label;p.innerHTML='<kbd>'+(touch?'Tap':a.input)+'</kbd> '+a.label}
+ $('aim').style.background=time<hit?'#ff5745':'#ffefda';
+ if(time>noticeUntil)$('dialog').hidden=true
+}
+function render(){
+ W.dust.position.y=Math.sin(.46*time)*.3;W.dust.position.x=Math.cos(time*.2);
+ animateLight(W,player,time);const age=time-ringTime;echo.visible=age<1.3;
+ echo.scale.setScalar(.4+age*6);echo.material.opacity=Math.max(0,.93-age*.75);
+ renderer.clear();renderer.render(W.scene,cam);renderer.clearDepth();renderer.render(view.scene,view.camera)
+}
+let nextFrame=0;
+function loop(ts){
+ if(mode!=='play')return;
+ const elapsed=Math.max(0,(ts-last)/1000);last=ts;
+ frameCost+=Math.min(.25,elapsed);
+ if(++frames>=24){
+  const ratio=renderer.getPixelRatio();
+  if(frameCost>1.1&&innerWidth*ratio>540)renderer.setPixelRatio(Math.max(520/innerWidth,ratio*.78));
+  frameCost=frames=0;
+ }
+ // Bound individual movement steps so slow devices cannot skip through walls.
+ const interval=Math.min(.29,elapsed),n=Math.max(1,Math.ceil(interval/.035));
+ for(let i=0;i<n&&mode==='play';i++){
+  const dt=interval/n;time+=dt;updateHero(dt);
+  if(S.zone)combat(dt);else overworld(dt);
+ }
+ if(mode!=='play')return;
+ hud();render();nextFrame=requestAnimationFrame(loop)
+}
+function look(dx,dy){
+ if(dx||dy)autoFace=null;
+ S.yaw-=dx*(touch?.005:.0027);S.pitch=clamp(S.pitch-dy*(touch?.005:.0027),-1.25,1.23)
+}
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'){
+ if(mode==='play')panel('pause');else if(['pause','guide'].includes(mode))accept();else if(mode==='restart')title();return
+ }
+ if(mode!=='play')return;
+ if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+ keys.add(e.code);if(e.repeat)return;
+ if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')attack();if(e.code==='KeyR')mend();
+ if(e.code==='KeyP')panel('pause')
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>{if(mode==='play')panel('pause')});
+document.addEventListener('pointerlockchange',()=>{
+ if(!document.pointerLockElement&&mode==='play')panel('pause')
+});
+canvas.addEventListener('pointerdown',e=>{
+ if(mode!=='play'||document.pointerLockElement)return;
+ drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
+ canvas.setPointerCapture(e.pointerId)
+});
+canvas.addEventListener('pointerup',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ if(!touch&&drag.travel<5)attack();drag=null
+});
+document.addEventListener('mousedown',e=>{
+ if(mode!=='play'||document.pointerLockElement!==canvas)return;
+ if(e.button===0)attack();if(e.button===2)ring()
+});
+canvas.oncontextmenu=e=>e.preventDefault();
+document.addEventListener('mousemove',e=>{
+ if(mode==='play'&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
+});
+const stick=$('stick');
+function joystickMove(e){
+ const b=stick.getBoundingClientRect();let x=(e.clientX-b.left-52)/42,z=(e.clientY-b.top-52)/42,k=Math.max(1,Math.hypot(x,z));
+ walkX=x/k;walkZ=z/k;stick.firstElementChild.style.transform='translate('+walkX*31+'px,'+walkZ*31+'px)'
+}
+stick.onpointerdown=e=>{joystick=e.pointerId;stick.setPointerCapture(joystick);joystickMove(e)};
+stick.onpointercancel=stick.onpointerup=e=>{joystick=null;walkX=walkZ=0;stick.firstElementChild.style.transform=''};
+document.addEventListener('pointermove',e=>{
+ if(mode!=='play')return;
+ if(joystick===e.pointerId)joystickMove(e);
+ if(drag?.id===e.pointerId&&!document.pointerLockElement){
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.travel+=Math.abs(dx)+Math.abs(dy);look(dx,dy);drag.x=e.clientX;drag.y=e.clientY
+ }
+});
+$('audio').onclick=()=>{
+ muted=!muted;if(!muted)soundStart();if(bus)bus.gain.value=muted?0:.44;
+ $('audio').firstElementChild.firstElementChild.setAttribute('href',muted?'#mute':'#sound');if(!muted)chime()
+};
+$('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
+if(!document.fullscreenEnabled)$('fullBtn').hidden=true;
+$('begin').onclick=()=>begin();$('guide').onclick=()=>panel('guide');$('fresh').onclick=()=>panel('restart');
+$('ok').onclick=accept;$('back').onclick=title;
+$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('hit').onclick=attack;$('toll').onclick=ring;
+addEventListener('resize',resize);addEventListener('pagehide',()=>{if(mode==='play')save()});
+for(let i=0;i<48;i++){
+ let len=i%6===0?46:i%2===0?39:34;
+ if(i===0||i===24)continue;
+ $('rays').insertAdjacentHTML('beforeend','<path d="M0 -29V-'+len+'" transform="rotate('+7.5*i+')" />')
+}
+for(let i=0;i<42;i++){let el=document.createElement('i');el.style.cssText='left:'+Math.random()*97+'%;animation-delay:-'+Math.random()*15+'s;animation-duration:'+(5+Math.random()*10)+'s';$('ash').append(el)}
+title();
