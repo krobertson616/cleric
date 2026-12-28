@@ -85,8 +85,8 @@ function world(inside){
  let moon=add(scene,new T.DirectionalLight(0xa2caff,inside?.61:1.72),7,12,-8);
  const lantern=add(scene,new T.PointLight(0xffb767,12,7,1.5));
  for(let i=0;i<3;i++)lights.push(add(scene,new T.PointLight(0xff993e,10,6,1.6)));
- function wall(x,z,w,d,h=6,c=tiled(Math.max(w,d),h)){
- walls.push([x-w/2,x+w/2,z-d/2,z+d/2]);if(!h)return;
+ function wall(x,z,w,d,h=6,c=tiled(Math.max(w,d),h),standHeight=Infinity){
+ walls.push([x-w/2,x+w/2,z-d/2,z+d/2,standHeight]);if(!h)return;
  const m=box(base,x,h/2,z,Math.max(w,d),h,Math.min(w,d),c);if(w<d)m.rotation.y=PI/2
  }
  function lamp(x,y,z,post=false){
@@ -175,7 +175,7 @@ export function village(){
  }
  for(let x of [-1,1]){
  for(let z of [8,11,14,17]){box(g,x*3.45,.62,z,.19,1.24,.19,oak);if(z!==17)for(let y of [.4,.98])box(g,x*3.45,y,z+1.5,.16,.13,3,oak)}
- wall(x*3.45,12.5,.16,9,0);lamp(x*3.45,2,8,true);
+ wall(x*3.45,12.5,.16,9,0,null,1.05);lamp(x*3.45,2,8,true);
  cottage(W,x*10,9,6);cottage(W,x*12,15,5);
  for(let z of [6,-1,-15]){let xx=x*(14+2*rnd());pine(g,xx,z,7+rnd()*4);wall(xx,z,.75,.75,0)}
  }
@@ -203,7 +203,7 @@ export function village(){
  lamp(sign*2.25,2.45,-7.37);windowPane(g,sign*3.5,3.82,-7.59,1);post(g,sign*4.86,-7.62,6.65,.45);
  for(let z of [-10.5,-13,-15.5,-18]){
  post(g,sign*4.51,z,6,.32);lamp(sign*4.08,2.6,z);
- if(z>-14){bench(g,sign*2.95,z,2.55);wall(sign*2.95,z,2.55,.6,0)}
+ if(z>-14){bench(g,sign*2.95,z,2.55);wall(sign*2.95,z,2.55,.6,0,null,1.12)}
  }
  box(g,sign*2.6,7.72,-13.6,6.9,.39,12.9,tiled(6,12,roof,0x826b79),-sign*.6);
  }

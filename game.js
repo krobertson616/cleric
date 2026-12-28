@@ -6,6 +6,8 @@ const name='mercy.lowmere.1';
 const fresh=()=>({hp:100,grace:3,kills:[],zone:0,x:0,z:12,yaw:0,pitch:0});
 let S,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
+let feet=0,verticalSpeed=0,grounded=true;
+const gravity=20,jumpSpeed=7.2;
 let ringTime=-5,swingTime=-5,hurtTime=-5,noticeUntil=0,rite=0,lure=0,sealTime=0,moveTime=0,step=0,hit=0;
 let muted=false,audio,bus,ambient,walkX=0,walkZ=0,drag=null,joystick=null,frames=0,frameCost=0;
 const keys=new Set(),tmp=new T.Vector3(),v=new T.Vector3();
@@ -77,6 +79,8 @@ function resetEnemies(){
 function rebuild(){
  autoFace=null;
  W=worlds[S.zone];W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ // Loading or changing areas always places the player on a solid surface.
+ feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
  resetEnemies();sync();updateCamera(false);
 }
 function sync(){
@@ -124,7 +128,7 @@ function title(){
 }
 const guide=touch?
  '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div>':
- '<div>Move / run<b>WASD / Shift</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Strike<b>Click or Space</b></div><div>Mend / pause<b>R / Esc</b></div>';
+ '<div>Move / run<b>WASD / Shift</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Strike<b>Left click or F</b></div><div>Mend / pause<b>R / Esc</b></div>';
 function panel(type){
  if(mode==='play')save();mode=type;clearKeys();document.exitPointerLock?.();
  if(ambient)ambient.gain.value=.011;
@@ -264,7 +268,7 @@ function action(){
  if(S.gate)at('down',3,-18.52,'Descend the chapel stair',2.28);
  if(S.ward&&!S.free){
  if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,'Q');
- if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Space');
+ if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
  if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
  }
  }else{
@@ -272,34 +276,59 @@ function action(){
  at('backRiver',7.6,15.5,'Return to the river',2.6);
  if(!S.valve)at('valve',-7,-1,'Turn the sluice wheel');
  at('font',7,-1,S.valve&&!S.blessed?'Bless the channel':'Rest at the font');
- if(!S.shell&&S.blessed&&!lure)at('hit',0,-2.12,'Strike the hanging bell',2.75,'Space');
+ if(!S.shell&&S.blessed&&!lure)at('hit',0,-2.12,'Strike the hanging bell',2.75,'Click / F');
  at(S.gate?'up':'gate',0,7,S.gate?'Climb to the chapel':'Unbolt the gate',2.54)
  }
  return actions.sort((a,b)=>a.r-b.r)[0]
 }
 function use(){const a=action();if(!a)return;if(a.key==='ring')ring();else if(a.key==='hit')attack();else interact(a.key)}
 
-function open(x,z,r=.29){
+function floorAt(x,z,r=.29){
+ let floor=0;
+ for(const [l,h,b,f,top] of W.walls){
+  if(Number.isFinite(top)&&x>l-r&&x<h+r&&z>b-r&&z<f+r)floor=Math.max(floor,top)
+ }
+ return floor
+}
+function jump(){
+ if(!grounded||mode!=='play')return;
+ verticalSpeed=jumpSpeed;grounded=false;
+ tone(85,.115,.07,136,0,'triangle')
+}
+function updateJump(dt){
+ const floor=floorAt(S.x,S.z);
+ if(grounded&&feet===floor)return;
+ grounded=false;
+ feet+=verticalSpeed*dt-.5*gravity*dt*dt;
+ verticalSpeed-=gravity*dt;
+ if(feet<=floor&&verticalSpeed<=0){
+  feet=floor;verticalSpeed=0;grounded=true;step=time+.18;
+  tone(112,.19,.19,31,0,'triangle')
+ }
+}
+function open(x,z,r=.29,height=0){
  if(S.zone?(Math.abs(x)>9.57||z<-14.4||z>14.88||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>17.3||z>16.9||z< -20))return false;
- return !W.walls.some(([l,h,b,f])=>x>l-r&&x<h+r&&z>b-r&&z<f+r)
+ return !W.walls.some(([l,h,b,f,top])=>height<top&&x>l-r&&x<h+r&&z>b-r&&z<f+r)
 }
 function slide(o,dx,dz){
- if(open(o.x+dx,o.z))o.x+=dx;if(open(o.x,o.z+dz))o.z+=dz
+ const height=o===S?feet:0;
+ if(open(o.x+dx,o.z,.29,height))o.x+=dx;if(open(o.x,o.z+dz,.29,height))o.z+=dz
 }
 function updateCamera(moving){
  const bob=reduce?0:Math.sin(moveTime)*.033;
- player.set(S.x,1.65+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
+ player.set(S.x,1.65+feet+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
  // Both illustrated arms pivot about the outside edges of the viewport.
  const a=cam.aspect,sway=moving?bob*.47:0;
+ const inertia=reduce?0:clamp(verticalSpeed*.005,-.04,.04);
  const strike=Math.sin(PI*clamp((time-swingTime)/.4,0,1))**2;
  const toll=clamp(1-(time-ringTime)*1.1,0,1);
  const l=view.left,r=view.right,h=Math.min(.98,a*.71);
  const lift=.14*toll,twist=Math.sin(toll*13)*toll*.23;
  const turn=strike*.86;
  l.scale.set(h/a,h,1);l.rotation.z=twist;
- l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift,0);
+ l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift-inertia,0);
  r.scale.set(h*1.15/a,h*1.15,1);r.rotation.z=turn;
- r.position.set(1-(h*.53+strike*.33+sway)/a,-1+h*.52-sway-.54*strike,0)
+ r.position.set(1-(h*.53+strike*.33+sway)/a,-1+h*.52-sway-.54*strike-inertia,0)
 }
 function updateHero(dt){
  const dir=k=>+keys.has(k);
@@ -315,10 +344,10 @@ function updateHero(dt){
  let speed=(dir('ShiftLeft')||dir('ShiftRight')?6.4:3.92)*dt/Math.max(len,1);
  if(len>.05){
  slide(S,(b*Math.cos(S.yaw)-f*Math.sin(S.yaw))*speed,(-f*Math.cos(S.yaw)-b*Math.sin(S.yaw))*speed);
- moveTime+=speed*len*2.44;
- if(time>step){step=time+(speed/dt>5?.29:.43);tone(98,.124,.125,34,0,'triangle')}
+ if(grounded)moveTime+=speed*len*2.44;
+ if(grounded&&time>step){step=time+(speed/dt>5?.29:.43);tone(98,.124,.125,34,0,'triangle')}
  }
- updateCamera(len>.05)
+ updateJump(dt);updateCamera(grounded&&len>.05)
 }
 function combat(dt){
  for(let e of foes){
@@ -425,7 +454,7 @@ addEventListener('keydown',e=>{
  if(mode!=='play')return;
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
- if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')attack();if(e.code==='KeyR')mend();
+ if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')jump();if(e.code==='KeyF')attack();if(e.code==='KeyR')mend();
  if(e.code==='KeyP')panel('pause')
 });
 addEventListener('keyup',e=>keys.delete(e.code));
