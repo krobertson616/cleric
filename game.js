@@ -1,13 +1,13 @@
-import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.13.0';
-import {createSmite} from './smite.js?v=0.13.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.13.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.0';
+import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.1';
+import {advanceEnemy,interrupt} from './battle.js?v=0.13.1';
+import {createSmite} from './smite.js?v=0.13.1';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.1';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.13.1';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.1';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.1';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.1';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.1';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -148,7 +148,9 @@ function resetEnemies(){
  for(const p of chips)W.scene.add(p);
  foes=(S.zone?spawns:defenders).map(([x,z,kind='husk'],id)=>{
  const stats=enemies[kind],obj=W.husks[id];
- obj.position.set(x,0,z);obj.visible=!(S.zone?S.kills:S.fieldKills).includes(id);
+ obj.position.set(x,0,z);
+ obj.rotation.y=S.zone?(Math.abs(x)>10?Math.atan2(-x,0):0):Math.atan2(-x,5-z);
+ obj.visible=!(S.zone?S.kills:S.fieldKills).includes(id);
  if(obj.bolt)obj.bolt.visible=false;
  if(obj.warning)obj.warning.visible=false;
  return {x,z,id,obj,kind,stats,hp:stats.hp,stun:0,attack:0,recover:0,flash:-5,intent:null,resolve:0,aggro:false}
@@ -202,6 +204,7 @@ function sync(){
  $('toll').setAttribute('aria-label',S.offhand==='shield'?'Hold to block':S.offhand==='smite'?'Holy Smite':'Mercy Bell');
  view.right.material.map=view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;a.horse.visible=!S.riding;a.horse.position.set(S.horse.x,0,S.horse.z);
+ a.horse.rotation.y=S.horse.yaw??-.48;
  a.beacons.forEach((f,i)=>{
   const lit=S.shrines.includes(i);
   f.core.material=lit?f.gold:f.ember;
@@ -830,7 +833,7 @@ function mount(){
   let placed=false;
   for(let a of [1.57,-1.57,3.14,0,.75,-.75,2.35,-2.35]){
    const x=S.x+Math.sin(a-S.yaw)*2.3,z=S.z-Math.cos(a-S.yaw)*2.3;
-   if(open(x,z,.52)&&sight(x,z)){S.horse={x,z};placed=true;break}
+   if(open(x,z,.52)&&sight(x,z)){S.horse={x,z,yaw:S.yaw-PI/2};placed=true;break}
   }
   if(!placed)S.horse={x:S.x,z:S.z}
  }else if(near(S.horse.x,S.horse.z)>4){
@@ -1023,7 +1026,7 @@ function combat(dt){
  if(!S.shell){
  const f=lure?clamp((time-lure)/1.83,0,1):0;
  W.boss.position.set(0,.33+Math.sin(time*2.2)*.18,-10.6+6*f*f);
- W.boss.rotation.y=Math.atan2(S.x,S.z+10.6);
+ if(lure)W.boss.rotation.y=Math.atan2(S.x,S.z+10.6);
  if(!lure&&near(0,-10.6)<3.5)damage(14);
  if(f>=1){
  S.shell=true;lure=0;payout(0,-4.6,bounty('drowner'));growl();flash('#80ecff',.84);blessing();
@@ -1044,12 +1047,11 @@ function overworld(dt){
  const g=W;g.wheel.rotation.z+=!S.nell||S.cured?dt*.5:0;
  g.ward.rotation.y=time*.19;g.trap.rotation.y=-time*.16;
  g.nell.position.y=.05+.012*Math.sin(2*time);g.tomas.position.y=.062+.013*Math.sin(2*time);
- if(near(-2.1,1)<5)g.nell.rotation.y=Math.atan2(S.x+2.1,S.z-1);
  shadow.visible=!!rite;tether.visible=rite===1||rite===2;
  if(rite){
  let f=clamp((time-sealTime)/2.36,0,1);
  if(f===1&&rite===1){rite=2;chime(180)}
- shadow.position.set(0,.17+.099*Math.sin(3*time),-14.9+f*5.62);shadow.rotation.y=Math.atan2(S.x,S.z-shadow.position.z);
+ shadow.position.set(0,.17+.099*Math.sin(3*time),-14.9+f*5.62);shadow.rotation.y=0;
  shadow.scale.setScalar(rite===3?.44:1.11);
  let attr=tether.geometry.attributes.position;attr.setXYZ(0,0,1,-15.1);attr.setXYZ(1,0,1,shadow.position.z);attr.needsUpdate=true;tether.frustumCulled=false
  }

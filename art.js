@@ -65,22 +65,94 @@ const offhands={shield:travelArt[2],mercy:cast[4],smite:frame(palm,0,0,320,320,1
 const weapons={frost:frame(wares,0,0,512,1024,140),club:cast[5],sword:frame(arms,0,0,512,1024,116),
  mace:frame(arms,460,0,540,1024,120),hammer:frame(arms,1000,0,536,1024,120)};
 const memo=new Map();
-export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,flat=false){
- const tex=(kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,flat].join();
+export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff){
+ const tex=(kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color].join();
  if(!memo.has(key)){
-  const C=flat?T.MeshBasicMaterial:T.SpriteMaterial;
-  memo.set(key,new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))
+  memo.set(key,new T.MeshBasicMaterial({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))
  }
- let obj=flat?new T.Mesh(plane,memo.get(key)):new T.Sprite(memo.get(key));
+ const obj=new T.Mesh(plane,memo.get(key));
  obj.position.set(x,y,z);obj.scale.set(width,height,1);g.add(obj);return obj
 }
 const plane=new T.PlaneGeometry(1,1);
+
+const reliefs=new Map();
+// Give irregular pixel silhouettes a closed surface. A distance
+// field rounds the sides while keeping the original texels on each face.
+export function sculpt(g,kind,id,x,y,z,w,h,depth){
+ const body=sprite(g,kind,id,x,y,z,w,h);
+ const map=body.material.map;
+ const key=[map.uuid,w,h,depth].join();
+ if(reliefs.has(key)){
+  body.geometry=reliefs.get(key);
+  body.material=body.material.clone();body.material.alphaTest=0;
+  return body
+ }
+ const source=map.image,cn=document.createElement('canvas');
+ const cols=88,rows=Math.round(cols*h/w),stride=cols+2;
+ cn.width=cols;cn.height=rows;
+ const ctx=cn.getContext('2d');
+ ctx.drawImage(source,0,0,cols,rows);
+ const rgba=ctx.getImageData(0,0,cols,rows).data;
+ const dist=new Float32Array(stride*(rows+2));
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  if(rgba[(j*cols+i)*4+3]>=115)dist[(j+1)*stride+i+1]=100
+ }
+ for(const s of [1,-1]){
+  for(let i=0;i<dist.length;i++){
+   const k=s===1?i:dist.length-i-1;
+   if(dist[k])dist[k]=Math.min(dist[k],1+dist[k-s],1+dist[k-s*stride],
+    1.414+dist[k-s*stride-1],1.414+dist[k-s*stride+1])
+  }
+ }
+ const pts=[],uv=[],faces=[],corners=new Map();
+ function point(i,j){
+  const k=j*stride+i;
+  if(corners.has(k))return corners.get(k);
+  const t=Math.min(1,(dist[k]+dist[k+1]+dist[k+stride]+dist[k+stride+1])/(depth*cols*2/w));
+  // Sample inward on cut edges so oblique views show the adjacent
+  // fabric, hide or metal instead of stretching transparent black pixels.
+  const gx=dist[k+1]+dist[k+stride+1]-dist[k]-dist[k+stride];
+  const gy=dist[k+stride]+dist[k+stride+1]-dist[k]-dist[k+1];
+  const inset=Math.max(0,1-t*3)/Math.max(1,Math.hypot(gx,gy));
+  const r=depth*.5*Math.sqrt(t*(2-t)),index=pts.length/3;
+  // The mount's near and far legs are distinct, narrower silhouettes
+  // below the saddle blanket. Separate the pairs across its stance.
+  const leg=kind==='travel'?T.MathUtils.smoothstep(j/rows,.58,.77):0;
+  const offset=leg*(i/cols<.31||i/cols>.76?.118:-.118);
+  for(const side of [1,-1]){
+   pts.push(i/cols-.5,.5-j/rows,offset+side*r*(1-leg*.68));
+   uv.push((i+gx*inset)/cols,1-(j+gy*inset)/rows)
+  }
+  corners.set(k,index);return index
+ }
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const k=(j+1)*stride+i+1;
+  if(!dist[k])continue;
+  const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);
+  faces.push(a,b,c,c,d,a,a+1,c+1,b+1,c+1,a+1,d+1);
+  const edge=(p,q)=>faces.push(p,q+1,q,p,p+1,q+1);
+  if(!dist[k-1])edge(a,b);
+  if(!dist[k+stride])edge(b,c);
+  if(!dist[k+1])edge(c,d);
+  if(!dist[k-stride])edge(d,a)
+ }
+ if(!faces.length){body.material=body.material.clone();return body}
+ const geo=body.geometry=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setIndex(faces);geo.computeVertexNormals();
+ // Geometry already follows the alpha mask. Keep the dark outline on the
+ // narrow edge faces instead of punching holes through the sides.
+ reliefs.set(key,geo);
+ body.material=body.material.clone();body.material.alphaTest=0;
+ return body
+}
 export function weaponLayer(){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,5);
  camera.position.z=1;
- const left=sprite(scene,'people',4,0,0,0,1,1,0xffffff,true);
- const right=sprite(scene,'people',5,0,0,0,1,1,0xffffff,true);
- const mane=sprite(scene,'travel',1,0,0,-.1,1,1,0xffffff,true);
+ const left=sprite(scene,'people',4,0,0,0,1,1);
+ const right=sprite(scene,'people',5,0,0,0,1,1);
+ const mane=sprite(scene,'travel',1,0,0,-.1,1,1);
  mane.visible=false;
  return {scene,camera,left,right,weapons,offhands,mane}
 }

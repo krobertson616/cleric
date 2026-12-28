@@ -1,7 +1,7 @@
-import {roads,shrines,defenders} from './marches.js?v=0.13.0';
-import {populate} from './lowmere.js?v=0.13.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.13.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.13.0';
+import {roads,shrines,defenders} from './marches.js?v=0.13.1';
+import {populate} from './lowmere.js?v=0.13.1';
+import {spawns,enemies,rooms} from './depths.js?v=0.13.1';
+import {stone,paving,boards,grass,carved,sprite,sculpt,weaponLayer,nightSky} from './art.js?v=0.13.1';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -94,9 +94,9 @@ function world(inside){
  }
  function lamp(x,y,z,post=false){
  lamps.push({x,y,z});let g=group(base,x,y,z);
- if(post)box(g,.173,-y/2-.07,0,.125,y-.26,.13,oak);
+ if(post)box(g,.354,-y/2,0,.125,y,.13,oak);
  const size=post?1.03:.85;
- sprite(g,'prop',2,.10,-.035,.01,size);
+ buildLantern(g,0,0,0,size);
  halo(g,0,0,.1,2.45,0xff811e,.78);halo(g,0,0,.1,.87,0xffb643,.68)
  }
  return {scene,base,walls,wall,lamp,sky,lantern,moon,lights,lamps}
@@ -111,7 +111,7 @@ function arch(g,x,y,z,r,t=.4){
  m.scale.set(r,r*.694,Math.max(1,t*3.52))
 }
 function windowPane(g,x,y,z,r){
- sprite(g,'prop',3,x,y,z+.06,2.48*r,2.54*r,0xffffff,true);
+ sprite(g,'prop',3,x,y,z+.06,2.48*r,2.54*r,0xffffff);
  halo(g,x,y,z+.15,3.2*r,0xfe8c1a,.49)
 }
 function cottage(W,x,z,w=6,reverse=false){
@@ -128,13 +128,146 @@ function cottage(W,x,z,w=6,reverse=false){
  box(g,x,1.17,z+2.55,1.32,2.34,.18,0x372524);box(g,x+w*.29,5.4,z-1,.85,3,.9,tiled(1,3));
  shade(g,x,z+2.5,w*1.8,6)
 }
+// Terrain details use two fixed intersecting planes so there is no edge-on
+// disappearance. Their orientation never depends on the player's transform.
+function foliage(g,kind,id,x,y,z,w,h,color,yaw=(x*1.73+z*2.91)%PI){
+ const a=sprite(g,kind,id,x,y,z,w,h,color);
+ a.rotation.y=yaw;
+ const b=a.clone();b.rotation.y+=PI/2;g.add(b)
+}
+
+function buildLantern(g,x,y,z,size){
+ const frame=group(g,x,y,z);frame.scale.setScalar(size);
+ box(frame,0,0,0,.246,.37,.246,fire);
+ for(const side of [-1,1]){
+  box(frame,0,side*.2,0,.34,.065,.34,iron);
+  box(frame,0,side*.155,0,.29,.02,.29,gold);
+  for(const end of [-1,1])box(frame,side*.125,0,end*.125,.037,.4,.037,iron)
+ }
+ cyl(frame,0,.318,0,.035,.252,.2,iron,4).rotation.y=PI/4;
+ gem(frame,0,-.27,0,.074,.125,.074,gold);
+ box(frame,.174,.456,0,.49,.058,.07,iron);
+ box(frame,.354,.12,0,.091,.87,.092,oak)
+}
+
+// Use dark planks, stone and bronze from the existing material palette.
+function gable(g,y,width,depth){
+ const span=width/2,angle=.57;
+ for(const side of [-1,1]){
+  box(g,side*span/2,y,0,span/cos(angle)+.09,.13,depth,tiled(width,depth,boards,0x777593),-side*angle);
+  for(const end of [-1,1])
+   box(g,side*span/2,y-.05,end*depth/2,span/cos(angle)+.12,.15,.136,oak,-side*angle)
+ }
+ box(g,0,y+span*Math.tan(angle)*.5,0,.18,.19,depth+.3,oak)
+}
+function villageWell(parent){
+ const g=group(parent,4.3,0,-2.8);
+ const stonework=tiled(6.9,1.15,stone,0xe1d8c9);
+ cyl(g,0,.47,0,1.08,1.1,.94,stonework,24);
+ cyl(g,0,.95,0,.94,.94,.026,bright(0x0c2534),24);
+ for(let n=0;n<16;n++){
+  const a=TAU*n/16;
+  box(g,sin(a)*1.01,1,cos(a)*1.01,.389,.21,.37,steel,0,a)
+ }
+ for(const s of [-1,1]){
+  box(g,s*.995,1.79,0,.175,1.81,.21,oak);
+  for(const y of [1.26,2.44])box(g,s*.995,y,0,.211,.085,.236,iron);
+  box(g,s*.81,2.37,0,.1,.72,.129,oak,s*.67)
+ }
+ box(g,0,2.63,0,2.41,.19,.23,oak);
+ gable(g,2.87,3.07,2.24);
+ cyl(g,0,2.07,0,.084,.084,2.55,oak).rotation.z=PI/2;
+ for(let i=-4;i<=4;i++)hoop(g,.046*i,2.07,0,.097,.024,0xb08a58,12).rotation.y=PI/2;
+ box(g,1.27,1.91,0,.084,.37,.094,iron);
+ box(g,1.39,1.74,0,.34,.075,.087,oak);
+ cyl(g,0,1.74,.098,.019,.019,.61,0xb08a58);
+ hoop(g,0,1.34,.098,.16,.018,iron);
+ cyl(g,0,1.18,.098,.185,.139,.28,oak);
+ for(const y of [1.07,1.28])cyl(g,0,y,.098,.182,.182,.032,iron);
+ cyl(g,0,1.323,.098,.162,.162,.01,bright(0x225977))
+}
+function belfry(parent){
+ const g=group(parent,0,0,27.6);
+ for(const x of [-1.56,1.56])for(const z of [-.72,.72]){
+  post(g,x,z,3.3,.33);
+  box(g,x,.37,z,.83,.74,.83,steel)
+ }
+ for(const z of [-.72,.72])arch(g,0,3.24,z,1.57);
+ box(g,0,3.47,0,3.94,.28,1.93,oak);
+ gable(g,4.3,4.68,2.75);
+ box(g,0,5.24,0,.136,1.14,.14,gold);
+ box(g,0,5.43,0,.69,.132,.14,gold);
+ // The hammered-metal texture uses the shared random stream. Keep the
+ // placement of all later objects identical for existing saves.
+ const oldSeed=seed;
+ bell(group(g,0,2.48,0),1.9);
+ seed=oldSeed
+}
+function fountain(parent){
+ const g=group(parent,-26,0,3);
+ const rim=tiled(5,1.1,stone,0xb2c6df);
+ const water=bright(0x227aa0),stream=bright(0xa2e5ff);
+ const pool=texture((ctx,n)=>{
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const v=sin(.37*i+.42*cos(.74*j))+cos(.88*j+.45*sin(i*.8))+sin(.77*Math.hypot(i-32,j-32));
+   ctx.fillStyle=v>2.15?'#9ce3ea':v>1?'#51afc2':v>0?'#3089aa':v>-1?'#21688f':'#184474';
+   ctx.fillRect(i,j,1,1)
+  }
+ },64);pool.magFilter=T.NearestFilter;
+ const surface=new T.MeshBasicMaterial({map:pool});
+ cyl(g,0,1.88,0,.17,.43,3.76,rim,16);
+ for(const [y,r] of [[.68,1.89],[2.04,1.2],[3.15,.68]]){
+  cyl(g,0,y-.26,0,r,r*.74,.48,rim,24);
+  cyl(g,0,y-.04,0,r+.04,r+.04,.13,steel,24);
+  cyl(g,0,y+.026,0,r*.95,r*.95,.025,surface,24);
+  hoop(g,0,y+.045,0,r*.978,.06,trim,32).rotation.x=PI/2;
+  for(let i=0;i<12;i++){
+   const a=i*TAU/12;
+   gem(g,sin(a)*r,y-.086,cos(a)*r,.085,.124,.085,gold);
+   if(y>.7){
+    const h=y>3?1.09:1.33;
+    let prev=[r*sin(a),y+.054,r*cos(a)];
+    for(let k=1;k<=5;k++){
+     const t=k/5,d=r+.29*r*t;
+     const end=[d*sin(a),y+.054-(h+.054)*t*t,d*cos(a)];
+     line(g,prev,end,.019,(i+k)%3?water:stream);prev=end
+    }
+    hoop(g,prev[0],prev[1]+.044,prev[2],.088,.012,stream,10).rotation.x=PI/2
+   }
+  }
+ }
+ cyl(g,0,.13,0,1.74,1.91,.25,rim,24);
+ gem(g,0,3.92,0,.18,.36,.18,cyan,1);halo(g,0,3.87,0,2.15,0x36dcff,.68)
+}
+function strongbox(chest){
+ const planks=tiled(1.16,.9,boards,0xc77e54);
+ box(chest,0,.43,0,1.18,.78,.79,planks);
+ cyl(chest,0,.803,0,.398,.398,1.18,planks,16).rotation.z=PI/2;
+ for(const y of [.12,.789])box(chest,0,y,0,1.24,.084,.855,0x9b6125);
+ for(const x of [-.544,0,.544]){
+  box(chest,x,.44,0,.086,.76,.834,0xd8993f);
+  hoop(chest,x,.801,0,.408,.042,gold,16).rotation.y=PI/2;
+  for(const s of [-1,1])for(const y of [.16,.762])gem(chest,x,y,s*.437,.039,.039,.031,fire)
+ }
+ // Preserve the hand-painted lock and carved figures on the front.
+ const face=sprite(chest,'depths',3,0,.733,.45,1.59,1.93);
+ // Fit the front illustration to the curve of the hinged lid.
+ face.geometry=new T.PlaneGeometry(1,1,1,36);
+ const vertices=face.geometry.attributes.position;
+ for(let i=0;i<vertices.count;i++){
+  const y=.733+1.93*vertices.getY(i);
+  if(y>.8)vertices.setZ(i,Math.sqrt(Math.max(0,.45**2-(y-.8)**2))-.45)
+ }
+ batch(chest)
+}
+
 function pine(g,x,z,h){
- sprite(g,'prop',0,x,h*.444,z,h*(.67+.34*rnd()),h,pick([0x94b9d5,0xa8ceec,0x93a8c8]));
+ foliage(g,'prop',0,x,h*.444,z,h*(.67+.34*rnd()),h,pick([0x94b9d5,0xa8ceec,0x93a8c8]));
  shade(g,x,z,h*.54)
 }
 function bench(g,x,z,w){box(g,x,.51,z,w,.15,.6,oak);box(g,x,.83,z+.26,w,.57,.12,oak);for(let a of [-1,1])box(g,x+a*w*.39,.25,z,.15,.5,.48,iron)}
 function rose(g,x,y,z,r){
- sprite(g,'prop',4,x,y,z+.09,2.47*r,2.47*r,0xffffff,true);
+ sprite(g,'prop',4,x,y,z+.09,2.47*r,2.47*r,0xffffff);
  halo(g,x,y,z+.16,r*3.3,0xff9124,.53)
 }
 function skyDome(W){
@@ -176,11 +309,11 @@ function outerLowmere(W){
   box(g,x,-.058+y,z,w,.126,d,tiled(w,d,paving,0xbdccdc))
  }
  function oakTree(x,z,h=8){
-  sprite(g,'town',3,x,.459*h,z,h,h);
+  foliage(g,'town',3,x,.459*h,z,h,h);
   shade(g,x,z,h*.72);wall(x,z,1.1,1.08,0)
  }
  function stall(x,z,id,width=4.5){
-  sprite(g,'stall',id,x,width*.426,z,width,width,0xffffff,true);
+  sprite(g,'stall',id,x,width*.426,z,width,width,0xffffff);
   wall(x,z,width*.8,1.36,0);shade(g,x,z,width*1.36,3.4);
   halo(g,x,2.12,z+.31,3.63,0xff9039,.27);
   W.lamps.push({x,y:1.52,z:z+.81})
@@ -210,7 +343,7 @@ function outerLowmere(W){
   for(let i=0;i<75;i++){
    const x=side*(29+rnd()*9),z=rnd()*46-18;
    if(Math.abs(z-3)<4||Math.abs(z-21)<3)continue;
-   sprite(g,'prop',1,x,.22,z,.96,.67,0x8da68b)
+   foliage(g,'prop',1,x,.22,z,.96,.67,0x8da68b)
   }
  }
  // Three merchant awnings facing the market.
@@ -220,11 +353,11 @@ function outerLowmere(W){
   for(const z of [-3.7,-8.4]){
    if(i===2)continue;
    box(g,x,.2,z,2.18,.41,1.47,oak);wall(x,z,2.18,1.47,0,null,.42);
-   for(let n=0;n<5;n++)sprite(g,'prop',1,x-1+n*.45,.76,z+.24*sin(n),1,1.05,0x79eece)
+   for(let n=0;n<5;n++)foliage(g,'prop',1,x-1+n*.45,.76,z+.24*sin(n),1,1.05,0x79eece)
   }
  }
  // The fountain and arched entrance to the parish burial ground.
- sprite(g,'town',2,-26,2.1,3,4.93,4.93);wall(-26,3,3.52,3.52,0);shade(g,-26,3,6.45);
+ fountain(g);wall(-26,3,3.52,3.52,0);shade(g,-26,3,6.45);
  halo(g,-26,1.25,3.76,5,0x55cbff,.36);
  for(const x of [-31,-21]){
   oakTree(x,-.74,7.5);
@@ -242,7 +375,7 @@ function outerLowmere(W){
   gem(g,x,.54,z+.6,.06,.16,.06,fire);halo(g,x,.6,z+.6,.95,0xff7022,.8)
  }
  // South belfry and festival pennants.
- sprite(g,'town',4,0,2.8,27.6,6.38,6.38);wall(0,27.6,3.5,2,0);shade(g,0,27.6,7);
+ belfry(g);wall(0,27.6,3.5,2,0);shade(g,0,27.6,7);
  for(let x of [-2.5,2.5])lamp(x,2.32,26,true);
  for(const [cx,z] of [[26,4.9],[-26,5.9],[0,19.2]]){
   for(const side of [-1,1])box(g,cx+side*6,2.36,z,.15,4.72,.15,oak);
@@ -269,13 +402,13 @@ export function village(){
    const z=-7.6+j*.81;
    if(z>-3&&z<.85)continue;
    box(g,i*(2.45+rnd()*.16),.027,z,.29,.124,.77,tiled(.56,1.04,stone),0,.05*rnd());
-   if(j%2===0)sprite(g,'prop',1,i*(2.77+rnd()*.42),.135,z,.71,.47,0x8ba2b3)
+   if(j%2===0)foliage(g,'prop',1,i*(2.77+rnd()*.42),.135,z,.71,.47,0x8ba2b3)
   }
  }
  for(let i=0;i<260;i++){
   const x=rnd()*35-17.5,z=rnd()*36-19;
   if(Math.abs(x)<3||Math.abs(z+1)<1.9||(Math.abs(x)<5.4&&z<-7))continue;
-  const size=.29+rnd()*.84;sprite(g,'prop',1,x,size*.24,z,size,size*.72,pick([0x899ab2,0x88a6ac,0x90a394]))
+  const size=.29+rnd()*.84;foliage(g,'prop',1,x,size*.24,z,size,size*.72,pick([0x899ab2,0x88a6ac,0x90a394]))
  }
  for(let x of [-1,1]){
  for(let z of [8,11,14,17]){box(g,x*3.45,.62,z,.19,1.24,.19,oak);if(z!==17)for(let y of [.4,.98])box(g,x*3.45,y,z+1.5,.16,.13,3,oak)}
@@ -349,11 +482,11 @@ export function village(){
  box(g,3,1.38,-18.65,1.75,2.78,.22,oak);for(let y of [.4,2.29])box(g,3,y,-18.52,1.8,.15,.08,iron);
  lamp(3,3.05,-18.39);
  // Well and wayside lantern
- sprite(g,'prop',5,4.3,1.45,-2.8,3.28,3.02);
+ villageWell(g);
  shade(g,4.3,-2.8,4.2);wall(4.3,-2.8,2.38,2.38,0);
  lamp(6,1.98,-2.8,true);lamp(-3.93,1.92,1.12,true);
  const herbs=W.herbs=group(scene,5,.05,3.6);
- sprite(herbs,'prop',1,0,.37,0,1.77,1.27,0x7effff);
+ foliage(herbs,'prop',1,0,.37,0,1.77,1.27,0x7effff);
  for(let j=0;j<12;j++){let x=rnd()*1.4-.7,z=rnd()-.5,h=.2+rnd()*.6;
  cyl(herbs,x,h/2,z,.015,.024,h,0x639e63);gem(herbs,x,h,z,.036,.077,.039,cyan)}
  halo(herbs,0,.51,0,2.5,0x3cfff5,.45);batch(herbs);
@@ -370,9 +503,9 @@ export function village(){
  W.returned=group(scene);for(let x of [-1,1]){
   // Lanterns relight on the road as the settlement recovers.
   for(let z of [4,10,14]){
-   sprite(W.returned,'prop',2,x*3.3,1.72,z,.98);
+   buildLantern(W.returned,x*3.3,1.72,z,.98);
    halo(W.returned,x*3.22,1.69,z,2.32,0xffa741,.81);
-   box(W.returned,x*3.3+.207,.71,z,.127,1.38,.127,oak)
+   box(W.returned,x*3.3+.347,.77,z,.127,1.54,.127,oak)
   }
  }
  for(let x of [-1,1]){hoop(W.returned,x*.97,.68,14,.68,.1,oak).rotation.y=PI/2;box(W.returned,x*.88,1.19,14,.14,.84,2.95,oak)}
@@ -383,8 +516,8 @@ export function village(){
 }
 function person(scene,x,z,col,female){
  const g=group(scene,x,.045,z);
- if(female)sprite(g,'people',0,0,.905,0,1.91,1.91);
- else sprite(g,'people',1,.21,.72,0,1.76,1.72);
+ if(female)sculpt(g,'people',0,0,.905,0,1.91,1.91,.39);
+ else sculpt(g,'people',1,.21,.72,0,1.76,1.72,.48);
  return g
 }
 function seal(scene,x,z,r){
@@ -397,8 +530,8 @@ function seal(scene,x,z,r){
 export function foe(scene,boss=false){
  const g=group(scene);
  const s=boss?2.56:1.93;
- const art=sprite(g,'people',boss?3:2,0,s*.47,0,s,s);
- art.material=art.material.clone();g.body=art;
+ const art=sculpt(g,'people',boss?3:2,0,s*.47,0,s,s,boss?.61:.42);
+ g.body=art;
  halo(g,0,boss?1.79:1.63,.04,boss?1.27:.56,0xfc3311,.37);
  return g
 }
@@ -413,7 +546,7 @@ function wings(W,ripples){
   }
  }
  function mural(x,z,id,size,angle=0){
-  sprite(g,'depths',id,x,size*.438,z,size,size,0xffffff,true).rotation.y=angle
+  sprite(g,'depths',id,x,size*.438,z,size,size,0xffffff).rotation.y=angle
  }
  for(const s of [-1,1]){
   const X=n=>s*n;
@@ -437,7 +570,7 @@ function wings(W,ripples){
    post(g,X(x),-11,6,.45);wall(X(x),-11,.87,.87,0);lamp(X(x),2.38,-10.41)
   }
   for(const x of [13,16.5,20,23]){
-   sprite(g,'prop',3,X(x),3,-14.87,3.2,5,s<0?0xffc363:0x74caff,true);
+   sprite(g,'prop',3,X(x),3,-14.87,3.2,5,s<0?0xffc363:0x74caff);
    halo(g,X(x),3.2,-14.46,5,s<0?0xff941d:0x149fff,.67)
   }
   for(const x of [14,18,22]){
@@ -482,7 +615,8 @@ function wings(W,ripples){
  seal(scene,0,-22.5,3.6);
  W.treasure=rooms.map(({x,z})=>{
   const chest=group(scene,x,0,z);
-  sprite(chest,'depths',3,0,.63,0,1.7);
+  strongbox(chest);
+  chest.rotation.y=z<0?0:PI;
   halo(chest,0,1.12,0,2.74,0xffac37,.41);
   chest.spark=gem(chest,0,1.63,0,.083,.19,.083,fire);
   shade(g,x,z,2.64,1.5);wall(x,z,1.1,.75,0,iron,1.2);
@@ -503,7 +637,7 @@ export function dungeon(){
   box(g,s*7.41,5.35,z,3.44,2,.51,tiled(3.44,2))
  }
  for(let z of [-4,1.58]){
-  const w=sprite(g,'prop',3,s*9.9,3.2,z,3.33,4.19,0xff874a,true);
+  const w=sprite(g,'prop',3,s*9.9,3.2,z,3.33,4.19,0xff874a);
   w.rotation.y=-s*PI/2;halo(g,s*9.67,3.1,z,4.26,0xfc6820,.56)
  }
  // side gates leave room for the player to dodge
@@ -580,8 +714,7 @@ function encounters(W,locations){
  const {size,frame}=enemies[kind];
  const h=kind==='husk'?foe(scene):group(scene);
  if(frame!==undefined){
-  h.body=sprite(h,'depths',frame,0,size*.46,0,size);
-  h.body.material=h.body.material.clone();
+  h.body=sculpt(h,'depths',frame,0,size*.46,0,size,size,size*.23);
   shade(h,0,0,size*1.1,size*.58)
  }
  if(kind==='wraith'){
@@ -644,7 +777,7 @@ export {halo,seal,group};
 function countryside(W){
  const {scene,base:g,wall,lamp}=W;
  const horse=W.horse=group(scene);
- horse.body=sprite(horse,'travel',0,0,1,0,2.21,2.04);
+ horse.body=sculpt(horse,'travel',0,0,1,0,2.21,2.04,.68);
  shade(horse,0,0,3.8,1.95);
  const segments=[];
  const track=tiled(4,4,paving,0xbda687);
@@ -681,7 +814,7 @@ function countryside(W){
  for(let i=0;i<140;i++){
   const a=rnd()*TAU,d=Math.sqrt(rnd());
   box(g,68+cos(a)*19*d,.045,40+sin(a)*12.4*d,.35+1.4*rnd(),.013,.053,bright(i%3?0x416f87:0x82b1b6));
-  if(i%2===0)sprite(g,'prop',1,68+cos(a)*21,.45,40+sin(a)*13.5,1.5,1.3,0x9cb780)
+  if(i%2===0)foliage(g,'prop',1,68+cos(a)*21,.45,40+sin(a)*13.5,1.5,1.3,0x9cb780)
  }
  for(let j=0;j<14;j++)box(g,68,.14,22+j*.66,3,.27,.6,oak);
  for(let x of [66.4,69.6])lamp(x,2,30,true);
@@ -689,7 +822,7 @@ function countryside(W){
  W.groves=new Map();
  function plant(x,z,h,type){
   const tree=sprite(g,type?'town':'prop',type?3:0,x,h*.45,z,h*(type?1:.79),h,
-   type?0xe99e79:pick([0xb8d6ce,0x839cbc,0x94b9d5]),true);
+   type?0xe99e79:pick([0xb8d6ce,0x839cbc,0x94b9d5]));
   tree.rotation.y=rnd()*PI;
   const cross=tree.clone();cross.rotation.y+=PI/2;g.add(cross);
   if(Math.abs(x)>155||Math.abs(z-5)>118)return;
@@ -714,7 +847,7 @@ function countryside(W){
   const x=(rnd()-.5)*304,z=(rnd()-.5)*230+5;
   if(reserved(x,z))continue;
   if(sin(x*.115)+cos(z*.139)>.3||i%6===0)plant(x,z,4+rnd()*10,x<0&&z<0?rnd()<.54:rnd()<.13);
-  else sprite(g,'prop',1,x,.34,z,1.8,1.1,pick([0x93b279,0xd89470,0x9ae8e6]),true).rotation.y=rnd()*PI
+  else foliage(g,'prop',1,x,.34,z,1.8,1.1,pick([0x93b279,0xd89470,0x9ae8e6]),rnd()*PI)
  }
  for(const side of [-1,1]){
   for(let i=-164;i<165;i+=2.75){
@@ -729,7 +862,7 @@ function countryside(W){
  }
  W.beacons=shrines.map(({x,z},i)=>{
   if(i===0){
-   sprite(g,'travel',3,x,7,z-6.5,16,14.3,0xffffff,true);
+   sprite(g,'travel',3,x,7,z-6.5,16,14.3,0xffffff);
    wall(x,z-6.5,14,1,0);
    for(const side of [-1,1])for(const dz of [-3,5,10]){
     post(g,x+side*6,z+dz,4,.49);wall(x+side*6,z+dz,1,1,0);
@@ -762,7 +895,7 @@ function countryside(W){
    for(let s of [-1,1])for(let j=0;j<7;j++){
     const a=x+s*(6+j*1.33);
     box(g,a,.09,z-6,1,.18,11,tiled(1,11,boards,0x99705f));
-    for(let k=0;k<9;k++)sprite(g,'prop',1,a,.43,z-11+k*1.3,1.28,1.2,0xffca74,true)
+    for(let k=0;k<9;k++)foliage(g,'prop',1,a,.43,z-11+k*1.3,1.28,1.2,0xffca74)
    }
   }else{
    for(let side of [-1,1])for(let j=-2;j<=2;j++){
