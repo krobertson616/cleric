@@ -9,8 +9,8 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),
+const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,rider,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
@@ -58,12 +58,15 @@ export const itemIcons=Array.from({length:16},(_,i)=>{
 const stalls=makeSheet(market,176);
 export const merchants=stalls.slice(3).map(tex=>tex.image.toDataURL?.());
 for(let n=0;n<4;n++)itemIcons.push(frame(wares,512+n%2*512,n<2?0:512,512,512,96).image.toDataURL?.());
-const offhands={mercy:cast[4],smite:frame(palm,0,0,320,320,144)};
+const travelArt=[frame(rider,10,12,604,561,185),frame(rider,688,18,505,580,146),
+ frame(rider,90,635,448,604,150),frame(rider,605,642,643,565,248)];
+export const shieldIcon=travelArt[2].image.toDataURL?.();
+const offhands={shield:travelArt[2],mercy:cast[4],smite:frame(palm,0,0,320,320,144)};
 const weapons={frost:frame(wares,0,0,512,1024,140),club:cast[5],sword:frame(arms,0,0,512,1024,116),
  mace:frame(arms,460,0,540,1024,120),hammer:frame(arms,1000,0,536,1024,120)};
 const memo=new Map();
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,flat=false){
- const tex=(kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,flat].join();
+ const tex=(kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,flat].join();
  if(!memo.has(key)){
   const C=flat?T.MeshBasicMaterial:T.SpriteMaterial;
   memo.set(key,new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide}))
@@ -77,7 +80,9 @@ export function weaponLayer(){
  camera.position.z=1;
  const left=sprite(scene,'people',4,0,0,0,1,1,0xffffff,true);
  const right=sprite(scene,'people',5,0,0,0,1,1,0xffffff,true);
- return {scene,camera,left,right,weapons,offhands}
+ const mane=sprite(scene,'travel',1,0,0,-.1,1,1,0xffffff,true);
+ mane.visible=false;
+ return {scene,camera,left,right,weapons,offhands,mane}
 }
 // The kit uses millimetre integers. Generate the masonry UVs on the dominant
 // plane of each carved face so that reveals and bevels also pick up texture.

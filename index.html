@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The Mercy Bell — The Well That Answers</title>
-<link rel="stylesheet" href="game.css?v=0.12.0">
+<link rel="stylesheet" href="game.css?v=0.13.0">
 <link rel="preload" href="art/cover.webp" as="image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ecc982' d='M16 1 19 6 Q25 7 25 16L29 25H3L7 16Q7 7 13 6ZM12 27H20Q16 35 12 27'/%3E%3C/svg%3E">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
 <defs>
+<symbol id="shield" viewBox="0 0 48 48"><path d="M24 4 42 10Q42 33 24 44Q6 33 6 10Z M24 12V34M15 21H33"/></symbol>
 <symbol id="bell" viewBox="0 0 48 48"><path d="M20 10a4 4 0 1 1 8 0M7 35c9-9 0-24 17-25 17 1 8 16 17 25v2H7zM19 39q5 10 10 0M10 31h28M20 16q-4 2-4 9"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M6 8l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
@@ -38,7 +39,7 @@
 <button hidden id="fresh">New Journey</button>
 </nav>
 </section>
-<div class="version">LOWMERE &nbsp; / &nbsp; V 0.12.0</div>
+<div class="version">LOWMERE &nbsp; / &nbsp; V 0.13.0</div>
 </main>
 <div id="hud" hidden>
 <button id="mouseHelp" hidden></button>
@@ -50,8 +51,8 @@
 <div id="evade" hidden><i></i><span>Dodge cooldown</span></div><div id="marker" hidden><b></b><span></span></div>
 <div id="dialog" hidden></div><div id="prompt" hidden></div>
 <div id="vitals"><div><svg><use href="#sun"/></svg></div><section><div id="hp"><i></i></div><div id="stamina" aria-label="Stamina" hidden><i></i></div><span id="grace"></span> <small>Grace</small></section></div>
-<div id="keys"><kbd>Q</kbd> <span id="offLabel">Bell</span> <kbd>R</kbd> Mend <kbd>Space</kbd> Jump <kbd>Shift</kbd> Dodge <kbd>Click / F</kbd> Tap or hold <kbd>Esc</kbd> Pause</div>
-<div id="mobile"><div id="stick"><div></div></div><button id="dodge" aria-label="Dodge"><svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg></button><button id="hit" aria-label="Strike, hold to charge"><svg><use href="#sword"/></svg></button><button id="toll" aria-label="Mercy Bell"><svg><use id="offIcon" href="#bell"/></svg></button><button id="mend">+</button><button id="stop">Ⅱ</button></div>
+<div id="keys"><kbd>Q</kbd> <span id="offLabel">Bell</span> <kbd>R</kbd> Mend <kbd>Space</kbd> Jump <kbd>Shift</kbd> <span id="shiftLabel">Dodge</span> <kbd>Click / F</kbd> Tap or hold <kbd>Esc</kbd> Pause</div>
+<div id="mobile"><button id="mount">Ride</button><div id="stick"><div></div></div><button id="dodge" aria-label="Dodge"><svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg></button><button id="hit" aria-label="Strike, hold to charge"><svg><use href="#sword"/></svg></button><button id="toll" aria-label="Mercy Bell"><svg><use id="offIcon" href="#bell"/></svg></button><button id="mend">+</button><button id="stop">Ⅱ</button></div>
 </div>
 <div id="tools"><button id="audio" title="Toggle sound" aria-label="Toggle sound"><svg><use href="#sound"/></svg></button><button id="fullBtn" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg><use href="#full"/></svg></button></div>
 <div id="panel" hidden><article>
@@ -61,5 +62,5 @@
 <button id="back">Title Screen</button>
 </article></div>
 <div id="loading" hidden>Entering Lowmere…</div>
-<script type="module" src="./boot.js?v=0.12.0"></script>
+<script type="module" src="./boot.js?v=0.13.0"></script>
 </body></html>

@@ -1,4 +1,5 @@
-import {spawns} from './depths.js?v=0.12.0';
+import {defenders} from './marches.js?v=0.13.0';
+import {spawns} from './depths.js?v=0.13.0';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];
@@ -8,6 +9,7 @@ export function rank(s){
  for(const id of new Set(s.kills)){
   if(Number.isInteger(id)&&spawns[id])xp+=rewards[spawns[id][2]||'husk']
  }
+ for(const id of new Set(s.fieldKills))if(Number.isInteger(id)&&defenders[id])xp+=rewards[defenders[id][2]];
  const level=thresholds.filter(n=>n<=xp).length,base=thresholds[level-1],next=thresholds[level];
  return {xp,level,maxed:!next,points:level-1-s.skills.length,fill:next?(xp-base)/(next-base):1,
   label:next?(xp-base)+' / '+(next-base)+' XP':'Max level · '+xp+' XP'}

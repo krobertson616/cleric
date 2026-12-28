@@ -9,17 +9,27 @@ Use WASD to move and the mouse to look. If the cursor stays visible after closin
 
 Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
+## The Lowmere Marches
+Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the chapel. The Foundry entrances automatically dismount you.
+
+Press M to switch between the town plan and countryside map. The four gates lead north to Briar Abbey, east to Eastwatch, south to Candle Farm and west to Ashen Graves. Follow the lanterns to ride the circuit. Clear each shrine’s defenders, then press E near the flame to restore health and Grace and claim 35 gold. You can return to a lit shrine to rest.
+
+## Vigil Shield
+Press I and select the Vigil Shield in the off-hand row. Face the attacker and hold right-click, Q or the touch shield to block. Release to swing and recover stamina. A regular block costs 23 stamina, a wraith bolt costs 15 and the Warden costs 42. If the cost exceeds your stamina, your guard breaks and you take the hit.
+
+Raise the shield within 0.22 seconds before impact to parry. This staggers the attacker, restores 12 stamina and grants +2 damage on your next counter within 1.85 seconds. Leave half a second between raises to rearm the parry. Use E for the bell ritual while carrying a shield.
+
 ## Foundry combat
 Time attacks around the enemy’s windup. The yellow bar beneath its health fills before a strike. When the crosshair glows red, dodge a melee attack or slam. Dodge a wraith shot as it reaches you. A dodge in the last 0.22 seconds refunds its stamina cost and gives your next melee or direct Smite hit +2 damage for 1.85 seconds.
 
 - Light attacks hit one enemy. A charged swing sweeps up to three, knocks them back and interrupts ordinary enemies. Stay facing the target until the weapon connects.
-- In the dungeon, the green bar shows stamina. Light attacks cost 14, heavy attacks 28, dodges 22 and Holy Smite 18. It regenerates after a short break. The bell and Mend work when exhausted.
+- In the dungeon and countryside, the green bar shows stamina. Light attacks cost 14, heavy attacks 28, dodges 22 and Holy Smite 18. It regenerates after a short break. The bell and Mend work when exhausted.
 - Husks step into their blows. Sidestep a hound’s pounce and strafe after a wraith takes aim. Ordinary enemies briefly resist repeated bell stuns. The Warden targets distant players with a ground strike and slams faster below half health. Leave the circle or interrupt with the bell.
 
 ## Holy Smite
 Open Inventory with I and select Holy Smite in the Off hand row. Aim with the crosshair and press Q, right-click or tap the star on touch screens. The base bolt hits the first enemy in its path for 2 damage, stops at walls and travels up to 18 m. It costs no Grace. The light above your palm brightens when the cooldown ends. Kills award the usual gold and XP.
 
-Select Mercy Bell in the same row to switch back. Both abilities are available from the start. Bell fittings and Chimes skills remain attached to the bell. With Smite equipped, press E at the golden seal to ring the ritual bell for Tomas. Strike the hanging bell in the foundry with your melee weapon.
+Select Mercy Bell in the same row to switch back. All three off-hand choices are available from the start. Bell fittings and Chimes skills remain attached to the bell. With Smite equipped, press E at the golden seal to ring the ritual bell for Tomas. Strike the hanging bell in the foundry with your melee weapon.
 
 ## Levels and skills
 Press K or tap Skills. Select a skill to see its effect and requirements, then choose Learn to spend one point. Learn both middle skills in a branch to unlock its final skill. Mix branches or reset your choices for free. Your level, points and skills persist across deaths and reloads. Existing journeys receive credit for completed encounters.
@@ -42,7 +52,7 @@ Each journey begins with 25 gold. Enemy drops go straight into your purse. Hound
 Walk east to Lantern Market and press E at a stall. Garrick trades weapons under red, Linnea trades potions and relics under blue, and Oswin trades armor under gold. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Chapel Mace, Chapel Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
 
 ## Lowmere
-Press M or tap Town map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
+Press M or tap Map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 
 ## Drowned Foundry
 Press M or tap Map underground to view the chambers, collected treasures and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.

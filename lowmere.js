@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {sprite,walkFrames} from './art.js?v=0.12.0';
+import {sprite,walkFrames} from './art.js?v=0.13.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -84,8 +84,9 @@ export function townMap(s){
  return '<svg class="plan townplan" viewBox="-164 -93 328 220" aria-label="Lowmere map, north at top">'+
  '<rect x="-157" y="-81" width="314" height="202" rx="3"/>'+
  '<path d="M0 -61V108M-104 12H104M-104 -47V12M104 -44V-10H95V12M-79 12V84H79V12M-43 12V-8M52 12V-34"/>'+
+ '<path d="M-32 -81V-30M32 84V121M-157 5H-131M129 5H157"/>'+
  labels+'<text x="-43" y="-15">Mill</text><text x="52" y="-41">River</text><text x="15" y="-16">Well</text>'+
  '<text x="38" y="49">High Street</text><text x="-39" y="77">South Green</text>'+
- '<g transform="translate('+(s.x*4)+' '+(s.z*4)+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -8L5 5L0 2L-5 5Z"/></g></svg>'+
- '<p>Take the west road to the mill wheel. The hatch at its base leads straight to the Drowned Foundry.</p><small>North is up &nbsp; · &nbsp; You are the blue arrow</small>'
+ (Math.abs(s.x)>39.6||Math.abs(s.z-5)>25.6?'':'<g transform="translate('+(s.x*4)+' '+(s.z*4)+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -8L5 5L0 2L-5 5Z"/></g>')+'</svg>'+
+ '<p>Take the west road to the mill wheel. The hatch at its base leads straight to the Drowned Foundry.</p><small>North is up &nbsp; · &nbsp; Ride east or west along the market road, north beside the chapel or south past the belfry.</small>'
 }
