@@ -1,3 +1,4 @@
+import {createSmite,smite} from './smite.js';
 import {rank,restoreSkills,learn,skillPage} from './skills.js';
 import {vendors,trade,browse,marketPage} from './market.js';
 import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js';
@@ -9,7 +10,7 @@ const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.Math
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
 const fresh=()=>({...kit(),skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
-let S,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
+let S,holy,renderer,cam,view,worlds,W,shadow,tether,player,echo,glint,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
 const gravity=20,jumpSpeed=7.2;
@@ -63,7 +64,7 @@ function init(){
  renderer=new T.WebGLRenderer({canvas,context:gl});
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
- view=hands();worlds=[village(),dungeon()];resize();
+ view=hands();holy=createSmite(view,halo);worlds=[village(),dungeon()];resize();
  shadow=foe(worlds[0].scene,true);shadow.scale.setScalar(1.17);
  tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);
  const gr=new T.RingGeometry(.98,1,80);echo=new T.Mesh(gr,new T.MeshBasicMaterial({color:0xffcb68,side:T.DoubleSide,transparent:true,depthWrite:false}));echo.rotation.x=-PI/2;
@@ -147,7 +148,7 @@ function resetEnemies(){
 function rebuild(){
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
- W=worlds[S.zone];W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
+ W=worlds[S.zone];holy.reset(W.scene);W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
  // Loading or changing areas always places the player on a solid surface.
  feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
  resetEnemies();sync();updateCamera(false);
@@ -173,6 +174,10 @@ function updateRank(){
 function sync(){
  updateRank();
  $('wallet').textContent=S.gold+' gold';
+ view.left.material.map=view.offhands[S.offhand];
+ $('offLabel').textContent=S.offhand==='smite'?'Smite':'Bell';
+ $('offIcon').setAttribute('href',S.offhand==='smite'?'#sun':'#bell');
+ $('toll').setAttribute('aria-label',S.offhand==='smite'?'Holy Smite':'Mercy Bell');
  view.right.material.map=view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;a.herbs.visible=!S.herb;a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
  a.returned.visible=!!S.cured;
@@ -248,8 +253,8 @@ function title(){
  if(ambient)ambient.gain.value=.012
 }
 const guide=touch?
- '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div><div>Skill tree<b>Tap Skills</b></div>':
- '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Skill tree<b>K</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
+ '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, off hand, heal <b>Sword, bell/star, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div><div>Skill tree<b>Tap Skills</b></div>':
+ '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Off hand<b>Q / Right-click</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Skill tree<b>K</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
 let selectedItem='club';
 function openSkills(){
  if(mode==='play')panel('skills')
@@ -288,7 +293,16 @@ $('copy').onclick=e=>{
  if(mode==='skills')return skillClick(b);
  if(mode==='shop')return shopClick(b);
  if(mode!=='inventory')return;
- if(b.dataset.item){
+ if(b.dataset.offhand){
+  const id=b.dataset.offhand;
+  if(id!=='smite'&&id!=='mercy')return;
+  S.offhand=id;sync();save();tone(392,.33,.11,id==='smite'?1046:587);
+  const spell=id==='smite';
+  const tip=(spell?'Holy Smite':'Mercy Bell')+' equipped. '+(touch?'Tap the '+(spell?'star':'bell'):'Press Q or right-click')+
+   (spell?' to fire a bolt. No Grace cost.':' to stun nearby enemies.');
+  $('copy').innerHTML=inventoryPage(S,selectedItem,tip);
+  $('copy').querySelector('.offhands [aria-pressed=true]')?.focus({preventScroll:true})
+ }else if(b.dataset.item){
   selectedItem=b.dataset.item;
   $('copy').innerHTML=inventoryPage(S,selectedItem);
   tone(416,.07,.074);
@@ -309,7 +323,7 @@ function panel(type){
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[S?.zone?'Drowned Foundry':'Lowmere',type==='map'?(S.zone?mapPage(S):townMap(S)):'','Resume',null],
- guide:['How to Play',guide+'<p>Heal villagers and defeat enemies for XP. Each level grants a skill point. Release when the charge bar turns gold for a heavy strike. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Visit Lantern Market east of the well to trade with gold from enemies. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>Equip Holy Smite or the Mercy Bell in Inventory. Aim Smite with the crosshair. Heal villagers and defeat enemies for XP. Each level grants a skill point. Release when the charge bar turns gold for a heavy strike. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Visit Lantern Market east of the well to trade with gold from enemies. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -429,6 +443,20 @@ function pulse(range,healing=false){
   if(!healing&&S.skills.includes('toll'))hurtFoe(e,1)
  }
 }
+function useOffhand(){
+ if(mode!=='play')return;
+ if(S.offhand!=='smite')return ring();
+ if(!holy.launch(cam,time))return;
+ tone(240,.26,.2,940,0,'triangle');tone(1046,.52,.13,522,.05);
+ tone(1568,.48,.08,1046,.085)
+}
+function smiteImpact(e){
+ if(!e){tone(360,.19,.05,110);return}
+ e.aggro=true;
+ if(e.kind!=='warden')e.stun=Math.max(e.stun,time+.24);
+ hurtFoe(e,smite.damage);hit=time+.23;
+ tone(112,.26,.22,48,0,'triangle');tone(784,.39,.16,1568)
+}
 function ring(){
  if(time-ringTime<attributes().ring)return message('Wait for the echo to fade.','Mercy Bell',1.1);
  ringTime=time;echo.position.set(S.x,.17,S.z);chime();flash('#ffdda1',.13);
@@ -487,13 +515,13 @@ function interact(which){
  case 'tomas':
  if(!S.nell){message('The man shivers. The millwright outside may know why.','The sick man');break}
  if(!S.treated){S.treated=true;blessing();progress('His fever breaks, but his reflection is still pulling a rope.','Tomas');break}
- if(!S.ward){S.ward=true;blessing();progress('Stand at the golden circle in the aisle. Turn toward Tomas and ring.','Ward drawn');break}
+ if(!S.ward){S.ward=true;blessing();progress('Stand at the golden circle in the aisle and use the bell prompt.','Ward drawn');break}
  message(S.free?'“Meet me at the well when the water runs clear.”':'“It knows my name.”','Tomas');break;
  case 'fountain':S.hp=maxHP();S.grace=maxGrace();blessing();progress('The water restores your health and Grace.','Lion Fountain');break;
  case 'belfry':chime(174);message('A deep note rolls over the rooftops.','South bell',2.4);break;
  case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Chapel altar');break;
  case 'mill':
- travel(1,-7.6,13.25,0,'Ring to stun the husk. Take the left arch to the forge for loot.');break;
+ travel(1,-7.6,13.25,0,S.offhand==='smite'?'Aim at the husk and cast Holy Smite. The forge lies to the left.':'Ring to stun the husk. Take the left arch to the forge for loot.');break;
  case 'river':travel(1,7.6,13.25,0,'Ring to stun the husk. Take the right arch into the archives for loot.');break;
  case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
  case 'backRiver':travel(0,13,-6.3,PI/2,'A whisper rises from the well.');break;
@@ -528,7 +556,7 @@ function action(){
  at('altar',0,-17.55,'Rest at the altar',1.9);
  if(S.gate)at('down',3,-18.52,'Descend the chapel stair',2.28);
  if(S.ward&&!S.free){
- if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,'Q');
+ if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,S.offhand==='smite'?'E':'Q');
  if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
  if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
  }
@@ -607,6 +635,12 @@ function updateCamera(moving){
  r.material.color.setHex(chargeLevel()===1?0xffbf65:0xffffff);
  l.scale.set(h/a,h,1);l.rotation.z=twist;
  l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift-inertia-dip*.09,0);
+ const casting=S.offhand==='smite';
+ if(casting){
+  l.scale.set(h*1.08/a,h*1.08,1);
+  l.position.set(-1+(.435*h+sway)/a,-1+.43*h+sway-inertia-dip*.09,0)
+ }
+ holy.pose(l,casting,time,a,h,reduce);
  const weapon=S.equipment.Weapon,original=weapon==='club';
  const pull=original ? -.07 : weapon==='hammer' ? .32 : weapon==='mace' ? .16 : .015;
  // Enlarge the blade and grip together, anchoring the cuff below the HUD.
@@ -775,6 +809,7 @@ function loop(ts){
  const interval=Math.min(.29,elapsed),n=Math.max(1,Math.ceil(interval/.035));
  for(let i=0;i<n&&mode==='play';i++){
   const dt=interval/n;time+=dt;updateHero(dt);
+  holy.update(dt,S.zone,foes,open,smiteImpact);
   if(S.zone)combat(dt);else overworld(dt);
  }
  if(mode!=='play')return;
@@ -805,7 +840,7 @@ addEventListener('keydown',e=>{
  if(mode!=='play')return;
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
- if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')jump();if(e.code==='KeyF')startStrike('key');if(e.code==='KeyR')mend();
+ if(e.code==='KeyE')use();if(e.code==='KeyQ')useOffhand();if(e.code==='Space')jump();if(e.code==='KeyF')startStrike('key');if(e.code==='KeyR')mend();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();
  if(e.code==='KeyP')panel('pause');
  if(e.code==='KeyL'&&document.pointerLockElement!==canvas)capture(true);
@@ -847,8 +882,10 @@ canvas.addEventListener('pointercancel',e=>{
  if(drag?.id===e.pointerId){drag=null;if(charge?.input==='canvas')charge=null}
 });
 document.addEventListener('mousedown',e=>{
- if(mode!=='play'||document.pointerLockElement!==canvas)return;
- if(e.button===0)startStrike('mouse');if(e.button===2)ring()
+ if(mode!=='play')return;
+ const locked=document.pointerLockElement===canvas;
+ if(e.button===0&&locked)startStrike('mouse');
+ if(e.button===2&&(locked||e.target===canvas))useOffhand()
 });
 document.addEventListener('mouseup',e=>{if(e.button===0)endStrike('mouse')});
 canvas.oncontextmenu=e=>e.preventDefault();
@@ -896,7 +933,7 @@ strikeButton.onpointerup=e=>endStrike(e.pointerId);
 strikeButton.onpointercancel=strikeButton.onlostpointercapture=e=>{
  if(charge?.input===e.pointerId)charge=null
 };
-$('toll').onclick=ring;
+$('toll').onclick=useOffhand;
 addEventListener('resize',resize);addEventListener('pagehide',()=>{if(mode==='play')save()});
 for(let i=0;i<48;i++){
  let len=i%6===0?46:i%2===0?39:34;

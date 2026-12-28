@@ -9,15 +9,15 @@ async function sheet(name){
  await image.decode();
  return image;
 }
-const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),
+const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,stoneKit]=await Promise.all([
+ sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
 function frame(source,x,y,w,h,size){
  const c=document.createElement('canvas');c.width=size;c.height=Math.round(size*h/w);
  const g=c.getContext('2d',{willReadFrequently:true});
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
- if(source===walls)g.drawImage(source,x,y,w,h,0,0,c.width,c.height);
+ if(source===walls||source===palm)g.drawImage(source,x,y,w,h,0,0,c.width,c.height);
  else{
   const raw=document.createElement('canvas');raw.width=w;raw.height=h;
   const ctx=raw.getContext('2d');ctx.drawImage(source,-x,-y);
@@ -58,6 +58,7 @@ export const itemIcons=Array.from({length:16},(_,i)=>{
 const stalls=makeSheet(market,176);
 export const merchants=stalls.slice(3).map(tex=>tex.image.toDataURL?.());
 for(let n=0;n<4;n++)itemIcons.push(frame(wares,512+n%2*512,n<2?0:512,512,512,96).image.toDataURL?.());
+const offhands={mercy:cast[4],smite:frame(palm,0,0,320,320,144)};
 const weapons={frost:frame(wares,0,0,512,1024,140),club:cast[5],sword:frame(arms,0,0,512,1024,116),
  mace:frame(arms,460,0,540,1024,120),hammer:frame(arms,1000,0,536,1024,120)};
 const memo=new Map();
@@ -76,7 +77,7 @@ export function weaponLayer(){
  camera.position.z=1;
  const left=sprite(scene,'people',4,0,0,0,1,1,0xffffff,true);
  const right=sprite(scene,'people',5,0,0,0,1,1,0xffffff,true);
- return {scene,camera,left,right,weapons}
+ return {scene,camera,left,right,weapons,offhands}
 }
 // The kit uses millimetre integers. Generate the masonry UVs on the dominant
 // plane of each carved face so that reveals and bevels also pick up texture.

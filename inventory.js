@@ -1,3 +1,4 @@
+import {smite} from './smite.js';
 import {itemIcons} from './art.js';
 import {spawns} from './depths.js';
 
@@ -38,9 +39,10 @@ export function owned(s,id){
 }
 
 export function kit(){
- return {gold:25,gear:[...starter],equipment:{...basic},potions:{red:2,blue:1}}
+ return {offhand:'mercy',gold:25,gear:[...starter],equipment:{...basic},potions:{red:2,blue:1}}
 }
 export function restoreKit(s,previous){
+ if(s.offhand!=='smite')s.offhand='mercy';
  // Award old checkpoints the same gold as new runs, once.
  if(!Number.isFinite(previous.gold)){
   s.gold=25+(s.shell?bounty('drowner'):0);
@@ -148,6 +150,14 @@ export function comparison(s,id){
  }).join('')
 }
 export const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
+function offhandChoice(s,st){
+ const active=s.offhand==='smite';
+ const choice=(id,title,art,detail,on)=>'<button data-offhand="'+id+'" aria-pressed="'+on+'">'+art+
+  '<span><strong>'+title+'</strong><small>'+detail+'</small></span><i>'+(on?'✓':'')+'</i></button>';
+ return '<section class="offhands"><h3>Off hand</h3>'+
+  choice('mercy','Mercy Bell',icon('bell'),'Stun · '+st.range+' m · '+st.ring+' s',!active)+
+  choice('smite','Holy Smite','<img alt="" src="art/smite.webp">',smite.damage+' damage · '+smite.range+' m · '+smite.cooldown+' s',active)+'</section>'
+}
 export function inventoryPage(s,id,note=''){
  const selected=items[id],e=s.equipment,active=e[selected.slot]===id,available=owned(s,id);
  const st=stats(e,s.skills),reason=available?blocked(s,id):'Not collected';
@@ -164,12 +174,12 @@ export function inventoryPage(s,id,note=''){
   return '<button data-item="'+key+'" class="tile'+(locked?' locked':'')+'" title="'+label+'" aria-label="'+label+
    '" aria-pressed="'+(id===key)+'">'+icon(key)+badge+'</button>'
  }).join('');
- const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Block',st.guard],['Bell',st.range+' m'],['Mend',st.mend]];
+ const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Block',st.guard],s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
  return '<section class="metrics"><span class="money"><small>Gold</small>'+s.gold+'</span>'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
- '<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
+ offhandChoice(s,st)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
  '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+
  '<section class="inspect"><figure>'+icon(id)+'</figure><small>'+selected.slot+(active?' · Equipped':available&&selected.key?' · ×'+s.potions[id]:'')+'</small>'+
  '<h3>'+selected.name+'</h3><p>'+(available?(selected.slot==='Key'&&s.loot.includes('sun')&&s.loot.includes('moon')?'Both seals are in your keeping. The northern gate is open.':selected.detail):(foundAt[id]&&!s.loot.includes(id==='hammer'?'crown':id)?'Found in the '+foundAt[id]+'.':'Available at Lantern Market from the '+({Weapon:'weaponsmith',Head:'armorer',Armor:'armorer'}[selected.slot]||'apothecary')+'.'))+'</p>'+
  '<section class="diff">'+comparison(s,id)+'</section><button data-use="'+id+'" '+(reason?'disabled':'')+'>'+action+'</button></section></section>'+
- '<p class="packNote" role="status">'+(note||'Potions &nbsp; · &nbsp; 1 Health &nbsp; / &nbsp; 2 Grace &nbsp; · &nbsp; Buy or sell at the blue stall in Lantern Market.')+'</p>'
+ '<p class="packNote" role="status">'+(note||'Select an off hand to equip it. Bell fittings only affect the Mercy Bell.')+'</p>'
 }

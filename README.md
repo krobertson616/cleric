@@ -5,9 +5,14 @@ A short first-person fantasy RPG prototype made with Three.js. Travel to Lowmere
 Serve the repository root as a static website. For example, run `python3 -m http.server 8000` here and open http://localhost:8000 in a WebGL 2 browser. No build, external assets, account or API keys are needed. Browser storage holds a single local checkpoint.
 
 ## Controls
-Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q rings, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
+Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q or right-click uses the equipped off hand, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
 
 Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
+
+## Holy Smite
+Open Inventory with I and select Holy Smite in the Off hand row. Aim with the crosshair and press Q, right-click or tap the star on touch screens. The bolt hits the first enemy in its path for 2 damage, stops at walls and travels up to 18 m. It costs no Grace. The light above your palm brightens when the 1.1-second cooldown ends. Kills award the usual gold and XP.
+
+Select Mercy Bell in the same row to switch back. Both abilities are available from the start. Bell fittings and Chimes skills remain attached to the bell. With Smite equipped, press E at the golden seal to ring the ritual bell for Tomas. Strike the hanging bell in the foundry with your melee weapon.
 
 ## Levels and skills
 Press K or tap Skills. Select a skill to see its effect and requirements, then choose Learn to spend one point. Learn both middle skills in a branch to unlock its final skill. Mix branches or reset your choices for free. Your level, points and skills persist across deaths and reloads. Existing journeys receive credit for completed encounters.
