@@ -1,3 +1,4 @@
+import {cinematic} from './look.js?v=0.20.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
@@ -10,10 +11,12 @@ async function sheet(name){
  return image;
 }
 const [actors,props,walls,depths,town,walk,travel,items,arms,market,wares,palm,rider,questSheet,villageSheet,homeSheet,sleepSheet,stoneKit]=await Promise.all([
- sheet('actors'),sheet('props'),sheet('surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),sheet('hearth'),sheet('sleep'),
+ sheet('actors'),sheet('props'),sheet(cinematic?'slate':'surfaces'),sheet('depths'),sheet('town'),sheet('walk'),sheet('travel'),sheet('items'),sheet('arms'),sheet('merchants'),sheet('wares'),sheet('smite'),sheet('rider'),sheet('quests'),sheet('lowmere'),sheet('hearth'),sheet('sleep'),
  fetch(artURL('carvings.json')).then(r=>r.json())
 ]);
+const [vigil,skyline,grove]=cinematic?await Promise.all([sheet('vigil'),sheet('vespers'),sheet('rowan')]):[];
 function frame(source,x,y,w,h,size){
+ if(cinematic&&source!==items&&size!==96)size=Math.min(w,source===vigil?768:640);
  const c=document.createElement('canvas');c.width=size;c.height=Math.round(size*h/w);
  const g=c.getContext('2d',{willReadFrequently:true});
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
@@ -27,7 +30,10 @@ function frame(source,x,y,w,h,size){
   const rgba=ctx.getImageData(0,0,w,h),d=rgba.data;
   for(let i=0;i<d.length;i+=4){
    let r=d[i],v=d[i+1],b=d[i+2];
-   if(source!==props){
+   if(source===grove){
+    if(Math.min(r,b)>v+37||b>v+54&&r>v+18)d[i+3]=0;
+    else if(b>v+8&&r>v+10)d[i+2]=v+5;
+   }else if(source!==props){
     if(v>Math.max(r,b)+29)d[i+3]=0;
     else d[i+1]=Math.min(v,Math.max(r,b)+5)
    }else{
@@ -42,10 +48,19 @@ function frame(source,x,y,w,h,size){
  tex.magFilter=T.NearestFilter;
  tex.minFilter=source===walls?T.NearestMipmapLinearFilter:T.NearestFilter;
  tex.generateMipmaps=source===walls;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+ if(cinematic){
+  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
+  if(source===walls)tex.anisotropy=8;
+  else tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
+ }
  return tex
 }
 const makeSheet=(image,width)=>Array.from({length:6},(_,i)=>frame(image,i%3*512,Math.floor(i/3)*512,512,512,width));
 const cast=makeSheet(actors,152),nature=makeSheet(props,144),loot=makeSheet(depths,152);
+if(cinematic){
+ cast[4]=frame(vigil,0,0,887,887,768);
+ cast[5]=frame(vigil,887,0,887,887,768)
+}
 export const [stone,paving,boards,grass]=Array.from({length:4},(_,i)=>frame(walls,i%2*627+4,Math.floor(i/2)*627+4,619,619,128));
 const shops=Array.from({length:6},(_,i)=>frame(town,i%3*512,i<3?0:493,512,i<3?493:531,172));
 export const walkFrames=[walk,travel].flatMap(image=>Array.from({length:16},(_,i)=>
@@ -66,6 +81,12 @@ for(let n=0;n<4;n++)itemIcons.push(frame(wares,512+n%2*512,n<2?0:512,512,512,96)
 const travelArt=[frame(rider,10,12,604,561,185),frame(rider,688,18,505,580,146),
  frame(rider,90,635,448,604,150),frame(rider,605,642,643,565,248)];
 export const shieldIcon=travelArt[2].image.toDataURL?.();
+if(cinematic){
+ shops[3]=frame(grove,0,0,627,627,627);
+ nature[0]=frame(grove,627,0,627,627,627);
+ travelArt[0]=frame(grove,0,627,627,627,627);
+ homeArt[2]=frame(grove,627,627,627,627,627)
+}
 const castingHand=frame(palm,0,0,320,320,144);
 const offhands={shield:travelArt[2],mercy:cast[4],smite:castingHand,fire:castingHand};
 const weapons={frost:frame(wares,0,0,512,1024,140),club:cast[5],sword:frame(arms,0,0,512,1024,116),
@@ -113,11 +134,16 @@ export function carved(name){
 
 // Solar direction, horizon glow and the light on the ground share one clock.
 export function villageSky(){
+ const backdrop=cinematic?new T.Texture(skyline):null;
+ if(backdrop){backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true}
+
  return new T.Mesh(new T.SphereGeometry(84,32,24),new T.ShaderMaterial({
- uniforms:{clock:{value:0},daylight:{value:0},twilight:{value:0},sun:{value:new T.Vector3()}},side:T.BackSide,depthWrite:false,
+ defines:cinematic?{VESPERS:1}:{},
+ uniforms:{city:{value:backdrop},clock:{value:0},daylight:{value:0},twilight:{value:0},sun:{value:new T.Vector3()}},side:T.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 dir;
+ uniform sampler2D city;
  uniform float clock, daylight, twilight; uniform vec3 sun;
  float hash(vec2 p){return fract(sin(dot(p,vec2(43.212,85.929)))*14903.122);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -125,6 +151,25 @@ export function villageSky(){
  float cloud(vec2 p){return noise(p)*.55+noise(p*2.2)*.28+noise(p*5.4)*.12+noise(p*13.3)*.05;}
  void main(){
  vec3 d=normalize(dir);float h=d.y;
+ #ifdef VESPERS
+ float azimuth=atan(d.x,-d.z);
+ float a=clamp(.41+azimuth*.318309886,0.,1.);
+ float v=.132+asin(h)*1.28;
+ vec3 towers=texture2D(city,vec2(a,clamp(v,.001,.998))).rgb;
+ vec3 mist=mix(vec3(.052,.122,.245),vec3(.275,.424,.573),daylight);
+ vec3 dusk=vec3(.185,.064,.024)*twilight;
+ float bank=cloud(d.xz*4.+vec2(clock*.007,1.));
+ vec3 high=mix(vec3(.004,.011,.045),vec3(.057,.126,.206),daylight)*(.7+bank);
+ vec3 col=mix(mist,high,smoothstep(.0,.76,h));
+ float ridge=.04+.37*cloud(d.xz*6.)+.064*noise(d.xz*52.)+.022*noise(d.xz*125.);
+ col=mix(col,mist*.57,1.-smoothstep(ridge-.005,ridge,h));
+ col=mix(col,mist*.25,1.-smoothstep(.002,.008,h-.52*ridge-.047*noise(d.xz*212.)));
+ float seam=smoothstep(.0,.065,min(a,1.-a));
+ towers=towers*(1.18+daylight*.64)+mist*(daylight*.36+.065)+dusk*.32;
+ col=mix(col,towers,seam*smoothstep(.0,.18,v)*(1.-smoothstep(.86,1.,v)));
+ col=mix(col,mist+dusk,.74*(1.-smoothstep(.01,.35,h)));
+ gl_FragColor=vec4(col,1.);
+ #else
  float lunar=distance(d,-sun),solar=distance(d,sun);
  float glow=twilight*(.24+.76*pow(max(0.,dot(d,sun)),3.));
  float zenith=smoothstep(.02,.83,h);
@@ -150,6 +195,7 @@ export function villageSky(){
  if(h<farH)col+=vec3(.104,.159,.17)*daylight+vec3(.086,.026,.035)*twilight;
  col=floor(col*vec3(95.,75.,74.)+.5)/vec3(95.,75.,74.);
  gl_FragColor=vec4(col,1.);
+ #endif
  #include <colorspace_fragment>
  }`
  }))

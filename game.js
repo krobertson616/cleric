@@ -1,20 +1,23 @@
-import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.19.0';
-import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.19.0';
-import {elevation} from './terrain.js?v=0.19.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.19.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.19.0';
-import {questIcons} from './art.js?v=0.19.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.19.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.19.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.19.0';
-import {createSmite} from './smite.js?v=0.19.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.19.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.19.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.19.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.19.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.19.0';
+import {cinematic} from './look.js?v=0.20.0';
+import {cinemaRenderer} from './cinema.js?v=0.20.0';
+let film;
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.20.0';
+import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.20.0';
+import {elevation} from './terrain.js?v=0.20.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.20.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.20.0';
+import {questIcons} from './art.js?v=0.20.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.20.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.20.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.20.0';
+import {createSmite} from './smite.js?v=0.20.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.20.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.20.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.20.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.20.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.20.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.19.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.20.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -62,7 +65,7 @@ function flash(color,alpha=.5){
 }
 function resize(){
  if(!renderer)return;
- const h=Math.round(Math.min(innerHeight,Math.max(270,Math.min(410,innerHeight*.44)),860*innerHeight/innerWidth));
+ const h=cinematic?Math.round(Math.min(innerHeight,1080,1920*innerHeight/innerWidth)):Math.round(Math.min(innerHeight,Math.max(270,Math.min(410,innerHeight*.44)),860*innerHeight/innerWidth));
  renderer.setPixelRatio(1);renderer.setSize(Math.round(innerWidth*h/innerHeight),h,false);
  for(let c of [cam,view.camera]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
 }
@@ -76,6 +79,7 @@ function init(){
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
  view=hands();holy=createSmite(view,halo);fire=createFire(view,halo);worlds=[village(),dungeon()];resize();
+ if(cinematic)film=cinemaRenderer(renderer,worlds[0],reduce);
  const chipGeo=new T.BoxGeometry(),gold=new T.MeshBasicMaterial({color:0xffd974}),ember=new T.MeshBasicMaterial({color:0xff632b});
  chips=Array.from({length:36},(_,i)=>{
   const p=new T.Mesh(chipGeo,i%3?gold:ember);p.visible=false;worlds[1].scene.add(p);return p
@@ -451,6 +455,7 @@ function finishBrewing(){
  progress(quest?'Two potions brewed. Bring the first to Nell on High Street.':'Health Potion added to your pack. · '+S.feverwort+' feverwort left',quest?quests.herbs.name:'Bluebell Remedies')
 }
 function panel(type){
+ if(cinematic)$('hud').classList.remove('scenic');
  if(type==='map')showRoads=!S.zone&&(outside(S)||S.riding);
  $('panel').classList.toggle('requestPanel',type==='request'||type==='brew');
  $('panel').classList.toggle('journal',type==='journal');
@@ -470,7 +475,7 @@ function panel(type){
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[type==='map'?mapTitle():'',type==='map'?mapBody():'','Resume',null],
  guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
- pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
+ pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
  win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the chapel, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered<br>'+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 4 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
@@ -1438,6 +1443,7 @@ function render(){
  fire.draw(cam,time,spellOpen,S.zone,reduce,W.lantern);
  const age=time-ringTime;echo.visible=age<1.3;
  echo.scale.setScalar(.4+age*radius()/1.1);echo.material.opacity=Math.max(0,.93-age*.75);
+ if(film)return film(W,cam,view,time);
  renderer.clear();renderer.render(W.scene,cam);renderer.clearDepth();renderer.render(view.scene,view.camera)
 }
 let nextFrame=0;
@@ -1447,7 +1453,8 @@ function loop(ts){
  frameCost+=Math.min(.25,elapsed);
  if(++frames>=24){
   const ratio=renderer.getPixelRatio();
-  if(frameCost>1.15&&canvas.width>534)renderer.setPixelRatio(Math.max(512/(canvas.width/ratio),ratio*.81));
+  const minWidth=cinematic?Math.min(960,innerWidth):512;
+  if(frameCost>1.15&&canvas.width>minWidth+22)renderer.setPixelRatio(Math.max(minWidth/(canvas.width/ratio),ratio*.81));
   frameCost=frames=0;
  }
  // Bound individual movement steps so slow devices cannot skip through walls.
@@ -1497,6 +1504,7 @@ addEventListener('keydown',e=>{
  if(mode!=='play')return;
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
+ if(cinematic&&e.code==='KeyV')$('hud').classList.toggle('scenic');
  if(e.code==='KeyH')mount();if(e.code==='KeyE')use();if(e.code==='KeyQ')useOffhand();if(e.code==='Space')jump();if(e.code==='KeyF')startStrike('key');if(e.code==='KeyR')mend();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();
  if(e.code==='KeyP')panel('pause');

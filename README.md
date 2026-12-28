@@ -4,6 +4,11 @@ A short first-person fantasy RPG prototype made with Three.js. Travel to Lowmere
 ## Run
 Serve the repository root as a static website. For example, run `python3 -m http.server 8000` here and open http://localhost:8000 in a WebGL 2 browser. No build, external assets, account or API keys are needed. Browser storage holds a single local checkpoint.
 
+## Graphics
+Choose Classic or Cinematic at the lower right of the title screen. Open `?look=cinematic` directly for the rainy version. Both modes use the same local checkpoint. Escape → Title Screen lets you switch during a journey. Press V in Cinematic to hide or restore the HUD. Opening a panel also restores it.
+
+Cinematic adds a panoramic Gothic skyline, higher resolution artwork, bump-mapped masonry, atmospheric lighting, directional shadows, bloom, rain and ripples. A lower-resolution mirror camera renders the flat streets of Lowmere. The distant cathedral is background scenery. Actors and first-person weapons still use illustrated frames. Reduced motion suppresses the falling rain and ripple animation. If frame rate is low, Classic is lighter on the GPU.
+
 ## Controls
 Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q or right-click uses the equipped off hand, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
 

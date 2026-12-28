@@ -437,3 +437,15 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
 
 #clock{display:block;font:500 13px DM,Georgia,serif;letter-spacing:.055em;color:#e7c58b;font-variant-numeric:tabular-nums;margin-top:3px;white-space:pre}
 @media(max-height:530px){#clock{font-size:11px;margin-top:1px}}
+
+#looks{position:absolute;bottom:3%;right:3%;display:flex;padding:4px;background:#060d1bd9;border:1px solid #f1c57c54}
+#looks a{color:#c6c4bd;text-decoration:none;padding:8px 14px;font:600 14px var(--royal);letter-spacing:.04em}
+#looks a:hover,#looks a:focus-visible{color:white;background:#394055}
+#looks [aria-current]{color:#ffdf9e;box-shadow:inset 0 0 0 1px #ffcf7966;background:#c0974529}
+.cinema #cover{image-rendering:auto;background-image:linear-gradient(0deg,#010516af,transparent 38%),linear-gradient(90deg,#030715ee,#03091b88 39%,transparent 68%),url(art/vespers.webp);background-position:20% 48%}
+.cinema #game{image-rendering:auto}
+.cinema #shade{box-shadow:inset 0 0 8vmax #020b206b}
+@media(max-width:610px){.version{display:none}#looks{right:50%;transform:translateX(50%)}}
+@media(max-height:530px){#looks{right:2%;transform:none}#looks a{font-size:11px;padding:6px}}
+
+.cinema #hud.scenic{visibility:hidden}

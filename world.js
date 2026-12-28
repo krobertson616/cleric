@@ -1,11 +1,13 @@
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.19.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.19.0';
-import {population,cauldron} from './forage.js?v=0.19.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.19.0';
-import {roads,shrines,defenders} from './marches.js?v=0.19.0';
-import {populate} from './lowmere.js?v=0.19.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.19.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.19.0';
+import {cinematic} from './look.js?v=0.20.0';
+import {surface,basinWater} from './cinema.js?v=0.20.0';
+import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.20.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.20.0';
+import {population,cauldron} from './forage.js?v=0.20.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.20.0';
+import {roads,shrines,defenders} from './marches.js?v=0.20.0';
+import {populate} from './lowmere.js?v=0.20.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.20.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.20.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -48,7 +50,7 @@ function texture(draw,s=512,height=s){
 }
 const tiles=new Map(),roof=boards;
 function tiled(w,h,t=stone,color=0xffffff){
- let k=[w,h,t.uuid,color].join(':');if(!tiles.has(k)){let map=t.clone();map.repeat.set(w/2.6,h/2.6);map.needsUpdate=true;tiles.set(k,new T.MeshLambertMaterial({map,color}))}return tiles.get(k)
+ let k=[w,h,t.uuid,color].join(':');if(!tiles.has(k)){let map=t.clone();map.repeat.set(w/2.6,h/2.6);map.needsUpdate=true;tiles.set(k,cinematic?surface(map,color,t===paving&&color===0xbdccdc,t===boards?.017:.046):new T.MeshLambertMaterial({map,color}))}return tiles.get(k)
 }
 const haze=texture((a,s)=>{const gr=a.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);[[0,'#fff'],[.13,'#ffffff9a'],[.44,'#ffffff2b'],[1,'#ffffff00']].forEach(([n,c])=>gr.addColorStop(n,c));a.fillStyle=gr;a.fillRect(0,0,s,s)},128);
 function halo(g,x,y,z,size,color=0xff9727,opacity=.5){
@@ -87,7 +89,7 @@ function batch(g){
 function world(inside){
  const scene=new T.Scene(),base=group(scene),walls=[],lights=[],lamps=[];
  scene.background=new T.Color(inside?0x121623:0x4f7997);
- scene.fog=new T.FogExp2(inside?0x100f20:0x15405b,inside?.046:.023);
+ scene.fog=new T.FogExp2(inside?0x100f20:0x15405b,inside?.046:cinematic?.030:.023);
  let sky=add(scene,new T.HemisphereLight(inside?0x92bdff:0xb4cdff,0x977578,inside?.93:1.55));
  let moon=add(scene,new T.DirectionalLight(0xa2caff,inside?.61:1.72),7,12,-8);
  const lantern=add(scene,new T.PointLight(0xffb767,12,7,1.5));
@@ -98,10 +100,24 @@ function world(inside){
  }
  function lamp(x,y,z,post=false){
  lamps.push({x,y,z});let g=group(base,x,y,z);
- if(post)box(g,.173,-y/2-.07,0,.125,y-.26,.13,oak);
+ if(post)box(g,cinematic?.235:.173,-y/2-.07,0,.125,y-.26,.13,oak);
  const size=post?1.03:.85;
- sprite(g,'prop',2,.10,-.035,.01,size);
- halo(g,0,0,.1,2.45,0xff811e,.78);halo(g,0,0,.1,.87,0xffb643,.68)
+ if(cinematic){
+  const cage=group(g,0,0,0);cage.scale.setScalar(size);
+  cyl(cage,0,0,0,.155,.122,.42,bright(0xffebba),8);
+  for(const s of [-1,1]){
+   for(const a of [-1,1])box(cage,.103*s,0,.103*a,.023,.45,.023,iron,-.086*s);
+   cyl(cage,0,s*.22,0,.19,.19,.052,iron,8);
+   cyl(cage,0,s*.243,0,.158,.162,.02,gold,8)
+  }
+  cyl(cage,0,.335,0,.036,.204,.18,iron,8);cyl(cage,0,.449,0,.015,.045,.076,gold,8);
+  if(post){
+   box(cage,.17,.51,0,.62,.07,.09,iron);box(cage,.228,.17,0,.079,.73,.104,iron);
+   cyl(cage,.228,.32-y,0,.099,.167,.59,iron)
+  }
+  halo(g,0,0,.13,3.8,0xff8936,.2)
+ }else sprite(g,'prop',2,.10,-.035,.01,size);
+ halo(g,0,0,.1,2.45,0xff811e,cinematic?.42:.78);halo(g,0,0,.1,.87,0xffb643,cinematic?.47:.68)
  }
  return {scene,base,walls,wall,lamp,sky,lantern,moon,lights,lamps}
 }
@@ -175,6 +191,7 @@ function fountain(parent){
  const g=group(parent,-26,0,3);
  const rim=tiled(5,1.1,stone,0xb2c6df);
  const water=bright(0x227aa0),stream=bright(0xa2e5ff);
+ const falling=cinematic?new T.MeshPhongMaterial({color:0x80add2,emissive:0x294f6c,transparent:true,opacity:.66,shininess:80,specular:0xe2f7ff,depthWrite:false}):null;
  const pool=texture((ctx,n)=>{
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    const v=sin(.37*i+.42*cos(.74*j))+cos(.88*j+.45*sin(i*.8))+sin(.77*Math.hypot(i-32,j-32));
@@ -182,7 +199,7 @@ function fountain(parent){
    ctx.fillRect(i,j,1,1)
   }
  },64);pool.magFilter=T.NearestFilter;
- const surface=new T.MeshBasicMaterial({map:pool});
+ const surface=cinematic?basinWater():new T.MeshBasicMaterial({map:pool});
  cyl(g,0,1.88,0,.17,.43,3.76,rim,16);
  for(const [y,r] of [[.68,1.89],[2.04,1.2],[3.15,.68]]){
   cyl(g,0,y-.26,0,r,r*.74,.48,rim,24);
@@ -198,9 +215,9 @@ function fountain(parent){
     for(let k=1;k<=5;k++){
      const t=k/5,d=r+.29*r*t;
      const end=[d*sin(a),y+.054-(h+.054)*t*t,d*cos(a)];
-     line(g,prev,end,.019,(i+k)%3?water:stream);prev=end
+     line(g,prev,end,.019,cinematic?falling:(i+k)%3?water:stream);prev=end
     }
-    hoop(g,prev[0],prev[1]+.044,prev[2],.088,.012,stream,10).rotation.x=PI/2
+    hoop(g,prev[0],prev[1]+.044,prev[2],.088,cinematic?.005:.012,cinematic?falling:stream,cinematic?24:10).rotation.x=PI/2
    }
   }
  }
@@ -641,6 +658,7 @@ function outerLowmere(W){
    if(Math.abs(i-3)>4&&i>-34)post(g,side*46,i,2.35,.56)
   }
  }
+ if(cinematic)for(const x of [-2.59,2.59])for(const z of [3.6,15.1])lamp(x,2.02,z,true);
  W.paved=[];
  function road(x,z,w,d,y=0){
   W.paved.push([x,z,w,d]);
@@ -1197,7 +1215,7 @@ function sunLight(W,p,time,minutes,cured){
  const angle=(minutes%1440-360)*TAU/1440;
  const sun=W.dome.material.uniforms.sun.value;
  sun.set(cos(angle),sin(angle),-.46*sin(angle)).normalize();
- const daylight=T.MathUtils.smoothstep(sun.y,-.19,.36);
+ const daylight=T.MathUtils.smoothstep(sun.y,cinematic?.12:-.19,cinematic?.76:.36);
  const twilight=1-T.MathUtils.smoothstep(Math.abs(sun.y-.07),0,.4);
  const u=W.dome.material.uniforms;
  W.dome.position.copy(p);W.stars.position.copy(p);
@@ -1211,12 +1229,21 @@ function sunLight(W,p,time,minutes,cured){
  W.sky.color.setHex(0xa1bcff).lerp(skyBlue,daylight).lerp(amberSky,twilight*.65);
  W.sky.intensity=1.22+daylight*1.48+(cured?.25:0);
  W.scene.fog.color.setHex(0x304c70).lerp(dayFog,daylight).lerp(duskFog,twilight*.84);
+ if(cinematic){
+  W.stars.visible=false;
+  W.sky.color.setHex(0x748fee).lerp(skyBlue,.57*daylight);
+  W.moon.color.setHex(0x81baff).lerp(skyBlue,.8*daylight);
+  W.sky.intensity=1.17+1.54*daylight;
+  W.moon.intensity=1.75+daylight;
+  W.moon.position.setLength(92);
+  W.scene.fog.color.setHex(0x385488).lerp(dayFog,.67*daylight).lerp(duskFog,.12*twilight);
+ }
  for(const d of W.doors){
   const near=(p.x-d.x)**2+(p.z-d.z)**2;
   d.root.visible=near<55*55;
   for(const leaf of d.leaves)leaf.detail.visible=near<14*14
  }
- return 1-.68*daylight
+ return cinematic?1.6-.86*daylight:1-.68*daylight
 }
 export function animateLight(W,p,time,minutes=1320,cured=false){
  if(W.interiors)for(const room of W.interiors){
