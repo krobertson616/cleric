@@ -83,9 +83,11 @@ Use 1 for a health potion or 2 for a Grace potion. You can also select a potion 
 ## Gold and merchants
 Each journey begins with 25 gold. Enemy drops go straight into your purse. Hounds drop 6 gold, husks 8, wraiths 12, the Drowner shell 25 and the Warden 48. Older saves receive credit for prior kills once.
 
-Walk east to Lantern Market. Open a striped storefront with E, step inside and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Cathedral Mace, Cathedral Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
+Walk west to Lantern Market. Open a striped storefront with E, step inside and press E at the counter. Garrick trades weapons at Redsteel Forge, Linnea trades potions and relics at Bluebell Remedies, and Oswin trades armor at The Gilded Helm. Pick Buy or Sell, select an item and confirm the displayed price. Each merchant buys their own category at half price. Unequip items before selling. Your Cathedral Mace, Cathedral Robes and vault seals stay with you. A chest containing equipment you already own awards its resale value and the usual potion.
 
 ## Lowmere
+Press O in town to look out over the square in morning light. Press O or Escape to return. The well and merchants are west of the cathedral approach. East of the church, the stone gate leads into Parish Yard. Take the lane between the church and cemetery to visit the cloister garden. Lion Fountain and the inn stand farther east.
+
 Press M or tap Map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 
 Lowmere has 33 enterable buildings including the cathedral. Cloister Lane winds around the north wing past Finch Cottage. Abbey Lodge now stands on South Green. Hearth Row is south of the belfry. Follow East Walk or West Walk to travel between them. Press M to see the streets and entrances. On the map, gold thresholds show which side to approach and copper roofs indicate an upper floor.

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {buildingAt,inCathedral} from './buildings.js?v=0.23.0';
+import {buildingAt,inCathedral} from './buildings.js?v=0.24.0';
 
 // The mirror is flat only on Lowmere's level streets. Use the actual view
 // from below the flagstones so lights stay fixed when the player turns.
@@ -43,8 +43,8 @@ export function surface(map,color,road,relief){
    vec3 reflected=texture2D(mirrorMap,at+shift).rgb;
    float fresnel=1.-max(0.,normalize(cameraPosition-street).y);
    float film=smoothstep(.025,.15,texture2D(map,uv*.117).r);
-   float wetness=(.19+.42*film+.29*fresnel)*edge;
-   outgoingLight=outgoingLight*(.69-.27*film)+wetness*reflected+vec3(.42,.67,1.)*length(splash);
+   float wetness=(.094+.25*film+.23*fresnel)*edge;
+   outgoingLight=outgoingLight*(.79-.21*film)+wetness*reflected+vec3(.42,.67,1.)*length(splash);
    #include <opaque_fragment>`);
  };
  return mat
@@ -134,7 +134,7 @@ export function cinemaRenderer(renderer,town,reduce){
     vec2 d=vec2(cos(theta),sin(theta))*pixel*(1.+.48*float(i));
     bleed+=texture2D(glow,v+d).rgb*.08;
    }
-   c+=bleed*.85;
+   c+=bleed*.52;
    c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),.09);
    c=c*(1.+.32*c)/(1.+.64*c);
    gl_FragColor=vec4(c,1.);
@@ -176,9 +176,9 @@ export function cinemaRenderer(renderer,town,reduce){
   rain.visible=false;
   // At the adaptive resolution floor, cap mirror work on slower GPUs.
   const low=renderer.getPixelRatio()<.78;
-  if(W===town&&Math.abs(p.x)<69&&Math.abs(p.z)<72&&time>=next&&
-    (next<0||!low||++frame%3===0)){
-   next=time+.065;
+  if(W===town&&Math.abs(p.x)<69&&Math.abs(p.z)<72&&(!view||time>=next)&&
+    (!view||next<0||!low||++frame%3===0)){
+   next=view?time+.065:-1;
    camera.copy(cam);camera.position.y=.044-p.y;
    camera.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z,'YXZ');
    camera.updateMatrixWorld();
@@ -189,10 +189,10 @@ export function cinemaRenderer(renderer,town,reduce){
    for(const m of wet)m.visible=true;
    renderer.clippingPlanes=[]
   }
-  rain.visible=outdoors&&!reduce;
+  rain.visible=outdoors&&!reduce&&town.dome.material.uniforms.daylight.value<.32&&p.y<5;
   renderer.setRenderTarget(color);renderer.clear();renderer.render(W.scene,cam);
   renderer.setRenderTarget(glow);renderer.render(highlights,cam);
   renderer.setRenderTarget(null);renderer.clear();renderer.render(grade,cam);
-  renderer.clearDepth();renderer.render(view.scene,view.camera)
+  if(view){renderer.clearDepth();renderer.render(view.scene,view.camera)}
  }
 }

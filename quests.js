@@ -1,10 +1,10 @@
-import {priests} from './vigil.js?v=0.23.0';
+import {priests} from './vigil.js?v=0.24.0';
 export const graves=[
- {name:'Osric',plot:[-29,-8.75],spawn:[-26,-7.2]},
- {name:'Lysa',plot:[-23,-8.75],spawn:[-21.5,-10.42]},
- {name:'Bramwell',plot:[-29,-12],spawn:[-30.5,-10.42]}
+ {name:'Osric',plot:[12,-5.4],spawn:[15,-5.9]},
+ {name:'Lysa',plot:[18,-5.4],spawn:[17.6,-7.42]},
+ {name:'Bramwell',plot:[12,-9.4],spawn:[13.8,-10.2]}
 ];
-export const inYard=({x,z})=>x> -36&&x< -16&&z< -3.3&&z> -17;
+export const inYard=({x,z})=>x>9&&x<21&&z< -1.6&&z> -12.5;
 export const widow=[-1.49,23.75],letter=[68,29.4];
 export const bells=[[-12,-81,'Low',196],[-8,-81,'Middle',294],[-4,-81,'High',392]];
 export const song=[2,0,1];
@@ -16,7 +16,7 @@ export const quests={
   end:'Nell is back on her feet. Use three spare blooms at Bluebell Remedies to brew a Health Potion for yourself.'},
  graves:{name:'Earth to Earth',giver:'Silas',role:'Gravedigger',home:'Lion Square',xp:45,gold:30,
   offer:'I buried Osric, Lysa and Bramwell myself. Last night all three came walking out of the yard. Will you put them to rest?',
-  clue:'Pass under the arch north of Lion Fountain. Defeat the skeletons and bury the bones on each of the three stones. A candle will burn for each soul.',
+  clue:'Pass under the arch east of the cathedral, west of Lion Fountain. Defeat the skeletons and bury the bones on each of the three stones. A candle will burn for each soul.',
   reply:'I counted three flames from the gate tonight. For the first time in weeks, I can leave my shovel by the door.',
   end:'Three candles burn in Parish Yard. The dead are quiet.'},
  ferry:{name:'The Last Crossing',giver:'Ada',role:'Ferryman’s widow',home:'South belfry',xp:35,gold:25,
@@ -93,7 +93,7 @@ export function questGoal(s,key,first){
 function clue(s,key){
  if(key==='ferry'&&s.post===1)return '“Ada, when the south bell rings, I’ll know the way home.” Deliver the letter to Ada at the south belfry.';
  if(key==='ferry'&&s.post===2)return 'Ada asks for one last toll. Ring the south bell beside her.';
- if(key==='herbs'&&s.feverwort>=5)return 'Go east from the well to Lantern Market. Enter the shop with the blue awning on the south side. Use the bubbling cauldron on your left to brew two healing potions.';
+ if(key==='herbs'&&s.feverwort>=5)return 'Go west from the well to Lantern Market. Enter the shop with the blue awning on the south side. Use the bubbling cauldron on your left to brew two healing potions.';
  return quests[key].clue
 }
 function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')}

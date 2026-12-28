@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.23.0';
-import {sprite,walkFrames,sleepers} from './art.js?v=0.23.0';
-import {vendors} from './market.js?v=0.23.0';
+import {buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.24.0';
+import {sprite,walkFrames,sleepers} from './art.js?v=0.24.0';
+import {vendors} from './market.js?v=0.24.0';
 
 export const sunrise=450,rate=2; // Game minutes per second, wake up at 7:30.
 export function clockLabel(minutes){
@@ -16,7 +16,7 @@ function makeGrid(w){
  for(let i=0;i<n;i++){
   const x=(i%184-92)*.5,z=((i/184|0)-68)*.5;
   if(Math.abs(x)>44||z< -32||z>44||buildingAt(x,z,.35)||inCathedral(x,z,.32))continue;
-  if(x<-17&&x>-36&&z<-4&&z>-17||x>11&&x<15&&z<-2.5&&z>-10)continue;
+  if(x>8.6&&x<21.5&&z< -1&&z> -13||x>31&&x<35&&z< -2&&z> -10)continue;
   const walls=w.blocks.get(Math.floor(x/8)*100+Math.floor(z/8));
   if(walls?.some(([l,r,b,f])=>x>l-.3&&x<r+.3&&z>b-.3&&z<f+.3))continue;
   if(w.lamps.some(l=>(l.x-x)**2+(l.z-z)**2<.27))continue;

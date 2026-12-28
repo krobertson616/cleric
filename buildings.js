@@ -6,10 +6,10 @@ export const streets=[
  [0,3,92,4.4],[0,21,79,3.8],[-24,-22,31,3.4],[23.65,-22,31.7,3.4],[0,-31.75,17.4,2.8],[7.57,-26.9,2.38,10.5],[0,34,79,3.6],
  [-39,6,3.6,59],[39,6,3.6,59],
  [-19.5,18.5,3.5,31],[19.5,18.5,3.5,31],
- [-8.62,-15.5,2.84,37],[8.57,-9.5,2.62,25],[8,33,3.8,26],[-9.6,27.5,1.34,13],
- [0,22,4.83,11],[-11,1.02,3.32,2.75],[-26,-1,3.54,9],[26,-9.5,3.54,25],
- [-26,3,18,11],[26,3,18,11],[-26,21,16,6],[26,21,16,6],
- [11,-5,6,3.2],[0,-1.16,25.8,3.16],[0,4.5,4.83,25]
+ [-8.62,-15.5,2.84,37],[7.82,-9.5,1.85,25],[8,33,3.8,26],[-9.6,27.5,1.34,13],
+ [0,22,4.83,11],[0,6,5,23],[0,-.76,24,12.4],[-21,3,29,10],[26,3,18,11],
+ [-26,21,16,6],[26,21,16,6],[33,-3,3.7,12],[23.4,-9.5,2.7,25],[15,.3,3.6,5],
+ [-19.3,-9.5,2.5,25],[-28.2,-9.5,2,25],[15,-16.5,14,1.6]
 ];
 export const buildings=[
  {title:'Redsteel Forge',x:20.6,z:-4.3,face:1,color:0x992e33,merchant:0},
@@ -52,6 +52,15 @@ home('Bellwarden Hall',-2,40.5,-1,'home',true);
 home('Carter House',14.5,40,-1);
 home('The Bindery',24,40.5,-1,'study',true);
 home('Holly House',34,40,-1);
+// Keep local coordinates (including stairs) when loading a journey from the old streets.
+export const moves=[
+ ['Redsteel Forge',-14.5,-5.4],['The Gilded Helm',-24,-5.4],
+ ['Bluebell Remedies',-14.5,10.7],['The Scriptorium',-24,10.7],
+ ['Pilgrim House',14.45,11.92],['The Lion Inn',26,12],['Old Mill',-33,-6.5],['Tallow House',26.5,-15.6]
+].map(([title,x,z])=>{
+ const b=buildings.find(h=>h.title===title),old={x:b.x,z:b.z,building:b};
+ Object.assign(b,{x,z});return old
+});
 export const farmhouses=[
  {title:'Candle Farmhouse',x:1,z:106,face:-1,color:0x9e6634,kind:'home'},
  {title:'Crofter’s Cottage',x:14,z:106,face:-1,color:0x436046,kind:'study'}

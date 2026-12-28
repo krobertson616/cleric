@@ -1,29 +1,29 @@
-import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.23.0';
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.23.0';
-import {cinematic} from './look.js?v=0.23.0';
-import {cinemaRenderer} from './cinema.js?v=0.23.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.24.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.24.0';
+import {cinematic} from './look.js?v=0.24.0';
+import {cinemaRenderer} from './cinema.js?v=0.24.0';
 let film;
-import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.23.0';
-import {inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.23.0';
-import {elevation} from './terrain.js?v=0.23.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.23.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.23.0';
-import {questIcons} from './art.js?v=0.23.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.23.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.23.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.23.0';
-import {createSmite} from './smite.js?v=0.23.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.23.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.23.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.23.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.23.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.23.0';
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.24.0';
+import {moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.24.0';
+import {elevation} from './terrain.js?v=0.24.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.24.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.24.0';
+import {questIcons} from './art.js?v=0.24.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.24.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.24.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.24.0';
+import {createSmite} from './smite.js?v=0.24.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.24.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.24.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.24.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.24.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.24.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.23.0';
+import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.24.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:1020,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+const fresh=()=>({autumn:true,minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:840,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:13,yaw:0,pitch:.28});
 let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -53,7 +53,19 @@ function load(){
     }
    }
   }
-  return restoreKit(restoreSkills(restoreQuests({...fresh(),...s,minster:true},s)),s)
+  if(!s.autumn){
+   delete s.routines;
+   for(const p of [!s.zone&&s,s.horse]){
+    if(!p)continue;
+    const old=moves.find(m=>Math.abs(m.x-p.x)<3.2&&Math.abs(m.z-p.z)<3.2);
+    if(old){
+     p.x+=old.building.x-old.x;p.z+=old.building.z-old.z
+    }else if(moves.some(({building:b})=>Math.abs(b.x-p.x)<3.6&&Math.abs(b.z-p.z)<3.6)||inYard(p)){
+     p.x=p===s?0:2;p.z=6
+    }
+   }
+  }
+  return restoreKit(restoreSkills(restoreQuests({...fresh(),...s,autumn:true,minster:true},s)),s)
  }catch{}
 }
 function save(){
@@ -92,6 +104,7 @@ function resize(){
  const h=cinematic?Math.round(Math.min(innerHeight,1080,1920*innerHeight/innerWidth)):Math.round(Math.min(innerHeight,Math.max(270,Math.min(410,innerHeight*.44)),860*innerHeight/innerWidth));
  renderer.setPixelRatio(1);renderer.setSize(Math.round(innerWidth*h/innerHeight),h,false);
  for(let c of [cam,view.camera]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
+ if(mode==='overlook')drawOverlook()
 }
 function init(){
  if(renderer)return;
@@ -108,8 +121,8 @@ function init(){
  chips=Array.from({length:36},(_,i)=>{
   const p=new T.Mesh(chipGeo,i%3?gold:ember);p.visible=false;worlds[1].scene.add(p);return p
  });
- shadow=foe(worlds[0].scene,true);shadow.scale.setScalar(1.17);
- tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);
+ shadow=foe(worlds[0].scene,true);shadow.visible=false;shadow.scale.setScalar(1.17);
+ tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);tether.visible=false;
  const gr=new T.RingGeometry(.98,1,80);echo=new T.Mesh(gr,new T.MeshBasicMaterial({color:0xffcb68,side:T.DoubleSide,transparent:true,depthWrite:false}));echo.rotation.x=-PI/2;
  for(let w of worlds){
  let geo=new T.BufferGeometry(),a=[];for(let i=0;i<450;i++)a.push(Math.random()*34-17,Math.random()*7,Math.random()*34-17);
@@ -352,6 +365,33 @@ function capture(manual=false){
  }catch{showMouseHelp()}
 }
 mouseHelp.onclick=()=>capture(true);
+// A still view over the roofs. No changes to player position or saved time.
+function overlook(){
+ mode='overlook';clearKeys();releaseMouse();cancelAnimationFrame(nextFrame);
+ $('hud').hidden=true;$('returnTown').hidden=false;
+ drawOverlook()
+}
+function drawOverlook(){
+ const camera=new T.PerspectiveCamera(Math.min(100,Math.max(52,69/cam.aspect)),cam.aspect,.12,122);
+ camera.rotation.order='YXZ';
+ camera.position.set(36,34,35);camera.lookAt(5,19,-10);
+ const density=W.scene.fog.density;
+ const hide=[W.dust,...W.givers.map(g=>g.sign)].filter(o=>o.visible);
+ hide.forEach(o=>o.visible=false);
+ W.scene.fog.density=.0047;
+ W.valleyMist.position.copy(camera.position);W.valleyMist.visible=true;
+ W.dome.material.uniforms.overlook.value=1;
+ animateLight(W,camera.position,time,590,S.cured);
+ if(film)film(W,camera,null,time);
+ else{renderer.clear();renderer.render(W.scene,camera)}
+ W.valleyMist.visible=false;W.dome.material.uniforms.overlook.value=0;
+ W.scene.fog.density=density;
+ hide.forEach(o=>o.visible=true)
+}
+function returnTown(){
+ $('returnTown').hidden=true;run()
+}
+$('returnTown').onclick=returnTown;
 function run(){
  $('panel').hidden=$('menu').hidden=$('tools').hidden=true;$('hud').hidden=false;
  mode='play';last=performance.now();cancelAnimationFrame(nextFrame);soundStart();if(ambient)ambient.gain.value=.06;
@@ -385,7 +425,7 @@ function begin(restart=false){
   step='drawing the first frame';render()
  }catch(error){startupError(error,step);return}
  $('loading').hidden=true;run();save();
- message(data?'Your journey continues.':touch?'Tap Ride to mount Rowan. Tap Map to see the roads.':'H to ride Rowan · M for roads · I to equip Holy Fire.',data?'Lowmere':'The Well That Answers',5)
+ message(data?'Your journey continues.':touch?'Tap Ride to mount Rowan. Tap Map to see the roads.':'O for the rooftop view · H to ride Rowan · M for roads.',data?'Lowmere':'The Well That Answers',5)
 }
 function title(){
  mode='title';clearKeys();releaseMouse();
@@ -514,7 +554,7 @@ function panel(type){
  journal:['Quest Journal',type==='journal'?journal(S,firstGrave,questIcons,icon('bell')):'','Resume',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[type==='map'?mapTitle():'',type==='map'?mapBody():'','Resume',null],
- guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>Press O in town for a view over Cathedral Square. Press O again to return. A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen',S?.zone===3?'The bell calls you back to the catacomb entrance. Defeated enemies stay down and your treasure is safe.':'The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -877,7 +917,7 @@ function ring(){
 
  }else if(!S.free&&S.ward&&!rite&&near(0,-9.28)<2.95){
  rite=1;face(0,-15.1,-.1);sealTime=time;growl();message('The shadow tears free. Strike when it reaches the seal.','Tomas',2.8)
- }else if(!S.cured&&near(4.3,-2.8)<5){tone(176,2,.33,50,.5);message('“Let me in.” It speaks with your voice.','Beneath the well',3)}
+ }else if(!S.cured&&near(-4.85,-1.68)<5){tone(176,2,.33,50,.5);message('“Let me in.” It speaks with your voice.','Beneath the well',3)}
 }
 function remaining(site){
  return foes.filter(e=>e.obj.visible&&defenders[e.id][3]===site)
@@ -1056,7 +1096,7 @@ function interact(which){
   const p=which.body.position;face(p.x,p.z,-.09);
   message('“'+(S.cured?'Clean water at last. Bless you, cleric.':which.line)+'”',which.name,3.7);return
  }
- const focus={tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],valve:[-7,-1],font:[7,-1]};
+ const focus={tomas:[0,-15.1,-.23],well:[-4.85,-1.68,-.36],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
  case 'stone':
@@ -1093,7 +1133,7 @@ function interact(which){
  case 'read':{
   const hints=[
    'Feverwort springs up in new meadows after picking. Linnea keeps her cauldron to the left of the door inside Bluebell Remedies.',
-   'Silas tends Lion Square. His family have kept the graves beyond its northern arch for three generations.',
+   'Silas tends Lion Square. His family have kept the graves beneath the trees by the cathedral for three generations.',
    'The ferryman kept a jetty on the north bank of Mirror Tarn. His widow still waits by the south bell.',
    'A lark sings high. Roots lie low. Between the two beats the heart of the abbey.'
   ];
@@ -1126,8 +1166,8 @@ function interact(which){
  case 'mill':
  travel(1,-7.6,13.25,0,'Dodge as the enemy flashes red. A perfect dodge empowers your next hit.');break;
  case 'river':travel(1,7.6,13.25,0,'Ring to stun the husk. Take the right arch into the archives for loot.');break;
- case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
- case 'backRiver':travel(0,13,-6.3,PI/2,'A whisper rises from the well.');break;
+ case 'backMill':travel(0,-29.5,.3,-PI/2,'The wheel creaks behind you.');break;
+ case 'backRiver':travel(0,33,-6.3,PI/2,'A whisper rises from the well.');break;
  case 'down':travel(1,0,5,0,'You descend the cathedral stair.');break;
  case 'up':travel(0,2.75,-16.3,PI,'The cathedral door swings open.');break;
  case 'gate':S.gate=true;tone(142,.6,.3,44);progress('The shortcut to the cathedral is open.','Iron gate',2);break;
@@ -1220,9 +1260,9 @@ function action(){
   at(npc,x,z,label)
  }
  questActions(S,firstGrave,at);
- at('mill',-11,-1.95,'Descend the mill hatch',2.72);
- at('river',13,-8.52,'Enter the overflow tunnel',3.2);
- if(!S.cured)at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
+ at('mill',-29.5,-1.95,'Descend the mill hatch',2.72);
+ at('river',33,-8.52,'Enter the overflow tunnel',3.2);
+ if(!S.cured)at('well',-4.85,-1.68,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
  if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas a healing potion':'Draw a chalk ward',2.74);
  if(S.z> -19)at('altar',0,-17.55,'Rest at the altar',1.9);
  if(S.gate&&S.z> -19)at('down',3,-18.52,'Descend the cathedral stair',2.28);
@@ -1231,7 +1271,7 @@ function action(){
  if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
  if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
  }
- at('fountain',-26,3,'Rest at the fountain',3.3);
+ at('fountain',26,3,'Rest at the fountain',3.3);
  at('belfry',0,27.6,'Ring the south bell',3.1);
  if(!actions.length&&!rite&&!S.riding&&near(S.horse.x,S.horse.z)<3.45&&sight(S.horse.x,S.horse.z)){
   const {x,z}=S.horse;
@@ -1524,7 +1564,7 @@ function overworld(dt){
  walkTown(W,S,dt);updateSigns();
  W.horse.body.position.y=1+(reduce?0:.015*Math.sin(time*2.1));
  W.horse.visible=!S.riding&&near(S.horse.x,S.horse.z)>.62;
- W.scene.fog.density=.023-.009*clamp((Math.max(Math.abs(S.x)-34,Math.abs(S.z-5)-20))/18,0,1);
+ W.scene.fog.density=.016-.002*clamp((Math.max(Math.abs(S.x)-34,Math.abs(S.z-5)-20))/18,0,1);
  for(const f of W.beacons){
   f.core.rotation.y=time*1.7;f.core.position.y=Math.sin(time*5)*.1;
   f.glow.material.opacity=.78+.14*Math.sin(time*9)
@@ -1643,6 +1683,11 @@ function look(dx,dy){
  S.yaw-=dx*(touch?.005:.0027);S.pitch=clamp(S.pitch-dy*(touch?.005:.0027),-1.25,1.23)
 }
 addEventListener('keydown',e=>{
+ if(!e.repeat&&e.code==='KeyO'&&!e.ctrlKey&&!e.metaKey&&mode==='play'&&!S.zone&&!inBattle()){overlook();return}
+ if(mode==='overlook'){
+  if(!e.repeat&&(e.code==='KeyO'||e.code==='Escape'))returnTown();
+  return
+ }
  if(mode==='request'||mode==='brew'){
   if(e.code==='Escape'){speakerKey='';run()}
   else if(!e.repeat&&e.code==='KeyE')accept();

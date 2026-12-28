@@ -1,16 +1,16 @@
-import {halls,buried,caches} from './catacombs.js?v=0.23.0';
-import {priests} from './vigil.js?v=0.23.0';
-import {cathedral,breadth,rise} from './cathedral.js?v=0.23.0';
-import {cinematic} from './look.js?v=0.23.0';
-import {surface,basinWater} from './cinema.js?v=0.23.0';
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.23.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.23.0';
-import {population,cauldron} from './forage.js?v=0.23.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.23.0';
-import {roads,shrines,defenders} from './marches.js?v=0.23.0';
-import {populate} from './lowmere.js?v=0.23.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.23.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.23.0';
+import {halls,buried,caches} from './catacombs.js?v=0.24.0';
+import {priests} from './vigil.js?v=0.24.0';
+import {cathedral,breadth,rise} from './cathedral.js?v=0.24.0';
+import {cinematic} from './look.js?v=0.24.0';
+import {surface,basinWater} from './cinema.js?v=0.24.0';
+import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.24.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.24.0';
+import {population,cauldron} from './forage.js?v=0.24.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.24.0';
+import {roads,shrines,defenders} from './marches.js?v=0.24.0';
+import {populate} from './lowmere.js?v=0.24.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.24.0';
+import {shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.24.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -53,7 +53,7 @@ function texture(draw,s=512,height=s){
 }
 const tiles=new Map(),roof=boards;
 function tiled(w,h,t=stone,color=0xffffff){
- let k=[w,h,t.uuid,color].join(':');if(!tiles.has(k)){let map=t.clone();map.repeat.set(w/2.6,h/2.6);map.needsUpdate=true;tiles.set(k,cinematic?surface(map,color,t===paving&&color===0xbdccdc,t===boards?.017:.046):new T.MeshLambertMaterial({map,color}))}return tiles.get(k)
+ let k=[w,h,t.uuid,color].join(':');if(!tiles.has(k)){let map=t.clone();map.repeat.set(w/2.6,h/2.6);map.needsUpdate=true;tiles.set(k,cinematic?surface(map,color,(t===paving||t===setts)&&color===0xbdccdc,t===boards?.017:.046):new T.MeshLambertMaterial({map,color}))}return tiles.get(k)
 }
 const haze=texture((a,s)=>{const gr=a.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);[[0,'#fff'],[.13,'#ffffff9a'],[.44,'#ffffff2b'],[1,'#ffffff00']].forEach(([n,c])=>gr.addColorStop(n,c));a.fillStyle=gr;a.fillRect(0,0,s,s)},128);
 function halo(g,x,y,z,size,color=0xff9727,opacity=.5){
@@ -92,7 +92,7 @@ function batch(g){
 function world(inside){
  const scene=new T.Scene(),base=group(scene),walls=[],lights=[],lamps=[];
  scene.background=new T.Color(inside?0x121623:0x4f7997);
- scene.fog=new T.FogExp2(inside?0x100f20:0x15405b,inside?.046:cinematic?.030:.023);
+ scene.fog=new T.FogExp2(inside?0x100f20:0x15405b,inside?.046:cinematic?.016:.018);
  let sky=add(scene,new T.HemisphereLight(inside?0x92bdff:0xb4cdff,0x977578,inside?.93:1.55));
  let moon=add(scene,new T.DirectionalLight(0xa2caff,inside?.61:1.72),7,12,-8);
  const lantern=add(scene,new T.PointLight(0xffb767,12,7,1.5));
@@ -141,14 +141,14 @@ function windowPane(g,x,y,z,r){
 function gable(g,y,width,depth){
  const span=width/2,angle=.57;
  for(const side of [-1,1]){
-  box(g,side*span/2,y,0,span/cos(angle)+.09,.13,depth,tiled(width,depth,boards,0x777593),-side*angle);
+  box(g,side*span/2,y,0,span/cos(angle)+.09,.13,depth,tiled(width*.65,depth,shingles,0xf0efff),-side*angle);
   for(const end of [-1,1])
    box(g,side*span/2,y-.05,end*depth/2,span/cos(angle)+.12,.15,.136,oak,-side*angle)
  }
  box(g,0,y+span*Math.tan(angle)*.5,0,.18,.19,depth+.3,oak)
 }
 function villageWell(parent){
- const g=group(parent,4.3,0,-2.8);
+ const g=group(parent,-4.85,0,-1.68);
  const stonework=tiled(6.9,1.15,stone,0xe1d8c9);
  cyl(g,0,.47,0,1.08,1.1,.94,stonework,24);
  cyl(g,0,.95,0,.94,.94,.026,bright(0x0c2534),24);
@@ -191,7 +191,7 @@ function belfry(parent){
  seed=oldSeed
 }
 function fountain(parent){
- const g=group(parent,-26,0,3);
+ const g=group(parent,26,0,3);
  const rim=tiled(5,1.1,stone,0xb2c6df);
  const water=bright(0x227aa0),stream=bright(0xa2e5ff);
  const falling=cinematic?new T.MeshPhongMaterial({color:0x80add2,emissive:0x294f6c,transparent:true,opacity:.66,shininess:80,specular:0xe2f7ff,depthWrite:false}):null;
@@ -260,6 +260,13 @@ function rose(g,x,y,z,r){
 }
 function skyDome(W){
  const sky=W.dome=villageSky();sky.renderOrder=-100;W.scene.add(sky);
+ // Feather the far edge of the hills into the painted valley in the overhead shot.
+ const mist=W.valleyMist=new T.Mesh(sky.geometry,new T.ShaderMaterial({
+  defines:{...sky.material.defines,VALLEY_MIST:1},uniforms:sky.material.uniforms,
+  vertexShader:sky.material.vertexShader,fragmentShader:sky.material.fragmentShader,
+  side:T.BackSide,depthWrite:false,transparent:true
+ }));
+ mist.visible=false;W.scene.add(mist);
  const points=[];
  for(let i=0;i<1650;i++){
  const a=rnd()*TAU,h=.29+rnd()*1.24;points.push(62*cos(a)*cos(h),62*sin(h),62*sin(a)*cos(h))
@@ -291,6 +298,14 @@ function entrance(W,title,x,z,width=.94,h=2.87){
    for(const t of [.12,.73,.92]){
     box(detail,a,h*t,dir*.11,width*.94,.122,.057,0x332c34);
     for(const u of [.13,.84])gem(detail,-side*width*u,h*t,dir*.154,.042,.042,.035,gold)
+   }
+   if(width>1){
+    for(const t of [.31,.63,.90])box(detail,-side*width*t,h*.42,dir*.097,.064,h*.58,.12,0x6e4327);
+    for(const t of [.17,.68,.86]){
+     box(detail,a,h*t,dir*.105,width*.89,.06,.08,0xc28a46);
+     for(let j=1;j<=5;j++)gem(detail,-side*width*j/6,h*t,dir*.16,.048,.048,.03,gold)
+    }
+    hoop(detail,-side*width*.70,h*.49,dir*.16,.18,.033,gold,16)
    }
    const latch=-side*width*.74;
    box(detail,latch,1.22,dir*.125,.2,.2,.07,iron,PI/4);
@@ -337,10 +352,10 @@ function townHouse(W,b){
  };
  const publicHouse=merchant!==undefined||['inn','lodging','library'].includes(kind);
  function picture(parent,index,a,y,c,w,h,angle=0){
-  const m=sprite(parent,'home',index,a,y,c,w,h,0xffffff,true);
+  const m=parent===shell&&index===2?sprite(parent,'autumn',6,a,y,c,w*1.16,h,0xffffff,true):sprite(parent,'home',index,a,y,c,w,h,0xffffff,true);
   m.rotation.y=angle;return m
  }
- const masonry=tiled(6.4,3.9,stone,0xbfac97);
+ const masonry=tiled(6.4,3.9,limewash,kind==='mill'?0xc0ae9b:0xe7daca);
  function wall(a,c,w,d){
   block(a,c,w,d);
   box(shell,a,1.95,c,Math.max(w,d),3.9,.26,masonry,0,d>w?PI/2:0)
@@ -381,7 +396,7 @@ function townHouse(W,b){
  const roofGroup=group(shell,0,extra,0);
  if(b.loft){
   const h=stair.rise,edge=stair.edge;
-  const plaster=tiled(6,4,stone,kind==='inn'?0xfde1bb:0xcbbfae);
+  const plaster=tiled(6,4,limewash,kind==='inn'?0xffeed5:0xf3e8dd);
   for(const s of [-1,1]){
    box(shell,s*3.07,h+1.93,0,.26,h,6.4,plaster);
    box(shell,0,h+1.93,s*3.07,6.4,h,.26,plaster);
@@ -424,6 +439,15 @@ function townHouse(W,b){
  box(roofGroup,2.23,5,-.95,.8,2.9,.82,steel);
  box(roofGroup,2.23,6.5,-.95,1.02,.23,1.04,steel);
  if(merchant===undefined)windowPane(roofGroup,0,4.83,3.26,.52);
+ for(const s of [-1,1]){
+  for(const c of [-1.92,1.92])box(shell,s*3.25,1.98,c,.16,3.88,.17,oak);
+  for(const y of [.36,3.73])beam(s*3.24,y,0,.18,.24,6.5);
+  const attic=group(roofGroup,2.4*s,4.65,1.15);attic.rotation.y=s*PI/2;
+  box(attic,0,0,0,1.26,1.22,1.42,oak);
+  gable(attic,.64,1.62,1.78);
+  sprite(attic,'autumn',6,0,0,.73,1.52,1.24,0xffffff,true);
+ }
+ if(merchant===undefined)sprite(shell,'autumn',7,2.79,1.66,3.43,1.32,3.78,0xffffff,true);
  mesh(shell,new T.PlaneGeometry(3.22,.62),nameBoard(title),0,3.45,3.44);
  if(merchant!==undefined){
   // A projecting enamel guild sign is visible from either end of the street.
@@ -665,19 +689,19 @@ function outerLowmere(W){
  W.paved=[];
  function road(x,z,w,d,y=0){
   W.paved.push([x,z,w,d]);
-  box(g,x,-.058+y,z,w,.126,d,tiled(w,d,paving,0xbdccdc))
+  box(g,x,-.058+y,z,w,.126,d,tiled(w*.78,d*.78,setts,0xbdccdc))
  }
  function oakTree(x,z,h=8){
-  sprite(g,'town',3,x,.459*h,z,h,h);
+  sprite(g,'autumn',x*z>0?0:1,x,.465*h,z,h,h);
   shade(g,x,z,h*.72);wall(x,z,1.1,1.08,0)
  }
  streets.forEach(([x,z,w,d],i)=>road(x,z,w,d,.0007*i));
  for(const side of [-1,1]){
   for(const [x,z] of [[17,5.6],[21.6,8],[21.6,14],[17,18.5],[10.5,19],[30,18.4],[24,-5.8],[33,6.5],
-   [36.4,-19.5],[36.4,-7],[41.6,6],[41.6,19],[36.4,31.6],[29,36.2],[18,36.2],[4,36.2],[16,-24.3],[18,-24.3],[28,-24.3],[11,-11]]){
+   [36.4,-19.5],[36.4,-7],[41.6,6],[41.6,19],[36.4,31.6],[29,36.2],[18,36.2],[4,36.2],[16,-24.3],[18,-24.3],[28,-24.3],[24.5,-10]]){
    if(!buildingAt(side*x,z,.36))lamp(side*x,2.18,z,true)
   }
-  for(const [x,z] of [[4,25.3],[17.1,31.4],[36,17],[42.7,-25],[42.7,-11],[42.7,12],[42.7,27],[42.7,40],[7,14.8],[6,38.6],[17.6,-10]]){
+  for(const [x,z] of [[4,25.3],[17.1,31.4],[36,17],[42.7,-25],[42.7,-11],[42.7,12],[42.7,27],[42.7,40],[7,14.8],[6,38.6],[29.4,-10.5]]){
    if(!buildingAt(side*x,z,.6))oakTree(side*x,z,6+rnd()*3);else rnd()
   }
   for(const [x,z] of [[4.9,23.4],[42,6.8],[42,17.2],[42,-19.2]]){
@@ -697,39 +721,30 @@ function outerLowmere(W){
    sprite(g,'prop',1,x,.22,z,.96,.67,0x8da68b)
   }
  }
- // The produce and flower stalls frame the path north into the gardens.
- for(const s of [-1,1]){
-  const a=26+s*4;
-  sprite(g,'town',s<0?0:1,a,1.51,-11.15,3.65,3.65,0xffffff,true);
-  wall(a,-11.15,3.3,1.36,0);shade(g,a,-11.15,4,2.9);
-  lamp(a-s*1.77,2.1,-10.5,true);
-  for(let j=0;j<2;j++){
-   const x=26+s*(2.5+j*2.95);
-   box(g,x,.2,-8.7,2.58,.41,1.34,oak);wall(x,-8.7,2.58,1.34,0,null,.42);
-   for(let n=0;n<6;n++)sprite(g,'prop',1,x-1+n*.4,.76,-8.7+.24*sin(n),1,1.05,0x79eece)
-  }
- }
  for(const b of buildings){
   const door=b.z+b.face*3.2,street=streetZ(b);
   road(b.x,(door+street)/2,2.32,Math.abs(street-door),.021)
  }
- // The fountain and arched entrance to the parish burial ground.
- fountain(g);wall(-26,3,3.52,3.52,0);shade(g,-26,3,6.45);
- halo(g,-26,1.25,3.76,5,0x55cbff,.36);
- for(const x of [-31,-21]){
-  oakTree(x,-.74,7.5);
+ fountain(g);wall(26,3,3.52,3.52,0);shade(g,26,3,6.45);
+ halo(g,26,1.25,3.76,5,0x55cbff,.36);
+ for(const x of [22.7,30.5]){
+  oakTree(x,-1.8,8.6);
   bench(g,x,7.13,3.55);wall(x,7.13,3.55,.62,0,null,1.15)
  }
- for(const x of [-28.5,-23.5]){
-  post(g,x,-4.72,3,.48);wall(x,-4.72,.86,.86,0);lamp(x,2.18,-4.13)
+ for(const [x,z,h] of [[-10.1,-8.7,9.5],[-6.4,7.2,9],[5.9,8.4,7.3],[13.4,-14.9,9.4],[21.9,-12.1,6.8],[-21.6,-13.5,11],[-28.5,9,9],[18.6,13.3,6.8]])oakTree(x,z,h);
+ cathedralSquare(W);
+ // Stagger the canopies along the northern rampart.
+ for(const x of [-41,-36,-31,-26,-21,-15,-2,4,16,23,28,36,41]){
+  oakTree(x,-32.71,8.1+3.1*cos(x*1.25))
  }
- arch(g,-26,3,-4.72,2.5);
- for(const x of [-32,-29,-23,-20])for(const z of [-12,-8.75]){
-  const h=1+rnd()*.38;
-  box(g,x,.19,z,1.43,.39,2.3,tiled(1.43,2.3));wall(x,z,1.43,2.3,0,null,.4);
-  box(g,x,.4+h/2,z-.72,.26,h,.21,steel);
-  box(g,x,h,z-.72,.99,.21,.21,steel);
-  gem(g,x,.54,z+.6,.06,.16,.06,fire);halo(g,x,.6,z+.6,.95,0xff7022,.8)
+ // Smoke above occupied hearths, visible above the roof lines.
+ W.smoke=[];
+ for(const b of buildings.filter(b=>b.loft||b.kind==='bakery'||b.merchant===0)){
+  const x=b.x+2.23*b.face,z=b.z-.95*b.face,y=(b.loft?stair.rise:0)+6.58;
+  for(let i=0;i<5;i++){
+   const puff=new T.Sprite(new T.SpriteMaterial({map:haze,color:0xc6c6ca,transparent:true,depthWrite:false}));
+   W.scene.add(puff);W.smoke.push({x,y,z,puff,offset:i/5+Math.abs(x*.171)})
+  }
  }
  // South belfry and festival pennants.
  belfry(g);wall(0,27.6,3.5,2,0);shade(g,0,27.6,7);
@@ -757,14 +772,14 @@ export function village(){
 
   for(let j=0;j<30;j++){
    const z=-7.6+j*.81;
-   if(z>-3&&z<.85)continue;
+   if(z<6)continue;
    box(g,i*(2.45+rnd()*.16),.027,z,.29,.124,.77,tiled(.56,1.04,stone),0,.05*rnd());
    if(j%2===0)sprite(g,'prop',1,i*(2.77+rnd()*.42),.135,z,.71,.47,0x8ba2b3)
   }
  }
  for(let i=0;i<260;i++){
   const x=rnd()*35-17.5,z=rnd()*36-19;
-  if(Math.abs(x)<3||Math.abs(z+1)<1.9||(Math.abs(x)<5.4&&z<-7))continue;
+  if(W.paved.some(([a,b,w,d])=>Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2)||Math.abs(x)<3||Math.abs(z+1)<1.9||(Math.abs(x)<5.4&&z<-7))continue;
   const size=.29+rnd()*.84;const tint=pick([0x899ab2,0x88a6ac,0x90a394]);
   if(!buildingAt(x,z,.4)&&!(Math.abs(x)<7.4&&z< -7))sprite(g,'prop',1,x,size*.24,z,size,size*.72,tint)
  }
@@ -772,32 +787,31 @@ export function village(){
  for(let z of [8,11,14,17]){box(g,x*3.45,.62,z,.19,1.24,.19,oak);if(z!==17)for(let y of [.4,.98])box(g,x*3.45,y,z+1.5,.16,.13,3,oak)}
  wall(x*3.45,12.5,.16,9,0,null,1.05);lamp(x*3.45,2,8,true);
 
- for(let z of [7,-2,-15]){let xx=x*16.65;pine(g,xx,z,7+rnd()*4);wall(xx,z,.75,.75,0)}
  }
 
- const wheel=group(scene,-11.44,2.16,-2.82);W.wheel=wheel;
+ const wheel=group(scene,-29.94,2.16,-2.82);W.wheel=wheel;
  for(let z of [-.36,.36])for(let r of [1.7,1.88])hoop(wheel,0,0,z,r,.12,oak,20);
  for(let i=0;i<16;i++){
  let a=TAU*i/16;box(wheel,sin(a)*1.86,cos(a)*1.86,0,.16,.44,1.06,oak,-a);
  if(i%2===0)box(wheel,sin(a)*.88,cos(a)*.88,0,.18,1.8,.22,oak,-a)
  }
  cyl(wheel,0,0,0,.38,.38,1.5,iron).rotation.x=PI/2;batch(wheel);
- wall(-11.44,-2.82,3.93,.92,0);lamp(-9.72,2,-3.4,true);
- box(g,-11,.01,-1.95,4,.06,2.1,0x372622);
+ wall(-29.94,-2.82,3.93,.92,0);lamp(-28.22,2,-3.4,true);
+ box(g,-29.5,.01,-1.95,4,.06,2.1,0x372622);
  // Raised hatch leaves and a glowing stairwell by the wheel.
  for(let side of [-1,1]){
-  box(g,-11+side*1.94,.59,-1.95,.13,1.24,2.1,oak,side*.21);
-  for(let z of [-2.65,-1.25])box(g,-11+side*1.94,.59,z,.17,1.26,.1,iron,side*.21)
+  box(g,-29.5+side*1.94,.59,-1.95,.13,1.24,2.1,oak,side*.21);
+  for(let z of [-2.65,-1.25])box(g,-29.5+side*1.94,.59,z,.17,1.26,.1,iron,side*.21)
  }
- box(g,-11,.063,-1.95,3.66,.07,2.08,0x0b0911);
- for(let j=0;j<5;j++)box(g,-11,.106,-1.12-j*.32,3.5-j*.19,.015,.22,0x795939-j*0x18110a);
- halo(g,-11,.36,-1.95,3.54,0xff9b34,.48);
+ box(g,-29.5,.063,-1.95,3.66,.07,2.08,0x0b0911);
+ for(let j=0;j<5;j++)box(g,-29.5,.106,-1.12-j*.32,3.5-j*.19,.015,.22,0x795939-j*0x18110a);
+ halo(g,-29.5,.36,-1.95,3.54,0xff9b34,.48);
  // Stone-lined overflow tunnel
- wall(13,-10,7,2,4);box(g,13,1.25,-8.94,3,2.5,.25,0x090a11);
- cyl(g,13,2.25,-8.9,1.5,1.5,.29,0x090a11,20).rotation.x=PI/2;
- arch(g,13,2.15,-8.68,1.65,.5);for(let i of [-1,1])post(g,13+i*1.62,-8.7,2.3,.29);
- lamp(10.8,1.9,-8.25,true);box(g,13,.022,-5.8,2.7,.05,6,0x245768);
- for(let i=0;i<50;i++)box(g,12+rnd()*2,.05,-8+rnd()*5,.15+.32*rnd(),.016,.04,0x5c939c);
+ wall(33,-10,7,2,4);box(g,33,1.25,-8.94,3,2.5,.25,0x090a11);
+ cyl(g,33,2.25,-8.9,1.5,1.5,.29,0x090a11,20).rotation.x=PI/2;
+ arch(g,33,2.15,-8.68,1.65,.5);for(let i of [-1,1])post(g,33+i*1.62,-8.7,2.3,.29);
+ lamp(30.8,1.9,-8.25,true);box(g,33,.022,-5.8,2.7,.05,6,0x245768);
+ for(let i=0;i<50;i++)box(g,32+rnd()*2,.05,-8+rnd()*5,.15+.32*rnd(),.016,.04,0x5c939c);
  // Keep the original aisle, pews, altar and stair clear for saved journeys.
  entrance(W,"Cathedral of Mercy",0,-8,1.61*breadth,4.58*rise);
  cathedral(W,halo);
@@ -834,8 +848,8 @@ export function village(){
  northWing(W);
  // Well and wayside lantern
  villageWell(g);
- shade(g,4.3,-2.8,4.2);wall(4.3,-2.8,2.38,2.38,0);
- lamp(6,1.98,-2.8,true);lamp(-3.93,1.92,1.12,true);
+ shade(g,-4.85,-1.68,4.2);wall(-4.85,-1.68,2.38,2.38,0);
+ lamp(-6.18,1.98,-2.7,true);lamp(6.45,2.15,-4.8,true);
  const herbs=group(scene);
  // The harvestable herbs stay anchored to their stems from every angle.
  const leaves=sprite(herbs,'quest',2,0,.57,0,1.35,1.35,0xffffff,true);
@@ -848,7 +862,7 @@ export function village(){
   bloom.visible=false;return bloom
  });
  for(let i=0;i<45;i++){
- const x=(rnd()>.5?1:-1)*(2.1+rnd()*1.06),z=rnd()*14+2;
+ const x=(rnd()>.5?1:-1)*(2.1+rnd()*1.06),z=rnd()*9+7;
  gem(g,x,.034,z,.08+rnd()*.17,.07,.1+rnd()*.14,0x474945)
  }
  W.nell=person(scene,-2.1,1,0x468689,true);W.tomas=person(scene,0,-15.1,0x884438,false);
@@ -1208,14 +1222,20 @@ function bell(parent,s){
 export const hands=weaponLayer;
 const moonTint=new T.Color(0x96accd),sunTint=new T.Color(0xfffcf0),eveningTint=new T.Color(0xffcda8),skyTint=new T.Color();
 const skyBlue=new T.Color(0xceedff),amberSky=new T.Color(0xffaf75);
-const dayFog=new T.Color(0xadd0da),duskFog=new T.Color(0xca8b70),warm=new T.Color(0xffae63);
+const warmSun=new T.Color(0xffe1b3);
+const dayFog=new T.Color(0xbfc9d4),duskFog=new T.Color(0xca8b70),warm=new T.Color(0xffae63);
 function sunLight(W,p,time,minutes,cured){
  const angle=(minutes%1440-360)*TAU/1440;
  const sun=W.dome.material.uniforms.sun.value;
- sun.set(cos(angle),sin(angle),-.46*sin(angle)).normalize();
- const daylight=T.MathUtils.smoothstep(sun.y,cinematic?.12:-.19,cinematic?.76:.36);
+ sun.set(cos(angle),sin(angle), .74*sin(angle)).normalize();
+ const daylight=T.MathUtils.smoothstep(sun.y,cinematic?-.10:-.19,cinematic?.54:.36);
  const twilight=1-T.MathUtils.smoothstep(Math.abs(sun.y-.07),0,.4);
  const u=W.dome.material.uniforms;
+ for(const {puff,x,y,z,offset} of W.smoke){
+  const f=(time*.165+offset)%1;
+  puff.position.set(x+f*f*1.91+.14*sin(f*9+x),y+3.6*f,z+f*.43);
+  puff.scale.setScalar(.82+f*2.78);puff.material.opacity=.27*(1-f)
+ }
  W.dome.position.copy(p);W.stars.position.copy(p);
  u.clock.value=time;u.daylight.value=daylight;u.twilight.value=twilight;
  W.stars.material.opacity=1-daylight;W.stars.visible=daylight<.99;
@@ -1230,16 +1250,16 @@ function sunLight(W,p,time,minutes,cured){
  if(cinematic){
   W.stars.visible=false;
   W.sky.color.setHex(0x748fee).lerp(skyBlue,.57*daylight);
-  W.moon.color.setHex(0x81baff).lerp(skyBlue,.8*daylight);
+  W.moon.color.setHex(0x81baff).lerp(warmSun,daylight);
   W.sky.intensity=1.17+1.54*daylight;
   W.moon.intensity=1.75+daylight;
   W.moon.position.setLength(92);
-  W.scene.fog.color.setHex(0x385488).lerp(dayFog,.67*daylight).lerp(duskFog,.12*twilight);
+  W.scene.fog.color.setHex(0x385488).lerp(dayFog,.98*daylight).lerp(duskFog,.12*twilight);
  }
  for(const d of W.doors){
   const near=(p.x-d.x)**2+(p.z-d.z)**2;
-  d.root.visible=near<55*55;
-  for(const leaf of d.leaves)leaf.detail.visible=near<14*14
+  d.root.visible=near<55*55||W.valleyMist.visible;
+  for(const leaf of d.leaves)leaf.detail.visible=near<24*24||d.width>1
  }
  return cinematic?1.6-.86*daylight:1-.68*daylight
 }
@@ -1309,9 +1329,9 @@ function countryside(W){
  // The sprite pivots around the same trunk used for collision.
  W.groves=new Map();
  function plant(x,z,h,type){
-  sprite(g,type?'town':'prop',type?3:0,x,h*.45,z,h*(type?1:.79),h,
-   type?0xe99e79:pick([0xb8d6ce,0x839cbc,0x94b9d5]));
-  rnd(); // Preserve the placement stream formerly used for tree angles.
+  const tint=type?0xffffff:pick([0xb8d6ce,0x839cbc,0x94b9d5]);
+  const deciduous=rnd()<.46||type;
+  sprite(g,deciduous?'autumn':'prop',deciduous&&x*z>0?1:0,x,h*.46,z,h*(deciduous?1:.79),h,deciduous?0xffffff:tint);
   if(Math.abs(x)>155||Math.abs(z-5)>118)return;
   shade(g,x,z,h*.7);
   for(let a=Math.floor((x-1)/8);a<=Math.floor((x+1)/8);a++)
@@ -1342,7 +1362,7 @@ function countryside(W){
    if(Math.abs(i)<125)plant(side*(155+rnd()*4),5+i,9+rnd()*13,false)
   }
   for(let i=-160;i<=160;i+=12){
-   const h=10+rnd()*25;
+   const h=6+rnd()*7;
    gem(g,i,0,5+side*137,25,h,18,0x405469,1);
    if(Math.abs(i)<130)gem(g,side*174,0,5+i,19,h,24,0x405469,1)
   }
@@ -1800,4 +1820,90 @@ export function catacombs(){
   chest.collider=W.walls.at(-1);return chest
  });
  encounters(W,buried);batch(g);return W
+}
+
+// West market, parish close and garden. The north arcade spans the lane
+// without a threshold, so riders can pass all the way to Cloister Lane.
+function cathedralSquare(W){
+ const {base:g,wall,lamp}=W;
+ const stonework=tiled(3.4,1.35,ashlar),cap=tiled(3,.55,ashlar,0xffeacf);
+ const leaf=(x,y,z,w,h,a=0)=>sprite(g,'autumn',7,x,y,z,w,h,0xffffff,true).rotation.y=a;
+ function stall(x,z,a,id){
+  const hut=group(g,x,0,z);hut.rotation.y=a;
+  // Recessed stand and counter behind the illustrated wares.
+  for(const s of [-1,1]){
+   box(hut,s*1.42,1.29,-.49,.12,2.58,.14,oak);
+   box(hut,0,2.51,s*.43,3.38,.085,.98, id===2?0xe7c792:0x902f34).rotation.x=s*.34
+  }
+  box(hut,0,.52,-.08,2.85,1.04,1.18,oak);
+  box(hut,0,1.06,-.07,3.04,.12,1.34,oak);
+  sprite(hut,id===2?'autumn':'town',id,0,1.3,.68,3.56,3.08,0xffffff,true);
+  shade(g,x,z,4.6);wall(x,z,a===PI/2?1.46:3.2,a===PI/2?3.2:1.46,0)
+ }
+ stall(-9.83,-4.86,PI/2,2);stall(-9.83,-1.21,PI/2,0);
+ stall(-9.78,6.57,PI,2);stall(-17.75,-.47,0,2);stall(-21.27,-.47,0,1);
+ stall(-26.81,6.52,PI,2);
+ const cart=group(g,5.18,0,-1.75);cart.rotation.y=-.39;
+ for(const side of [-1,1]){
+  hoop(cart,.37,.55,.56*side,.51,.085,oak,14);
+  box(cart,-.57,.59,side*.42,2.04,.09,.09,oak,.06)
+ }
+ box(cart,.42,.8,0,1.72,.46,.91,oak);
+ sprite(cart,'autumn',3,0,.89,.64,2.99,2.67,0xffffff,true);
+ wall(5.18,-1.75,2.7,1.47,0,null,1.16);shade(g,5.18,-1.75,3.72);
+ // Stone boundary with a clear three-metre entrance between the piers.
+ function parapet(x,z,w,d){
+  box(g,x,.55,z,w,1.1,d,stonework);
+  box(g,x,1.12,z,w+.08,.16,d+.08,cap);wall(x,z,w,d,0)
+ }
+ parapet(15,-12.5,12,.38);
+ for(const s of [-1,1]){
+  const x=15+s*6;
+  parapet(x,-7.05,.38,11);
+  parapet(15+s*3.82,-1.6,4.36,.42);
+  for(const z of [-1.6,-5.23,-8.87,-12.5]){
+   box(g,x,.74,z,.57,1.48,.57,stonework);
+   box(g,x,1.51,z,.71,.17,.71,cap);
+   cyl(g,x,1.81,z,.04,.42,.48,cap,4).rotation.y=PI/4
+  }
+  const pier=15+s*1.64;
+  post(g,pier,-1.6,2.65,.36);wall(pier,-1.6,.7,.7,0);
+  lamp(pier,2.03,-1.11);
+  cyl(g,pier,3.29,-1.6,.015,.46,1.35,stonework,6);
+  leaf(x-s*.5,.81,-1.32,1.82,1.94)
+ }
+ arch(g,15,2.65,-1.6,1.64,.48);
+ box(g,15,4.78,-1.6,.11,1.04,.13,gold);
+ box(g,15,4.92,-1.6,.64,.1,.13,gold);
+ const plots=graves.map(({plot})=>plot);
+ for(const [i,[x,z]] of [...plots,[18,-9.4],[10.35,-4.9],[10.35,-8.6],[19.76,-5.45],[19.58,-9.02]].entries()){
+  const w=i<3?1.42:.94,h=i<3?1.39:1.02;
+  box(g,x,.19,z,w,.39,2.3,stonework);wall(x,z,w,2.3,0,null,.4);
+  box(g,x,.48,z-.72,w*.7,.23,.51,cap);
+  box(g,x,.58+h/2,z-.72,.24,h,.22,cap);
+  box(g,x,.58+h*.68,z-.72,w*.77,.21,.21,cap);
+  if(i<3)box(g,x,.83,z-.585,.12,.12,.07,gold,PI/4);
+  shade(g,x,z,w*1.74,3.37)
+ }
+ // Recessed east walk, then a ten-bay view back toward the monks' wing.
+ for(const [x,z,n,a] of [[6,-19.57,6,0],[21,-19.57,3,-PI/2]]){
+  const walk=group(g,x,0,z);walk.rotation.y=a;
+  for(let j=0;j<=n;j++){
+   const u=j*2.5;
+   if(j||!a){
+    post(walk,u,0,2.68,.23);
+    wall(x+u*cos(a),z-u*sin(a),.43,.43,0)
+   }
+   if(j<n)arch(walk,u+1.25,2.68,0,1.25,.33)
+  }
+  box(walk,n*1.25,3.62,0,n*2.5+.41,.37,.48,stonework);
+  for(const s of [-1,1])box(walk,n*1.25,4.06,s*.88,n*2.5+.65,.13,2.03,tiled(6,2,shingles)).rotation.x=s*.42
+ }
+ bench(g,17.67,-13.78,3.46);wall(17.67,-13.78,3.46,.59,0,null,1.09);
+ lamp(19.79,2,-13.92,true);lamp(10.84,2,-18.34,true);
+ for(const [x,z] of [[15,-11.85],[21,-12.5]]){
+  box(g,x,.41,z,1.02,.82,1.02,stonework);
+  sprite(g,'autumn',4,x,2.28,z+.2,3.2,3.11,0xffffff,true);
+  wall(x,z,1,1,0)
+ }
 }

@@ -1,4 +1,4 @@
-import {cinematic} from './look.js?v=0.23.0';
+import {cinematic} from './look.js?v=0.24.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
@@ -19,13 +19,15 @@ cathedralGlass.colorSpace=T.SRGBColorSpace;
 cathedralGlass.magFilter=cinematic?T.LinearFilter:T.NearestFilter;
 cathedralGlass.anisotropy=4;
 cathedralGlass.needsUpdate=true;
-const [vigil,skyline,grove]=cinematic?await Promise.all([sheet('vigil'),sheet('vespers'),sheet('rowan')]):[];
+const [vigil,grove]=cinematic?await Promise.all([sheet('vigil'),sheet('rowan')]):[];
+const [skyline,masonry,harvest,frontage]=await Promise.all(['valley','thatch','harvest','frontage'].map(sheet));
 function frame(source,x,y,w,h,size){
  if(cinematic&&source!==items&&size!==96)size=Math.min(w,source===vigil?768:640);
+ const surface=source===walls||source===masonry;
  const c=document.createElement('canvas');c.width=size;c.height=Math.round(size*h/w);
  const g=c.getContext('2d',{willReadFrequently:true});
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
- if(source===walls||source===palm)g.drawImage(source,x,y,w,h,0,0,c.width,c.height);
+ if(surface||source===palm)g.drawImage(source,x,y,w,h,0,0,c.width,c.height);
  else{
   const raw=document.createElement('canvas');raw.width=w;raw.height=h;
   const ctx=raw.getContext('2d');ctx.drawImage(source,-x,-y);
@@ -35,7 +37,11 @@ function frame(source,x,y,w,h,size){
   const rgba=ctx.getImageData(0,0,w,h),d=rgba.data;
   for(let i=0;i<d.length;i+=4){
    let r=d[i],v=d[i+1],b=d[i+2];
-   if(source===grove){
+   if(source===harvest||source===frontage){
+    // Remove the magenta matte before downsampling the fine leaves.
+    if(b>v+40&&r>v+42&&b>r*.54)d[i+3]=0;
+    else if(b>v+6&&r>v+12)d[i+2]=v+6
+   }else if(source===grove){
     if(Math.min(r,b)>v+37||b>v+54&&r>v+18)d[i+3]=0;
     else if(b>v+8&&r>v+10)d[i+2]=v+5;
    }else if(source!==props){
@@ -51,11 +57,11 @@ function frame(source,x,y,w,h,size){
  }
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
  tex.magFilter=T.NearestFilter;
- tex.minFilter=source===walls?T.NearestMipmapLinearFilter:T.NearestFilter;
- tex.generateMipmaps=source===walls;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+ tex.minFilter=surface?T.NearestMipmapLinearFilter:T.NearestFilter;
+ tex.generateMipmaps=surface;tex.wrapS=tex.wrapT=T.RepeatWrapping;
  if(cinematic){
   tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
-  if(source===walls)tex.anisotropy=8;
+  if(surface)tex.anisotropy=8;
   else tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
  }
  return tex
@@ -72,6 +78,8 @@ if(cinematic){
  cast[5]=frame(vigil,887,0,887,887,768)
 }
 export const [stone,paving,boards,grass]=Array.from({length:4},(_,i)=>frame(walls,i%2*627+4,Math.floor(i/2)*627+4,619,619,128));
+const seasons=[harvest,frontage].flatMap(sheet=>Array.from({length:4},(_,i)=>frame(sheet,(i%2)*627+3,(i>>1)*627+3,621,621,226)));
+export const [shingles,plaster,setts,ashlar]=Array.from({length:4},(_,i)=>frame(masonry,(i%2)*627+4,(i>>1)*627+4,619,619,156));
 const shops=Array.from({length:6},(_,i)=>frame(town,i%3*512,i<3?0:493,512,i<3?493:531,172));
 export const walkFrames=[walk,travel].flatMap(image=>Array.from({length:16},(_,i)=>
  frame(image,Math.round(i%4*313.5),Math.round(Math.floor(i/4)*313.5),313,313,116)));
@@ -105,12 +113,12 @@ const memo=new Map();
 // Sprite art faces the camera unless attached to a fixed surface or
 // explicitly oriented by its parent (walking villagers and the HUD).
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,fixed=false){
- const tex=(kind==='undead'?undead:kind==='sacred'?sacred:kind==='monk'?monks:kind==='sleep'?sleepers:kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
+ const tex=(kind==='autumn'?seasons:kind==='undead'?undead:kind==='sacred'?sacred:kind==='monk'?monks:kind==='sleep'?sleepers:kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
  if(!memo.has(key)){
   const C=fixed?T.MeshBasicMaterial:T.SpriteMaterial;
   const material=new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide});
   // Only outdoor scenery is tinted. Lanterns, windows and hand art stay bright.
-  material.userData.outdoor=(kind==='prop'&&id<=1)||kind==='town'||kind==='travel'&&id!==1;
+  material.userData.outdoor=(kind==='autumn'&&id!==6)||(kind==='prop'&&id<=1)||kind==='town'||kind==='travel'&&id!==1;
   memo.set(key,material)
  }
  let obj=fixed?new T.Mesh(plane,memo.get(key)):new T.Sprite(memo.get(key));
@@ -144,66 +152,45 @@ export function carved(name){
 
 // Solar direction, horizon glow and the light on the ground share one clock.
 export function villageSky(){
- const backdrop=cinematic?new T.Texture(skyline):null;
+ const backdrop=new T.Texture(skyline);
  if(backdrop){backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true}
 
  return new T.Mesh(new T.SphereGeometry(84,32,24),new T.ShaderMaterial({
- defines:cinematic?{VESPERS:1}:{},
- uniforms:{city:{value:backdrop},clock:{value:0},daylight:{value:0},twilight:{value:0},sun:{value:new T.Vector3()}},side:T.BackSide,depthWrite:false,
+ defines:cinematic?{}:{RETRO:1},
+ uniforms:{overlook:{value:0},city:{value:backdrop},clock:{value:0},daylight:{value:0},twilight:{value:0},sun:{value:new T.Vector3()}},side:T.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 dir;
  uniform sampler2D city;
- uniform float clock, daylight, twilight; uniform vec3 sun;
+ uniform float clock, daylight, twilight, overlook; uniform vec3 sun;
  float hash(vec2 p){return fract(sin(dot(p,vec2(43.212,85.929)))*14903.122);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
  float cloud(vec2 p){return noise(p)*.55+noise(p*2.2)*.28+noise(p*5.4)*.12+noise(p*13.3)*.05;}
  void main(){
  vec3 d=normalize(dir);float h=d.y;
- #ifdef VESPERS
  float azimuth=atan(d.x,-d.z);
- float a=clamp(.41+azimuth*.318309886,0.,1.);
- float v=.132+asin(h)*1.28;
- vec3 towers=texture2D(city,vec2(a,clamp(v,.001,.998))).rgb;
- vec3 mist=mix(vec3(.052,.122,.245),vec3(.275,.424,.573),daylight);
- vec3 dusk=vec3(.185,.064,.024)*twilight;
+ // Mirror the valley at its sides so it wraps without a hard join.
+ float height=overlook;
+ float a=abs(fract(.274-azimuth*.1591549431-height*.031)*2.-1.);
+ float v=clamp(.023+height*.281+asin(clamp(h,-1.,1.))*.76,.002,.998);
+ vec2 uv=vec2(a,v);
+ #ifdef RETRO
+ uv=floor(uv*vec2(520.,342.))/vec2(520.,342.);
+ #endif
+ vec3 painted=texture2D(city,uv).rgb;
  float bank=cloud(d.xz*4.+vec2(clock*.007,1.));
- vec3 high=mix(vec3(.004,.011,.045),vec3(.057,.126,.206),daylight)*(.7+bank);
- vec3 col=mix(mist,high,smoothstep(.0,.76,h));
- float ridge=.04+.37*cloud(d.xz*6.)+.064*noise(d.xz*52.)+.022*noise(d.xz*125.);
- col=mix(col,mist*.57,1.-smoothstep(ridge-.005,ridge,h));
- col=mix(col,mist*.25,1.-smoothstep(.002,.008,h-.52*ridge-.047*noise(d.xz*212.)));
- float seam=smoothstep(.0,.065,min(a,1.-a));
- towers=towers*(1.18+daylight*.64)+mist*(daylight*.36+.065)+dusk*.32;
- col=mix(col,towers,seam*smoothstep(.0,.18,v)*(1.-smoothstep(.86,1.,v)));
- col=mix(col,mist+dusk,.74*(1.-smoothstep(.01,.35,h)));
- gl_FragColor=vec4(col,1.);
+ vec3 high=vec3(.109,.157,.225)*(.62+bank);
+ painted=mix(painted,high,smoothstep(.82,1.,v));
+ float luma=dot(painted,vec3(.23,.65,.12));
+ vec3 night=vec3(.009,.018,.055)+luma*vec3(.108,.21,.41);
+ vec3 col=mix(night,painted*1.20,daylight);
+ col+=vec3(.58,.203,.047)*twilight*(.25+luma)*(1.-smoothstep(.05,.71,h));
+ col+=vec3(.12,.23,.41)*pow(max(0.,dot(d,-sun)),44.)*(1.-daylight);
+ col=mix(col,mix(vec3(.025,.05,.12),vec3(.28,.326,.355),daylight),1.-smoothstep(-.11,.021,h+.39*height));
+ #ifdef VALLEY_MIST
+ gl_FragColor=vec4(col,smoothstep(-.427,-.295,h));
  #else
- float lunar=distance(d,-sun),solar=distance(d,sun);
- float glow=twilight*(.24+.76*pow(max(0.,dot(d,sun)),3.));
- float zenith=smoothstep(.02,.83,h);
- vec3 night=mix(vec3(.025,.167,.25),vec3(.003,.008,.046),zenith);
- vec3 noon=mix(vec3(.69,.86,.97),vec3(.052,.27,.62),zenith);
- vec3 col=mix(night,noon,daylight);
- col=mix(col,vec3(1.,.275,.092),glow*(1.-zenith));
- col+=vec3(.074,.32,.36)*pow(max(0.,1.-lunar),4.);
- col+=vec3(1.,.65,.25)*pow(max(0.,1.-solar),7.);
- float clouds=cloud(d.xz/(.21+max(h,0.))*vec2(3.,8.)+vec2(clock*.007,0.));
- float band=floor(smoothstep(.48,.77,clouds)*5.)/5.;
- vec3 cloudShade=mix(vec3(.014,.045,.091),vec3(.89,.94,1.),daylight);
- cloudShade=mix(cloudShade,vec3(.94,.29,.155),twilight*.59);
- col=mix(col,cloudShade,band*.9);
- col+=vec3(.12,.14,.16)*(step(.51,clouds)-step(.54,clouds))*(.41+glow);
- if(lunar<.082)col=mix(vec3(.6,.67,.61),vec3(1.,.98,.76),smoothstep(.31,.44,cloud(d.xy*66.)));
- if(solar<.076)col=vec3(1.,.99,.81);
- float u=atan(d.x,-d.z);
- float farH=.12+.21*noise(vec2(u*4.,3.))+.105*noise(vec2(u*18.,7.))+.035*noise(vec2(u*54.,3.));
- float nearH=.035+.205*noise(vec2(u*6.,1.))+.046*noise(vec2(u*105.,7.));
- if(h<farH)col=mix(vec3(.018,.077,.145),vec3(.054,.186,.24),smoothstep(.0,.27,farH-h));
- if(h<nearH)col=vec3(.012,.042,.084)+max(0.,nearH-h)*.15;
- if(h<farH)col+=vec3(.104,.159,.17)*daylight+vec3(.086,.026,.035)*twilight;
- col=floor(col*vec3(95.,75.,74.)+.5)/vec3(95.,75.,74.);
  gl_FragColor=vec4(col,1.);
  #endif
  #include <colorspace_fragment>

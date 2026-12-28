@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.min.js';
-import {stone,cathedralGlass} from './art.js?v=0.23.0';
+import {ashlar,shingles,sprite,cathedralGlass} from './art.js?v=0.24.0';
 
 export const breadth=1.18,rise=1.10;
 const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;
 const ivory=0xe1cba2, sand=0xb0a48d, lead=0x383750, brass=0xe2a44b;
-const masonry=0xffffff, slate=0x555b81, shadow=0xafa9ae, lit=0xffd077;
+const masonry=0xffffff, slate=0xdddcef, shadow=0xafa9ae, lit=0xffd077;
 const axis=new T.Vector3(0,1,0);
 
 // Assemble the ornament as static geometry. Each surface family is submitted
@@ -15,7 +15,7 @@ function builder(root){
  const position=new T.Vector3(),scale=new T.Vector3(),rotation=new T.Quaternion();
  function wall(x=0,z=0,angle=0){face.makeRotationY(angle);face.setPosition(x,0,z)}
  function begin(c){
-  const family=c==='glass'?'glass':c===masonry||c===slate||c===shadow?'stone':c===lit?'light':'trim';
+  const family=c==='glass'?'glass':c===slate?'roof':c===masonry||c===shadow?'stone':c===lit?'light':'trim';
   if(!parts.has(family))parts.set(family,{p:[],uv:[],rgb:[],indices:[]});
   if(!colors.has(c))colors.set(c,new T.Color(c==='glass'?0xffffff:c));
   return [parts.get(family),colors.get(c)]
@@ -68,7 +68,7 @@ function builder(root){
    const opts={vertexColors:true,side:T.DoubleSide};
    const mat=family==='glass'||family==='light'?
     new T.MeshBasicMaterial({...opts,map:family==='glass'?cathedralGlass:null}):
-    new T.MeshLambertMaterial({...opts,flatShading:true,map:family==='stone'?stone:null});
+    new T.MeshLambertMaterial({...opts,flatShading:true,map:family==='stone'?ashlar:family==='roof'?shingles:null});
    // Keep the high silhouette legible across the foggy town square.
    mat.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',
@@ -233,7 +233,10 @@ export function cathedral(town,glow){
   }
   for(const d of both){
    wall(x,z+1.8*d,d<0?Math.PI:0);
-   for(const j of both)lancet(.49*j,15.32,.04,.78,4.38,j>0?0:2);
+   block(0,17.26,.04,2,3.61,.09,0x19151a);
+   for(const j of both)shaft(.98*j,15.35,.18,.11,3.62,ivory);
+   sprite(W.base,'autumn',5,x*breadth,17.26*rise,z+2*d,2.87,3.65,0xffffff,true);
+   for(const h of [15.19,20.39])block(0,h,.14,2.42,.085,.23,brass);
    arch(0,18.94,.14,1.049,1.19,.12,sand);
    for(let j=-2;j<=2;j++)block(j*.5,21.52,0,.28,.64,.32,sand);
    wall(x+d*1.48,z,d*Math.PI/2);
@@ -241,16 +244,37 @@ export function cathedral(town,glow){
    arch(0,18.94,.14,1.12,1.26,.1,ivory)
   }
   wall();spire(x,21.47,z,1.69,11.4);
-  halo(W.base,x,17.3,-7.21,5.1,0xff964a,.26)
+  block(x,12.51,-7.15,1.43,.21,.64,ivory);
+  sprite(W.base,'autumn',4,x*breadth,13.47*rise,-6.92,2.72,2.83,0xffffff,true);
+  sprite(W.base,'autumn',7,s*5.32*breadth,2.09,-6.69,1.69,4.6,0xffffff,true);
+  halo(W.base,x*breadth,17.3*rise,-7.01,4.2,0xff964a,.14)
  }
- shaft(0,15.96,-15.68,2.02,7.35,masonry);
+ // The crossing tower rises over the far end of the roof. A raised
+ // clerestory runs over the monks' rooms, clear of their vaulted ceiling.
+ for(const s of both){
+  block(s*3.5,10.42,-22.87,.42,7.2,7.66);
+  block(s*1.86,15.59,-22.77,4.94,.24,7.92,slate,-s*.7);
+  for(const z of [-19.37,-21.71,-24.05,-26.39]){
+   block(s*3.73,10.4,z,.37,7.08,.39,sand);
+   pinnacle(s*3.73,13.91,z,.26,2.75);
+   if(z>-26){
+    wall(s*3.73,z-1.17,s*Math.PI/2);
+    lancet(0,8.39,.01,1.31,4.71,s<0?1:2);wall()
+   }
+  }
+ }
+ block(0,10.95,-26.5,7.15,6.3,.4);
+ panel([[-3.65,14,-26.69],[3.65,14,-26.69],[0,17.2,-26.69]],masonry);
+ block(0,17.17,-22.78,.19,.23,7.9,brass);
+ shaft(0,14.2,-23.76,2.02,9.11,masonry);
+ for(const h of [17.3,18.9,22.96])shaft(0,h,-23.76,2.18,.22,ivory);
  for(let i=0;i<8;i++){
   const a=i*tau/8;
-  wall(1.89*sin(a),-15.68+1.89*cos(a),a);
+  wall(1.89*sin(a),-23.76+1.89*cos(a),a);
   lancet(0,19.26,0,.84,3.35,i%4);
   pinnacle(.73,22.49,0,.205,3.89)
  }
- wall();spire(0,23.31,-15.68,2.08,16.4);
+ wall();spire(0,23.31,-23.76,2.08,16.4);
  halo(W.base,0,9.54,-7.3,7.55,0xffab50,.34);
 
  // A buttress at each bay transfers the vault to the outer piers.
@@ -265,6 +289,19 @@ export function cathedral(town,glow){
     block(5.69*s,4.04,z,.82,8.08,.64,shadow);
     for(const h of [.4,4.44,7.95])block(5.69*s,h,z,.99,.28,.86,sand);
     pinnacle(5.72*s,8.14,z,.395,4.55);
+    // Arch over the east and west alleys to freestanding piers.
+    if(i<=3){
+     const a=7.61*s;
+     block(a,3.03,z,.52,6.06,.65,shadow);
+     W.wall(a*breadth,z,.58,.68,0);
+     for(const h of [.3,3.29,5.98])block(a,h,z,.71,.21,.79,ivory);
+     pinnacle(a,6.1,z,.28,2.61);
+     for(let j=0;j<6;j++){
+      const pt=t=>[(7.61-2.43*t)*s,5.91+5.1*Math.sqrt(t),z];
+      rod(pt(j/6),pt((j+1)/6),.18,sand)
+     }
+     rod([a,6.19,z],[5.16*s,11.85,z],.14,ivory)
+    }
     rod([5.77*s,8.05,z],[5.12*s,11.71,z],.213,ivory);
     rod([5.77*s,6.25,z],[5.12*s,8.91,z],.169,sand);
     block(5.22*s,11.04,z,.43,6.3,.34,sand)
