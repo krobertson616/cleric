@@ -3,10 +3,10 @@
 export const limits={east:46,north:-34,south:46};
 export const beyond=(x,z)=>Math.abs(x)>limits.east||z<limits.north||z>limits.south;
 export const streets=[
- [0,3,92,4.4],[0,21,79,3.8],[0,-22,79,3.6],[0,34,79,3.6],
+ [0,3,92,4.4],[0,21,79,3.8],[-24,-22,31,3.4],[23.65,-22,31.7,3.4],[0,-31.75,17.4,2.8],[7.57,-26.9,2.38,10.5],[0,34,79,3.6],
  [-39,6,3.6,59],[39,6,3.6,59],
  [-19.5,18.5,3.5,31],[19.5,18.5,3.5,31],
- [-8,-15.5,3.6,37],[8,-9.5,3.6,25],[8,33,3.8,26],[-6.5,27.5,3.6,13],
+ [-8.62,-15.5,2.84,37],[8.57,-9.5,2.62,25],[8,33,3.8,26],[-9.6,27.5,1.34,13],
  [0,22,4.83,11],[-11,1.02,3.32,2.75],[-26,-1,3.54,9],[26,-9.5,3.54,25],
  [-26,3,18,11],[26,3,18,11],[-26,21,16,6],[26,21,16,6],
  [11,-5,6,3.2],[0,-1.16,25.8,3.16],[0,4.5,4.83,25]
@@ -28,8 +28,8 @@ home('Old Mill',-14.5,-6.5,1,'mill',true);
 home('Yew Cottage',-33,-28,1);
 home('Violet House',-23.5,-28.5,1,'study',true);
 home('The Sexton’s Loft',-14,-28,1,'home',true);
-home('Abbey Lodge',-.5,-28.5,1,'study',true);
-home('Finch Cottage',10,-28,1);
+home('Abbey Lodge',-5.55,27.66,-1,'study',true);
+home('Finch Cottage',12,-28,1);
 home('The Old Bakery',20,-28.5,1,'bakery',true);
 home('Willow House',32.5,-28,1);
 home('Miller’s Rest',-14,-15.6,-1);
@@ -56,6 +56,7 @@ export const farmhouses=[
  {title:'Candle Farmhouse',x:1,z:106,face:-1,color:0x9e6634,kind:'home'},
  {title:'Crofter’s Cottage',x:14,z:106,face:-1,color:0x436046,kind:'study'}
 ];
+export const inCathedral=(x,z,pad=0)=>Math.abs(x)<6.28+pad&&z< -7.56+pad&&z> -30.12-pad;
 export function buildingAt(x,z,pad=0){
  if(z>102-pad&&z<110+pad)return farmhouses.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
  if(z< -32-pad||z>44+pad||Math.abs(x)>38+pad)return;

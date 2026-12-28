@@ -1,14 +1,15 @@
-import {cathedral} from './cathedral.js?v=0.21.0';
-import {cinematic} from './look.js?v=0.21.0';
-import {surface,basinWater} from './cinema.js?v=0.21.0';
-import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.21.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.21.0';
-import {population,cauldron} from './forage.js?v=0.21.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.21.0';
-import {roads,shrines,defenders} from './marches.js?v=0.21.0';
-import {populate} from './lowmere.js?v=0.21.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.21.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.21.0';
+import {priests} from './vigil.js?v=0.22.0';
+import {cathedral,breadth,rise} from './cathedral.js?v=0.22.0';
+import {cinematic} from './look.js?v=0.22.0';
+import {surface,basinWater} from './cinema.js?v=0.22.0';
+import {buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.22.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.22.0';
+import {population,cauldron} from './forage.js?v=0.22.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.22.0';
+import {roads,shrines,defenders} from './marches.js?v=0.22.0';
+import {populate} from './lowmere.js?v=0.22.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.22.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.22.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -672,13 +673,14 @@ function outerLowmere(W){
  streets.forEach(([x,z,w,d],i)=>road(x,z,w,d,.0007*i));
  for(const side of [-1,1]){
   for(const [x,z] of [[17,5.6],[21.6,8],[21.6,14],[17,18.5],[10.5,19],[30,18.4],[24,-5.8],[33,6.5],
-   [36.4,-19.5],[36.4,-7],[41.6,6],[41.6,19],[36.4,31.6],[29,36.2],[18,36.2],[4,36.2],[4,-24.3],[18,-24.3],[28,-24.3],[11,-11]]){
+   [36.4,-19.5],[36.4,-7],[41.6,6],[41.6,19],[36.4,31.6],[29,36.2],[18,36.2],[4,36.2],[16,-24.3],[18,-24.3],[28,-24.3],[11,-11]]){
    if(!buildingAt(side*x,z,.36))lamp(side*x,2.18,z,true)
   }
   for(const [x,z] of [[4,25.3],[17.1,31.4],[36,17],[42.7,-25],[42.7,-11],[42.7,12],[42.7,27],[42.7,40],[7,14.8],[6,38.6],[17.6,-10]]){
-   if(!buildingAt(side*x,z,.6))oakTree(side*x,z,6+rnd()*3)
+   if(!buildingAt(side*x,z,.6))oakTree(side*x,z,6+rnd()*3);else rnd()
   }
   for(const [x,z] of [[4.9,23.4],[42,6.8],[42,17.2],[42,-19.2]]){
+   if(side<0&&z===23.4)continue;
    bench(g,side*x,z,2.6);wall(side*x,z,2.6,.62,0,null,1.12)
   }
   // Kitchen gardens, fruit trees and a green between the residential lanes.
@@ -730,7 +732,7 @@ function outerLowmere(W){
  }
  // South belfry and festival pennants.
  belfry(g);wall(0,27.6,3.5,2,0);shade(g,0,27.6,7);
- for(let x of [-2.5,2.5])lamp(x,2.32,26,true);
+ for(let x of [-1.94,2.5])lamp(x,2.32,26,true);
  for(const [cx,z] of [[26,4.9],[-26,5.9],[0,19.2]]){
   for(const side of [-1,1])box(g,cx+side*6,2.36,z,.15,4.72,.15,oak);
   for(let i=0;i<20;i++){
@@ -763,7 +765,7 @@ export function village(){
   const x=rnd()*35-17.5,z=rnd()*36-19;
   if(Math.abs(x)<3||Math.abs(z+1)<1.9||(Math.abs(x)<5.4&&z<-7))continue;
   const size=.29+rnd()*.84;const tint=pick([0x899ab2,0x88a6ac,0x90a394]);
-  if(!buildingAt(x,z,.4))sprite(g,'prop',1,x,size*.24,z,size,size*.72,tint)
+  if(!buildingAt(x,z,.4)&&!(Math.abs(x)<7.4&&z< -7))sprite(g,'prop',1,x,size*.24,z,size,size*.72,tint)
  }
  for(let x of [-1,1]){
  for(let z of [8,11,14,17]){box(g,x*3.45,.62,z,.19,1.24,.19,oak);if(z!==17)for(let y of [.4,.98])box(g,x*3.45,y,z+1.5,.16,.13,3,oak)}
@@ -796,18 +798,18 @@ export function village(){
  lamp(10.8,1.9,-8.25,true);box(g,13,.022,-5.8,2.7,.05,6,0x245768);
  for(let i=0;i<50;i++)box(g,12+rnd()*2,.05,-8+rnd()*5,.15+.32*rnd(),.016,.04,0x5c939c);
  // Keep the original aisle, pews, altar and stair clear for saved journeys.
- entrance(W,"Cathedral of Mercy",0,-8,1.61,4.58);
+ entrance(W,"Cathedral of Mercy",0,-8,1.61*breadth,4.58*rise);
  cathedral(W,halo);
- box(g,0,-.06,-13.45,10.5,.18,11.5,tiled(11,12,paving));
+ box(g,0,-.06,-13.45,10.5*breadth,.18,11.5,tiled(13,12,paving));
  for(const s of [-1,1]){
-  wall(s*5,-13.5,.55,11.5,0);wall(s*3.4,-8,3.55,.7,0);
-  lamp(s*2.25,2.45,-7.24);
+  wall(s*5*breadth,-13.5,.55*breadth,11.5,0);wall(s*3.4*breadth,-8,3.55*breadth,.7,0);
+  lamp(s*2.25*breadth,2.45*rise,-7.24);
   for(const z of [-10.5,-13,-15.5,-18]){
-   lamp(s*4.08,2.6,z);
-   if(z>-14){bench(g,s*2.95,z,2.55);wall(s*2.95,z,2.55,.6,0,null,1.12)}
+   lamp(s*4.08*breadth,2.6*rise,z);
+   if(z>-14){bench(g,s*3.28,z,3.18);wall(s*3.28,z,3.18,.6,0,null,1.12)}
   }
  }
- wall(0,-19,10,.58,0);
+ wall(-4.59*breadth,-19,.82*breadth,.58,0);wall(1.325*breadth,-19,7.35*breadth,.58,0);
  const fabric=texture((g,n)=>{
  g.fillStyle='#822138';g.fillRect(0,0,n,n);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -828,6 +830,7 @@ export function village(){
  }
  box(g,3,1.38,-18.65,1.75,2.78,.22,oak);for(let y of [.4,2.29])box(g,3,y,-18.52,1.8,.15,.08,iron);
  lamp(3,3.05,-18.39);
+ northWing(W);
  // Well and wayside lantern
  villageWell(g);
  shade(g,4.3,-2.8,4.2);wall(4.3,-2.8,2.38,2.38,0);
@@ -912,7 +915,7 @@ function questSites(W){
  W.givers=Object.entries(quests).map(([key,q])=>{
   const folk=W.folk.find(f=>f.name===q.giver);
   if(folk)folk.givesQuest=true;
-  const body=key==='herbs'?W.nell:key==='ferry'?ada:folk.body;
+  const body=key==='herbs'?W.nell:key==='ferry'?ada:key==='vigil'?W.prior:folk.body;
   const sign=add(body,new T.Sprite(W.signs.offer),0,2.34,0);
   sign.visible=false;
   return {key,body,sign,folk}
@@ -1416,4 +1419,227 @@ function countryside(W){
   }
  }
  for(const l of W.lamps)l.y+=elevation(l.x,l.z)
+}
+
+// The north cloister is part of town. The crypt below it has a separate
+// collision space, just like the foundry, and its own walkable stair.
+function brother(W,id,x,z,name,words){
+ const body=group(W.scene,x,0,z);
+ sprite(body,'monk',id,0,1,0,2.05,2.05);
+ shade(body,0,0,1.42,.92);
+ W.wall(x,z,.44,.44,0);
+ const monk={body,name,words};
+ (W.brothers??=[]).push(monk);
+ return body
+}
+function taper(g,x,y,z,h=.33){
+ cyl(g,x,y+.05,z,.105,.14,.1,gold);
+ cyl(g,x,y+h/2+.1,z,.062,.07,h,cream);
+ gem(g,x,y+h+.15,z,.047,.108,.052,fire);
+ halo(g,x,y+h+.15,z,1.17,0xff9028,.62)
+}
+function tablet(g,x,y,z,width,label,angle=0){
+ const sign=mesh(g,new T.PlaneGeometry(width,width*.196),nameBoard(label),x,y,z);
+ sign.rotation.y=angle
+}
+function inlay(g,x,z,w,d,c=0x58233b){
+ box(g,x,.074,z,w,.022,d,c);
+ for(const s of [-1,1]){
+  box(g,x+s*(w/2-.083),.089,z,.032,.009,d-.14,gold);
+  box(g,x,.089,z+s*(d/2-.085),w-.15,.009,.039,gold)
+ }
+}
+function northWing(W){
+ const {base:g,lamp,wall}=W;
+ wall(0,-29.95,11.9,.45,0);
+ for(const s of [-1,1])wall(s*5.82,-24.5,.48,11.3,0);
+ const room=group(W.scene,0,0,-24.5);
+ W.interiors.push(room);
+ // The furniture uses local coordinates relative to the middle of the wing.
+ box(room,0,-.04,0,11.65,.18,11.22,tiled(12,11,paving,0xabafc7));
+ box(room,0,5.17,0,11.9,.26,11.3,tiled(12,11,boards,0x604939));
+ const partition=(x,z,w,d,h=5.12)=>{
+  box(room,x,h/2,z,w,h,d,tiled(Math.max(w,d),h));
+  wall(x,z-24.5,w,d,0)
+ };
+ partition(1.82,0,7.78,.32);
+ for(const [a,b] of [[-5.43,-3.73],[-1.69,1.69],[3.73,5.43]])partition(-2,(a+b)/2,.33,b-a);
+ for(const side of [-1,1]){
+  const c=side*2.71;
+  box(room,-2,4.18,c,.33,1.87,2.05,tiled(2,2));
+  const gateway=group(room,-2.21,0,c);gateway.rotation.y=-PI/2;
+  arch(gateway,0,2.51,0,1.015,.3);
+  for(const s of [-1,1])post(gateway,s*1.016,0,2.49,.182);
+  tablet(gateway,0,3.69,.1,2.5,side>0?'Library':'Infirmary');
+  box(room,1.87,4.83,c,7.72,.27,.3,oak);
+  for(const x of [-1.34,4.99])box(room,x,4.45,c,.17,1.54,.2,oak,x>0?.82:-.82);
+  windowPane(group(room,5.48,0,c),0,2.78,0,.95);
+  room.children.at(-1).rotation.y=-PI/2;
+  inlay(room,1.56,c,4.6,2.37,side>0?0x822639:0x27495b)
+ }
+ inlay(room,-3.86,0,1.87,9.62);
+ for(const z of [-4.24,-.08,4.21]){
+  box(room,-3.8,4.76,z,3.71,.37,.3,oak);
+  for(const x of [-5.4,-2.31])post(room,x,z,4.7,.214)
+ }
+ for(const z of [-2.71,2.71]){
+  sprite(room,'sacred',3,-5.48,2.72,z,2.91,3.3,0xffffff,true).rotation.y=PI/2;
+  lamp(-5.14,2.41,z-25.81)
+ }
+ // Carved portal labels are visible from the nave and both ends of the hall.
+ tablet(g,-3.85,3.39,-18.39,2.54,'Cloister · Crypt');
+ tablet(g,3.02,3.55,-18.4,2.18,'Foundry');
+ tablet(room,-3.85,3.59,5.13,2.38,'Cathedral',PI);
+ const x=-3.85;
+ box(room,x,1.57,-5.19,2.46,3.14,.18,0x090b18);
+ arch(room,x,2.51,-5,1.21,.4);
+ for(const s of [-1,1])post(room,x+s*1.23,-4.99,2.54,.2);
+ for(let i=0;i<6;i++)box(room,x,.11+i*.116,-5.02+i*.01,2.15-i*.19,.052,.08,0x6a6371-i*0x0e0c0c);
+ tablet(room,x,3.86,-4.92,2.92,'Priests’ Crypt');
+ lamp(-5.04,1.86,-29.32);
+ // Shelves, a reading desk, an illuminated codex and a bench.
+ for(const a of [.13,3.51]){
+  box(room,a,1.66,.49,3.18,3.24,.53,oak);
+  wall(a,-24,3.18,.91,0);
+  for(let row=0;row<5;row++){
+   const h=.26+row*.57;
+   box(room,a,h,.72,3.23,.082,.31,oak);
+   for(let j=0;j<18;j++){
+    const x=a-1.45+j*.17,v=.29+((j*13+row*2)%7)*.032;
+    box(room,x,h+.05+v/2,.78,.145,v,.157,[0x9c4437,0x315064,0x603944,0x926838,0x3e614e][(j+row)%5]);
+    box(room,x,h+.16,.865,.134,.022,.014,gold)
+   }
+  }
+ }
+ box(room,2.46,.96,3.03,3.28,.17,1.19,oak);
+ for(const s of [-1,1])for(const t of [-1,1])box(room,2.46+s*1.4,.51,3.03+t*.47,.14,1,.14,oak);
+ wall(2.46,-21.47,3.28,1.2,0);
+ sprite(room,'sacred',2,2.5,1.44,3.26,1.37,1.39,0xffffff,true);
+ taper(room,1.12,1.06,3.11);taper(room,3.84,1.06,3.1,.55);
+ W.lamps.push({x:1.2,y:1.9,z:-21.4});
+ bench(room,2.2,4.75,2.67);wall(2.2,-19.75,2.67,.61,0,null,1.1);
+ // The infirmary cots face the entrance from the cloister.
+ for(const a of [.06,4.35]){
+  box(room,a,.34,-3.55,1.47,.53,2.75,oak);
+  box(room,a,.65,-3.55,1.43,.22,2.71,cream);
+  box(room,a,.83,-4.55,1.17,.2,.52,cream);
+  box(room,a,.8,-3.15,1.47,.18,1.83,0x436e80);
+  for(const v of [-3.95,-2.39])box(room,a,.9,v,1.48,.026,.067,gold);
+  box(room,a,.8,-4.94,1.51,1.6,.14,oak);
+  wall(a,-28.05,1.47,2.75,0);
+  sprite(room,'sacred',3,a,2.86,-5.07,2.42,2.29,0xffffff,true)
+ }
+ box(room,2.23,.55,-4.67,2.09,1.08,.82,oak);wall(2.23,-29.17,2.09,.82,0);
+ for(let j=0;j<6;j++){
+  const a=1.52+j*.28;
+  cyl(room,a,1.24,-4.59,.09,.127,.32,j%2?0x248279:0x9e3532);
+  cyl(room,a,1.45,-4.59,.061,.066,.11,gold)
+ }
+ lamp(2.22,2.64,-29.38);lamp(4.85,2.72,-24.86);
+ W.prior=brother(W,2,-4.97,-24.99,'Brother Ciaran');
+ brother(W,0,2.51,-22.67,'Brother Bede','I copy each name twice. Once for the register and once in the margin, where a tired reader might stop and pray.');
+ brother(W,1,2.8,-27.36,'Brother Lucan','The brothers kept two beds free for travelers. If you are weary, take either until morning.');
+ batch(room)
+}
+
+
+export function crypt(){
+ const W=world(true),{base:g,wall,lamp}=W;
+ W.scene.fog.color.setHex(0x14152e);W.scene.fog.density=.045;
+ W.sky.intensity=1.29;W.sky.color.setHex(0xa4baff);
+ W.moon.color.setHex(0x98bbff);
+ // Entry gallery. Sixteen treads lead from the bronze doors to the burial floor.
+ box(g,0,-.15,-6.95,16.8,.3,16.4,tiled(17,16,paving,0x99afc4));
+ box(g,0,5.16,-7,17,.32,16.5,tiled(17,16,stone,0x847794));
+ wall(0,-15.26,16.8,.48,5.3);
+ wall(0,6.22,3.88,.4,6.3);
+ for(let i=0;i<16;i++){
+  const y=(i+.5)*.16;
+  box(g,0,y*.5,1+(i+.5)*.25,3.53,y,.253,tiled(3,.43,stone));
+  box(g,0,y,1.015+i*.25,3.53,.04,.04,0xba9563)
+ }
+ box(g,0,1.26,5.5,3.54,2.59,1.04,steel);
+ box(g,0,6.32,3.54,4,.28,5.5,tiled(4,6));
+ box(g,0,5.62,1.16,3.95,1.3,.36,steel);
+ box(g,0,4.09,5.95,2.52,3.14,.21,oak);
+ for(const s of [-1,1]){
+  wall(s*1.95,3.48,.47,5.36,6.4);
+  wall(5.09*s,1.16,6.71,.44,5.2);
+  wall(8.35*s,-7,.45,16.7,5.24);
+  box(g,s*.1,4.1,5.81,.06,3.05,.047,gold);
+  for(const y of [2.85,4.92])box(g,s*.63,y,5.81,1.2,.15,.08,iron);
+  lamp(s*1.41,3.86,5.38);
+  line(g,[s*1.52,1,1],[s*1.52,3.56,5],.044,gold);
+  for(let i=0;i<=4;i++)cyl(g,s*1.52,.5+i*.64,1+i,.046,.063,1,iron)
+ }
+ tablet(g,0,5.54,5.73,2.6,'North Cloister',PI);
+ for(const z of [-.18,-6,-12.12]){
+  for(const s of [-1,1]){
+   post(g,2.54*s,z,4.97,.41);wall(2.54*s,z,.84,.84,0);
+   for(const h of [.34,3.05,4.61])cyl(g,s*2.54,h,z,.55,.54,.15,gold,12);
+   lamp(s*2.54,2.28,z+.54);
+   arch(g,s*5.43,3.03,z,2.78,.52);
+   post(g,s*7.86,z,4.99,.34);wall(s*7.86,z,.56,.56,0);
+   if(z< -1)continue;
+   sprite(g,'sacred',3,s*4.41,2.73,.87,3.02,3.66,0xffffff,true).rotation.y=PI
+  }
+  arch(g,0,3.07,z,2.45,.52)
+ }
+ for(const s of [-1,1]){
+  for(const z of [-3,-9]){
+   const bay=group(g,s*7.9,0,z);bay.rotation.y=-s*PI/2;
+   for(const t of [-1,1]){
+    box(bay,t*1.45,1.9,0,1.27,3.86,.18,0x100f1c);
+    for(let i=0;i<4;i++){
+     const y=.61+.76*i;
+     box(bay,t*1.45,y,.12,1.19,.65,.14,steel);
+     box(bay,t*1.45,y,.21,.052,.42,.05,gold);
+     box(bay,t*1.45,y+.089,.21,.28,.054,.05,gold)
+    }
+   }
+   box(bay,0,.38,.16,1.53,.79,.97,steel);
+   sprite(bay,'sacred',s>0?1:0,0,2.39,.31,2.89,3.34,0xffffff,true);
+   taper(bay,.55,.8,.53);taper(bay,-.55,.8,.53,.49);
+   wall(7.68*s,z,1,1.58,0);
+   W.lamps.push({x:6.69*s,y:1.82,z})
+  }
+  post(g,s*1.82,-14.56,4.82,.26);
+  wall(s*1.82,-14.56,.63,.63,0);
+  sprite(g,'sacred',s<0?0:1,s*3.42,2.22,-14.63,3.21,4.37,0xffffff,true)
+ }
+ inlay(g,0,-6.37,2.45,14.4,0x482138);
+ rose(g,0,3.34,-14.87,1.32);
+ arch(g,0,3.42,-14.57,1.82,.44);
+ box(g,0,.6,-13.95,2.62,1.21,1.13,steel);
+ wall(0,-13.95,2.66,1.16,0);
+ box(g,0,1.22,-13.95,2.87,.18,1.27,cream);
+ for(const side of [-1,1])for(let i=0;i<4;i++)taper(g,side*(.38+i*.27),1.32,-13.94,.31+i*.13);
+ W.lamps.push({x:0,y:2.5,z:-13.37});
+ // Two side aisles, each with a pair of named tombs. Flames stay independent
+ // of the batched masonry so the memorial state can be saved and restored.
+ W.votives=priests.map(({x,z,name})=>{
+  const marble=tiled(3,2,stone,0xb5b9ca);
+  box(g,x,.18,z,1.99,.34,3.42,marble);
+  box(g,x,.68,z,1.7,.76,3.14,marble);
+  wall(x,z,1.95,3.41,0);
+  for(const y of [.34,.97])box(g,x,y,z,1.81,.076,3.25,gold);
+  box(g,x,1.13,z,1.89,.2,3.37,steel);
+  box(g,x,1.25,z-.15,.127,.06,1.96,gold);
+  box(g,x,1.26,z-.51,1.02,.065,.138,gold);
+  tablet(g,x,.675,z+1.596,1.45,'Fr. '+name);
+  for(const side of [-1,1]){
+   const p=group(g,x+side*.88,.69,z);
+   p.rotation.y=side*PI/2;
+   tablet(p,0,0,0,2.19,'Father '+name)
+  }
+  cyl(g,x,1.29,z+1.15,.21,.16,.14,gold);
+  cyl(g,x,1.56,z+1.15,.095,.103,.45,cream);
+  const flame=group(W.scene,x,1.84,z+1.15);
+  gem(flame,0,0,0,.078,.162,.078,fire,1);
+  halo(flame,0,0,0,2.14,0xffac3a,.87);
+  add(flame,new T.PointLight(0xffa148,3,3),0,.11,.01);
+  flame.visible=false;return flame
+ });
+ brother(W,3,-1.69,-1.39,'Brother Alden','These are the priests who served through the fever. The four tombs have candles at their feet. Brother Ciaran keeps the register upstairs.');
+ W.coins=[];batch(g);return W
 }

@@ -1,10 +1,11 @@
+import {priests} from './vigil.js?v=0.22.0';
 export const graves=[
  {name:'Osric',plot:[-29,-8.75],spawn:[-26,-7.2]},
  {name:'Lysa',plot:[-23,-8.75],spawn:[-21.5,-10.42]},
  {name:'Bramwell',plot:[-29,-12],spawn:[-30.5,-10.42]}
 ];
 export const inYard=({x,z})=>x> -36&&x< -16&&z< -3.3&&z> -17;
-export const widow=[-2.45,23.95],letter=[68,29.4];
+export const widow=[-1.49,23.75],letter=[68,29.4];
 export const bells=[[-12,-81,'Low',196],[-8,-81,'Middle',294],[-4,-81,'High',392]];
 export const song=[2,0,1];
 export const quests={
@@ -27,15 +28,21 @@ export const quests={
   offer:'The bells of Briar Abbey once called travelers home before nightfall. Drive off the guardians and sound the old peal for me.',
   clue:'Follow the north road to Briar Abbey. Clear the guardians and ring the three bells in order. “First the lark, then the roots, last the heart.” A wrong note resets the peal.',
   reply:'I heard it all the way from the cathedral steps. Now even a stranger lost on the north road can find shelter.',
-  end:'The abbey sings again. The lark, the roots, the heart.'}
+  end:'The abbey sings again. The lark, the roots, the heart.'},
+ vigil:{name:'A Light for Each Name',giver:'Brother Ciaran',role:'Prior',home:'North Cloister',xp:45,gold:35,
+  offer:'Every dusk we light a candle for each priest who served here. Tonight the brothers are tending the sick. Will you keep our vigil?',
+  clue:'Go through the arch left of the cathedral altar. Take the stair at the end of the north cloister, light a candle at each of the four tombs and return to Brother Ciaran.',
+  reply:'Anselm, Cuthbert, Matthias, Aldwyn. They stayed when the fever came. Thank you for keeping watch with them.',
+  end:'Four flames burn for the priests of Lowmere.'}
 };
 export function newQuests(){
- return {flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
 function objectiveMet(s,key){
  switch(key){
+  case 'vigil':return s.votives?.length===priests.length;
   case 'herbs':return !!s.herb;
   case 'graves':return s.buried.length===graves.length;
   case 'ferry':return s.post===3;
@@ -52,6 +59,7 @@ export function restoreQuests(s,raw=s){
  s.herb=!!(s.nell||(!legacy&&s.herb));
  if(legacy)s.flowers=[];
  delete s.picked;
+ s.votives=valid(s.votives,priests.length);
  s.buried=valid(s.buried,graves.length);
  for(const k of ['post','peal'])if(![0,1,2,3].includes(s[k]))s[k]=0;
  // Old side quests paid immediately. Preserve both those payouts and unfinished work.
@@ -68,11 +76,12 @@ export function restoreQuests(s,raw=s){
  return s
 }
 export function sideXP(s){
- return ['graves','ferry','song'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
+ return ['graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
 }
 export function questGoal(s,key,first){
  const q=quests[key];
  if(ready(s,key))return 'Return to '+q.giver+' · '+q.home;
+ if(key==='vigil')return 'Priests’ crypt · '+s.votives.length+'/4 candles lit';
  if(key==='herbs')return s.feverwort>=5?'Brew at Bluebell Remedies · Lantern Market':'Gather feverwort · '+s.feverwort+'/5';
  if(key==='graves'){
   const fallen=graves.filter((_,i)=>s.fieldKills.includes(first+i)).length;
@@ -88,7 +97,7 @@ function clue(s,key){
  return quests[key].clue
 }
 function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')}
-function artFor(key,art,bell){return {herbs:art[2],graves:art[0],ferry:art[3],song:bell}[key]}
+function artFor(key,art,bell){return {herbs:art[2],graves:art[0],ferry:art[3],song:bell,vigil:art[0]}[key]}
 export function conversation(s,key,art,bell){
  const q=quests[key],turnIn=ready(s,key),deliver=key==='ferry'&&active(s,key)&&s.post===1;
  const quote=turnIn?q.reply:deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;

@@ -10,7 +10,11 @@ Choose Classic or Cinematic at the lower right of the title screen. Open `?look=
 Cinematic adds a panoramic Gothic skyline, higher resolution artwork, bump-mapped masonry, atmospheric lighting, directional shadows, bloom, rain and ripples. A lower-resolution mirror camera renders the flat streets of Lowmere. The city on the distant horizon is background scenery. Actors and first-person weapons still use illustrated frames. Reduced motion suppresses the falling rain and ripple animation. If frame rate is low, Classic is lighter on the GPU.
 
 ## Cathedral of Mercy
-Follow High Street north from the well and press E at the double doors. The cathedral replaces the old chapel in both graphics modes. It has a rib-vaulted nave, two rose windows, twin entrance towers and a central spire just over 41 metres tall. The spires are architectural features. The altar, Tomas, the seal and the foundry shortcut remain in the nave. Older saves retain the door state.
+Follow High Street north from the well and press E at the double doors. Twin towers frame the entrance, and the tallest spire rises about 45 metres. Inside the vaulted nave you’ll find Tomas, the altar, the seal and the original foundry shortcut.
+
+Take the arch left of the high altar into the north cloister. On the right, Brother Bede tends the Book of Names in the library. The next room is Brother Lucan’s infirmary. Speak to him to restore health or use either bed to sleep until morning. The monks remain on duty overnight.
+
+Press E at the far end of the cloister to enter the priests’ crypt. Walk down past Brother Alden to see the four tombs and the Chapel of Rest. Press M for a map. Climb the south stair and press E to return. You can explore the crypt as soon as you arrive in town.
 
 ## Controls
 Use WASD to move and the mouse to look. If the cursor stays visible after closing a menu, click the game once or press L to restore mouse look. If capture is unavailable, move over the game to look around and hold the pointer at the left or right edge to keep turning. Drag and arrow keys also work. E interacts, Q or right-click uses the equipped off hand, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
@@ -26,6 +30,7 @@ Press J or tap Quests for directions and progress. You can show one objective as
 - **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
 - **The Last Crossing** — Ada by the south belfry asks about Mirror Tarn. Bring her the letter, ring the south bell and talk to her again for 35 XP and 25 gold.
 - **The Abbey Peal** — Ivo at the cathedral steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
+- **A Light for Each Name** — Speak to Brother Ciaran in the north cloister. Press E at each priest’s tomb to light a candle and read his story. Visit the tombs in any order. Each flame is saved. Return to Ciaran for 45 XP and 35 gold.
 
 ## The Lowmere Marches
 Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the cathedral or walking into a building. Outside town, the roads climb to terraces at Candle Farm, Ashen Graves, Eastwatch and Briar Abbey. The Foundry entrances automatically dismount you.
@@ -74,7 +79,7 @@ Walk east to Lantern Market. Open a striped storefront with E, step inside and p
 ## Lowmere
 Press M or tap Map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
 
-Lowmere has 33 enterable buildings including the cathedral. Cloister Lane runs behind the cathedral. Hearth Row is south of the belfry. Follow East Walk or West Walk to travel between them. Press M to see the streets and entrances. On the map, gold thresholds show which side to approach and copper roofs indicate an upper floor.
+Lowmere has 33 enterable buildings including the cathedral. Cloister Lane winds around the north wing past Finch Cottage. Abbey Lodge now stands on South Green. Hearth Row is south of the belfry. Follow East Walk or West Walk to travel between them. Press M to see the streets and entrances. On the map, gold thresholds show which side to approach and copper roofs indicate an upper floor.
 
 Dismount with H and face a door. Press E or tap the interaction prompt to swing it open. Step clear of the doorway and face it again to close it. In a two-storey house, turn right just inside and walk up the stairs. Turn left at the landing to enter the bedroom. Across High Street from Pilgrim House, read the parish records in The Scriptorium for clues.
 

@@ -1,4 +1,4 @@
-import {cinematic} from './look.js?v=0.21.0';
+import {cinematic} from './look.js?v=0.22.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
@@ -61,6 +61,9 @@ function frame(source,x,y,w,h,size){
  return tex
 }
 const makeSheet=(image,width)=>Array.from({length:6},(_,i)=>frame(image,i%3*512,Math.floor(i/3)*512,512,512,width));
+const [brothers,ornaments]=await Promise.all([sheet('brothers'),sheet('sacred')]);
+const sacred=Array.from({length:4},(_,i)=>frame(ornaments,(i%2)*627,Math.floor(i/2)*627,627,627,172));
+const monks=Array.from({length:4},(_,i)=>frame(brothers,(i%2)*627,Math.floor(i/2)*627,627,627,184));
 const cast=makeSheet(actors,152),nature=makeSheet(props,144),loot=makeSheet(depths,152);
 if(cinematic){
  cast[4]=frame(vigil,0,0,887,887,768);
@@ -100,7 +103,7 @@ const memo=new Map();
 // Sprite art faces the camera unless attached to a fixed surface or
 // explicitly oriented by its parent (walking villagers and the HUD).
 export function sprite(g,kind,id,x,y,z,width,height=width,color=0xffffff,fixed=false){
- const tex=(kind==='sleep'?sleepers:kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
+ const tex=(kind==='sacred'?sacred:kind==='monk'?monks:kind==='sleep'?sleepers:kind==='home'?homeArt:kind==='decor'?villageArt:kind==='quest'?questArt:kind==='travel'?travelArt:kind==='people'?cast:kind==='depths'?loot:kind==='stall'?stalls:kind==='town'?shops:kind==='folk'?walkFrames:nature)[id],key=[kind,id,color,fixed].join();
  if(!memo.has(key)){
   const C=fixed?T.MeshBasicMaterial:T.SpriteMaterial;
   const material=new C({map:tex,color,alphaTest:.45,transparent:false,side:T.DoubleSide});

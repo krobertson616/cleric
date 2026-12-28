@@ -1,27 +1,28 @@
-import {cinematic} from './look.js?v=0.21.0';
-import {cinemaRenderer} from './cinema.js?v=0.21.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.22.0';
+import {cinematic} from './look.js?v=0.22.0';
+import {cinemaRenderer} from './cinema.js?v=0.22.0';
 let film;
-import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.21.0';
-import {buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.21.0';
-import {elevation} from './terrain.js?v=0.21.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.21.0';
-import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.21.0';
-import {questIcons} from './art.js?v=0.21.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.21.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.21.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.21.0';
-import {createSmite} from './smite.js?v=0.21.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.21.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.21.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.21.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.21.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.21.0';
+import {advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.22.0';
+import {inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.22.0';
+import {elevation} from './terrain.js?v=0.22.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.22.0';
+import {graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.22.0';
+import {questIcons} from './art.js?v=0.22.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.22.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.22.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.22.0';
+import {createSmite} from './smite.js?v=0.22.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.22.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.22.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.22.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.22.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.22.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.21.0';
+import {village,dungeon,crypt,hands,foe,animateLight,halo} from './world.js?v=0.22.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({minutes:1020,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
+const fresh=()=>({minster:true,minutes:1020,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:12,yaw:0,pitch:0});
 let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -30,7 +31,29 @@ let ringTime=-5,swingTime=-5,hurtTime=-5,noticeUntil=0,rite=0,lure=0,sealTime=0,
 let muted=false,audio,bus,ambient,walkX=0,walkZ=0,drag=null,joystick=null,frames=0,frameCost=0;
 const keys=new Set();
 function load(){
- try{let s=JSON.parse(localStorage.getItem(name));if(s&&!s.won&&s.hp>0&&[0,1].includes(s.zone))return restoreKit(restoreSkills(restoreQuests({...fresh(),...s},s)),s)}catch{}
+ try{
+  const s=JSON.parse(localStorage.getItem(name));
+  if(!s||s.won||s.hp<=0||![0,1,2].includes(s.zone))return;
+  if(!s.minster){
+   // Carry the player and horse with the displaced lodge. Discard obsolete
+   // street waypoints once so villagers do not walk through the new wing.
+   delete s.routines;
+   for(const p of [!s.zone&&s,s.horse]){
+    if(!p)continue;
+    if(Math.abs(p.x+.5)<3.2&&Math.abs(p.z+28.5)<3.2){
+     p.x=-5.55-(p.x+.5);p.z=27.66-(p.z+28.5);
+     if(p===s)s.yaw+=PI
+    }else if(Math.abs(p.x-10)<3.2&&Math.abs(p.z+28)<3.2){
+     p.x+=2
+    }else if(p.x>=13.2&&p.x<15.65&&Math.abs(p.z+28)<3.6){
+     p.x=16
+    }else if(Math.abs(p.x)<6.5&&p.z< -19.25&&p.z> -30.4){
+     p.x=p.x<0?-8.6:8.55;p.z=-22
+    }
+   }
+  }
+  return restoreKit(restoreSkills(restoreQuests({...fresh(),...s,minster:true},s)),s)
+ }catch{}
 }
 function save(){
  if(!S||S.hp<=0)return;
@@ -78,7 +101,7 @@ function init(){
  renderer=new T.WebGLRenderer({canvas,context:gl});
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
- view=hands();holy=createSmite(view,halo);fire=createFire(view,halo);worlds=[village(),dungeon()];resize();
+ view=hands();holy=createSmite(view,halo);fire=createFire(view,halo);worlds=[village(),dungeon(),crypt()];resize();
  if(cinematic)film=cinemaRenderer(renderer,worlds[0],reduce);
  const chipGeo=new T.BoxGeometry(),gold=new T.MeshBasicMaterial({color:0xffd974}),ember=new T.MeshBasicMaterial({color:0xff632b});
  chips=Array.from({length:36},(_,i)=>{
@@ -157,7 +180,7 @@ function shopClick(button){
 function resetEnemies(){
  goldUntil=-1;for(const c of W.coins)c.visible=false;
  for(const p of chips)W.scene.add(p);
- foes=(S.zone?spawns:defenders).map(([x,z,kind='husk'],id)=>{
+ foes=(S.zone===2?[]:S.zone?spawns:defenders).map(([x,z,kind='husk'],id)=>{
  const stats=enemies[kind],obj=W.husks[id];
  obj.position.set(x,ground(x,z),z);obj.visible=!(S.zone?S.kills:S.fieldKills).includes(id);
  if(obj.bolt)obj.bolt.visible=false;
@@ -256,6 +279,7 @@ function sync(){
  syncField();
  a.satchel.visible=S.post===0;
  if(!S.zone)updateSigns();
+ worlds[2].votives.forEach((flame,i)=>flame.visible=S.votives.includes(i));
  a.rests.forEach(({bones,candle},i)=>{
   candle.visible=S.buried.includes(i);
   bones.visible=active(S,'graves')&&!candle.visible&&S.fieldKills.includes(firstGrave+i)
@@ -272,8 +296,8 @@ function sync(){
   chest.visible=!has(rooms[i].id);chest.collider[4]=chest.visible?1.2:0
  });
  $('chart').hidden=false;
- $('chart').textContent=!S.zone?(touch?'Map':'M · Map')+'   ✦ '+S.shrines.length+'/4 shrines':(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
- $('region').textContent=S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
+ $('chart').textContent=S.zone===2?(touch?'Crypt map':'M · Crypt map'):!S.zone?(touch?'Map':'M · Map')+'   ✦ '+S.shrines.length+'/4 shrines':(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
+ $('region').textContent=S.zone===2?cryptName:S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
  $('hp').firstElementChild.style.width=(100*S.hp/maxHP())+'%';
  $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(maxGrace()-S.grace)
 }
@@ -282,7 +306,7 @@ function progress(text,speaker=''){
 }
 function travel(zone,x,z,yaw,txt){
  S.zone=zone;S.x=x;S.z=z;S.yaw=yaw;S.pitch=0;
- rebuild();save();flash('#0a1424',1);message(txt,zone?'The Drowned Foundry':'Lowmere',3.7)
+ rebuild();save();flash('#0a1424',1);message(txt,zone===2?cryptName:zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
 function clearKeys(){stopFire();releaseGuard();galloping=false;charge=buffered=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
@@ -431,8 +455,9 @@ $('bag').onclick=openPack;
 $('journal').textContent=touch?'Quests':'J · Quests';
 $('journal').onclick=()=>{if(mode==='play')panel('journal')};
 let showRoads=false;
-function mapTitle(){return S.zone?'Drowned Foundry':showRoads?'Lowmere Marches':'Lowmere'}
+function mapTitle(){return S.zone===2?cryptName:S.zone?'Drowned Foundry':showRoads?'Lowmere Marches':'Lowmere'}
 function mapBody(){
+ if(S.zone===2)return cryptMap(S);
  if(S.zone)return mapPage(S);
  const body=showRoads?trailMap(S):townMap(S);
  return body+'<button class="mapSwitch" data-map>'+(showRoads?'View town streets':'View countryside')+'</button>'
@@ -478,7 +503,7 @@ function panel(type){
  pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
- win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the cathedral, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered<br>'+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 4 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
+ win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the cathedral, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 treasures recovered<br>'+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of 5 quests completed</p><small>End of the first chapter</small>','Play Again','Title Screen']
  }[type];
  $('heading').textContent=heading;$('copy').innerHTML=body;$('ok').firstElementChild.textContent=ok;
  $('back').hidden=!back;$('back').textContent=back
@@ -500,7 +525,7 @@ function cue(text,seconds,danger=false){
  $('timing').textContent=text;$('timing').classList.toggle('danger',danger);
  cueUntil=time+seconds
 }
-const inBattle=()=>S.zone||((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
+const inBattle=()=>S.zone===1||!S.zone&&((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
 let guarding=false,guardAt=-10,guardLift=0,breakUntil=0,parryReady=0;
 function releaseGuard(){guarding=false}
 function raiseGuard(input){
@@ -669,7 +694,7 @@ function attack(heavy=false){
 function ritualStrike(){
  if(!S.zone&&rite===2&&near(0,-9.28)<3.35){
   rite=3;message('The tether breaks. Banish the shadow.','The Drowner',3)
- }else if(S.zone&&S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure)summon()
+ }else if(S.zone===1&&S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure)summon()
 }
 function landSwing(){
  const {weapon,heavy,mult}=swing;
@@ -816,6 +841,7 @@ function smiteImpact(e,amount,jump){
 function ring(){
  if(time-ringTime<attributes().ring)return message('Wait for the echo to fade.','Mercy Bell',1.1);
  ringTime=time;echo.position.set(S.x,ground(S.x,S.z)+.17,S.z);chime();flash('#ffdda1',.13);
+ if(S.zone===2)return;
  if(inBattle()){
  pulse(radius());
  if(S.zone&&!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
@@ -829,6 +855,7 @@ function remaining(site){
 }
 // Journal pins change the task text only. Navigation comes from landmarks.
 function goal(){
+ if(S.zone===2)return active(S,'vigil')?questGoal(S,'vigil',firstGrave):'South stair · Return to the cloister';
  if(S.zone){
   if(!S.valve)return 'Open the sluice';
   if(!S.blessed)return 'Bless the water at the font';
@@ -932,6 +959,20 @@ function questUse({quest,i}){
  }
 }
 function interact(which){
+ if(which?.words){
+  const p=which.body.position;
+  face(p.x,p.z,-.11);
+  if(which.name==='Brother Lucan'){S.hp=maxHP();blessing();sync();save()}
+  return message('“'+which.words+'”',which.name,6)
+ }
+ if(which?.memorial!==undefined){
+  const i=which.memorial,p=priests[i];
+  face(p.x,p.z,-.27);
+  if(active(S,'vigil')&&!S.votives.includes(i)){
+   S.votives.push(i);chime(261+i*52);sync();save()
+  }
+  return message(p.verse,'Father '+p.name+(S.votives.includes(i)?' · Candle lit':''),5)
+ }
  if(which?.door){
   const d=which.door;
   if(!toggleDoor(d,S))return cue('Someone is passing through',1.4);
@@ -954,6 +995,9 @@ function interact(which){
  const focus={tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
+ case 'crypt':travel(2,0,5.04,0,'Follow the stair down to the tombs.');S.pitch=-.28;break;
+ case 'cloister':travel(0,-3.84,-28.03,PI,'You climb into the north cloister.');break;
+ case 'codex':message('“In the year of the flood, four priests stayed behind. Their names are kept below. Speak to Brother Ciaran if you wish to keep vigil.”','The Book of Names',6);break;
  case 'brew':panel('brew');break;
  case 'horse':mount();break;
  case 'occupied':message('Someone is sleeping here. A bed is always free at the Lion Inn, south of the fountain.','Quiet hours');break;
@@ -963,7 +1007,7 @@ function interact(which){
   growField(S,W,elapsed);
   S.hp=maxHP();S.grace=maxGrace();stamina=100;
   flash('#100d22',1);blessing();
-  progress('You wake at 7:30 AM. Health, Grace and stamina restored.',buildingAt(S.x,S.z).title);
+  progress('You wake at 7:30 AM. Health, Grace and stamina restored.',buildingAt(S.x,S.z)?.title||"Infirmary");
   break
  }
  case 'rest':{
@@ -1030,7 +1074,28 @@ function action(){
  function at(key,x,z,label,d=2.65,input='E'){
  const r=near(x,z);if(r<=d)actions.push({key,label,r,input})
  }
+ for(const monk of W.brothers||[]){
+  if(!monk.words)continue;
+  const {x,z}=monk.body.position,d=near(x,z);
+  const t=d>.42?1-.42/d:0;
+  if(d<2.42&&sight(S.x+(x-S.x)*t,S.z+(z-S.z)*t))at(monk,x,z,'Talk to '+monk.name)
+ }
+ if(S.zone===2){
+  if((S.z>5.29||S.z>3.96&&Math.cos(S.yaw)<-.2)&&Math.abs(S.x)<1.66)at('cloister',0,5.9,'Climb to the north cloister',2.63);
+  priests.forEach(({x,z,name},i)=>{
+   const light=active(S,'vigil')&&!S.votives.includes(i);
+   at({memorial:i},x,z,(light?'Light candle · ':'Read tomb · ')+'Father '+name,2.62)
+  });
+  return actions.sort((a,b)=>a.r-b.r)[0]
+ }
  if(!S.zone){
+ if(S.z< -19&&inCathedral(S.x,S.z)){
+  if(S.x< -2){
+   if(S.z< -28.46||Math.cos(S.yaw)>.16)at('crypt',-3.85,-29.52,'Descend to the priests’ crypt',2.12)
+  }else if(S.z< -24.5){
+   for(const x of [.06,4.35])at('bed',x,-28.05,'Sleep until 7:30 AM',1.89)
+  }else at('codex',2.5,-21.24,'Read the Book of Names',1.92)
+ }
  doorAction(W,S,at);
  // Ivo walks across the forecourt. When aiming at the closed portal,
  // let E open it even if he's closer behind the player.
@@ -1065,6 +1130,7 @@ function action(){
   // End the sight line just before the villager’s own collider.
   const d=near(x,z),t=d>.48?1-.48/d:0;
   if(d>2.6||!sight(S.x+(x-S.x)*t,S.z+(z-S.z)*t))continue;
+  if(key==='vigil'&&(S.x-x)*Math.sin(S.yaw)+(S.z-z)*Math.cos(S.yaw)<-.55*d)continue;
   const name=quests[key].giver;
   const label=ready(S,key)?'Turn in quest · '+name:key==='ferry'&&S.post===1?'Give Ada the letter':'Talk to '+name;
   at(npc,x,z,label)
@@ -1074,8 +1140,8 @@ function action(){
  at('river',13,-8.52,'Enter the overflow tunnel',3.2);
  if(!S.cured)at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
  if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas a healing potion':'Draw a chalk ward',2.74);
- at('altar',0,-17.55,'Rest at the altar',1.9);
- if(S.gate)at('down',3,-18.52,'Descend the cathedral stair',2.28);
+ if(S.z> -19)at('altar',0,-17.55,'Rest at the altar',1.9);
+ if(S.gate&&S.z> -19)at('down',3,-18.52,'Descend the cathedral stair',2.28);
  if(S.ward&&!S.free){
  if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,S.offhand==='mercy'?'Q':'E');
  if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
@@ -1114,7 +1180,7 @@ function use(){const a=action();if(!a)return;if(a.key==='ring')ring();else if(a.
 let rideSpeed=0,gait=0,galloping=false,rideTurn=0,duck=0;
 function mount(){
  if(mode!=='play'||!grounded||rite||time-dodgeTime<dodgeDuration)return;
- if(S.zone||buildingAt(S.x,S.z)||(!S.riding&&Math.abs(S.x)<5&&S.z< -7.6&&S.z> -20))return cue('Ride outdoors only',1.2);
+ if(S.zone||buildingAt(S.x,S.z)||(!S.riding&&inCathedral(S.x,S.z)))return cue('Ride outdoors only',1.2);
  if(S.riding){
   // Leave Rowan beside the rider, avoiding walls and impassable water.
   let placed=false;
@@ -1143,6 +1209,7 @@ function nearbyWalls(x,z,r){
  return W.blocks&&r<=1?W.blocks.get(Math.floor(x/8)*100+Math.floor(z/8))||[]:W.walls
 }
 function floorAt(x,z,r=.29){
+ if(S.zone===2)return cryptStair(x,z);
  const b=!S.zone&&buildingAt(x,z);
  if(b)return levelAt(b,x,z,S.upper);
  let floor=0;
@@ -1159,7 +1226,7 @@ function jump(){
 function updateJump(dt){
  const floor=floorAt(S.x,S.z);
  if(grounded&&feet===floor)return;
- if(grounded&&!S.zone&&buildingAt(S.x,S.z)?.loft&&Math.abs(feet-floor)<.6){feet=floor;return}
+ if(grounded&&(S.zone===2||!S.zone&&buildingAt(S.x,S.z)?.loft)&&Math.abs(feet-floor)<.6){feet=floor;return}
  grounded=false;
  feet+=verticalSpeed*dt-.5*gravity*dt*dt;
  verticalSpeed-=gravity*dt;
@@ -1171,7 +1238,7 @@ function updateJump(dt){
  }
 }
 function open(x,z,r=.29,height=0){
- if(S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
+ if(S.zone===2?(Math.abs(x)>8.22||z< -15.13||z>6.1):S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
  (z< -15.42&&Math.abs(x)>7.35)||(!unlocked()&&z< -15+r)||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>154||Math.abs(z-5)>117))return false;
  if(!S.zone){
   if(((x-68)/20.6)**2+((z-40)/13.2)**2<1&&!(Math.abs(x-68)<1.5&&z<=30.75))return false;
@@ -1184,7 +1251,7 @@ function open(x,z,r=.29,height=0){
 function slide(o,dx,dz){
  function move(x,z){
   const hero=o===S,inside=hero&&!S.zone&&buildingAt(x,z);
-  if(hero&&S.riding&&(inside||Math.abs(x)<4.9&&z< -7.5&&z> -19.5))return;
+  if(hero&&S.riding&&(inside||inCathedral(x,z)))return;
   let y=hero?feet:0;
   if(inside?.loft){
    const current=levelAt(inside,o.x,o.z,S.upper),next=levelAt(inside,x,z,S.upper);
@@ -1424,16 +1491,19 @@ function hud(){
  if(!building&&!S.zone&&W.givers.some(g=>g.key===wanted&&g.away)&&(!S.met||ready(S,wanted))){
   text=quests[wanted].giver+' returns in the morning · Rest at the Lion Inn'
  }
- const room=S.zone&&roomAt(S.x,S.z);
+ const room=S.zone===1&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
+ const district=S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
   else if(room.id==='crown')text='Return to the casting hall';
   else if(S.z> -4.6)text='Explore the next chamber';
   else text=unlocked()?'Vault open · North of the hall':'Return to the casting hall'
- }else if(S.zone&&S.z>6&&Math.abs(S.x)>2.1)text='Pass through the outer arch';
+ }else if(S.zone===1&&S.z>6&&Math.abs(S.x)>2.1)text='Pass through the outer arch';
+ if(!S.zone&&inCathedral(S.x,S.z)&&S.z< -19&&!active(S,'vigil')){
+  text=S.x< -2?'Crypt ahead to the north · Nave to the south':S.z< -24.5?'Rest at a bed or speak to Brother Lucan':'Read the Book of Names'
+ }
  const t=$('task');if(t.textContent!==text)t.textContent=text;
  const closeFight=inBattle()&&foes.some(e=>e.obj.visible&&e.aggro&&near(e.x,e.z)<6&&sight(e.x,e.z));
  $('hud').classList.toggle('fighting',!!closeFight);
@@ -1470,7 +1540,7 @@ function loop(ts){
   time+=dt;advanceDay(worlds[0],S,dt);updateHero(dt);burn();
   if(growField(S,worlds[0],dt)){syncField();save()}
   holy.update(dt,inBattle(),foes,spellOpen,smiteImpact,S.zone);
-  if(S.zone)combat(dt);else overworld(dt);
+  if(S.zone===1)combat(dt);else if(!S.zone)overworld(dt);
  }
  if(mode!=='play')return;
  hud();render();nextFrame=requestAnimationFrame(loop)

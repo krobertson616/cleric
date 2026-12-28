@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {buildings,beyond,streets,streetZ} from './buildings.js?v=0.21.0';
-import {sprite,walkFrames} from './art.js?v=0.21.0';
+import {buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.22.0';
+import {sprite,walkFrames} from './art.js?v=0.22.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
@@ -20,12 +20,12 @@ const neighbours=[
  ['Ivo',2,.83,[[-2.7,-5.3],[-1.55,-5.3,3],[-3.15,-5.3,3]],'The peal carries all the way down the north road.'],
  ['Elin',1,1.3,[[-14.2,20.14],[14.35,20.14,2],[15.6,21.8],[-14.2,21.8,2]],'The pilgrims take this lane to stay clear of the market carts.'],
  ['Corin',0,1.14,[[.84,18.4],[.84,15.9,1.8],[1.94,16.5],[1.94,21.2],[9,21.2,2],[1,19.8]],'If you hear a hound, ready your mace before it turns the corner.'],
- ['Bess',1,1.08,[[-35,-21.6],[-13.8,-21.6,2],[0,-22],[14,-22,2],[-11,-22.7]],'Cloister Lane goes right around the back of the cathedral.'],
+ ['Bess',1,1.08,[[-35,-21.6],[-13.8,-21.6,2],[-8.6,-22],[-8.6,-31.75,2],[-8.6,-22],[-14,-22.7]],'Cloister Lane goes right around the back of the cathedral.'],
  ['Ansel',2,1.23,[[39,-22],[31,-22,2],[38.8,-21.5],[39,3],[39,21,2]],'Follow East Walk south for the cottages on Hearth Row.'],
  ['Eda',3,1.14,[[-39,-21],[-39,3,1],[-39,21],[-39,33],[-24,34,2],[-39,34]],'Take the stairs on your right at the Lion Inn. The bed upstairs is made up.'],
  ['Walt',0,1.22,[[-25,34],[-14,34,2],[2,34],[24,34,1],[33,34,2],[19,33.5],[-15,33.5]],'Hear that? Even down here, you can hear the wheel of the old mill.'],
  ['Greta',1,1.07,[[8,41.8],[8.1,34.4,2],[8,21.4],[19.5,21.4],[19.5,34],[8,34]],'The south road winds through the hills to Candle Farm.'],
- ['Jakob',0,1.18,[[-8,-30],[-8,-17,2],[-8,-3],[-8,3,2],[-8,-21]],'Follow the cathedral wall north for the abbey road.']
+ ['Jakob',0,1.18,[[-8.67,-30],[-8.67,-17,2],[-8.67,-3],[-8.67,3,2],[-8.67,-21]],'Follow the cathedral wall north for the abbey road.']
 ];
 
 export function populate(W,shade){
@@ -76,6 +76,7 @@ export function walkTown(W,player,dt){
 }
 
 export function neighbourhood({x,z,cured}){
+ if(inCathedral(x,z))return z> -19?'Cathedral of Mercy':x< -2?'North Cloister':z> -24.5?'Monastic Library':'Infirmary';
  if(z<-19)return 'Cloister Lane';
  if(z>31)return 'Hearth Row';
  if(Math.abs(x)>37)return x>0?'East Walk':'West Walk';
@@ -83,7 +84,6 @@ export function neighbourhood({x,z,cured}){
  if(x>17)return z< -3?'Herb Gardens':'Lantern Market';
  if(x< -17)return z< -4.5?'Parish Yard':'Lion Square';
  if(x< -7&&z<1.5)return 'Old Mill';
- if(Math.abs(x)<5&&z< -8)return 'Cathedral of Mercy';
  return cured?'Lowmere restored':'Lowmere'
 }
 
@@ -91,7 +91,7 @@ export function townMap(s){
  // Draw the very same roads, house footprints and front steps used in play.
  const rect=(x,z,w,h,style)=>'<rect class="'+style+'" x="'+((x-w/2)*5)+'" y="'+((z-h/2)*5)+'" width="'+w*5+'" height="'+h*5+'"/>';
  const labels=[
-  [-24,-22,'Cloister Lane'],[0,-14,'Cathedral'],[25,-11,'Gardens'],
+  [-24,-22,'Cloister Lane'],[0,-13,'Cathedral'],[0,-25,'Cloister'],[25,-11,'Gardens'],
   [-26,-10,'Parish Yard'],[-14,-4.3,'Mill'],[13,-7,'River'],
   [-26,3,'Lion Square'],[26,3,'Market'],[0,10.7,'High Street'],
   [-26,12,'Lion Inn'],[26,12,'Remedies'],[0,27.4,'Belfry'],
@@ -102,9 +102,9 @@ export function townMap(s){
  buildings.map(b=>{const door=b.z+3.2*b.face,to=streetZ(b);
   return rect(b.x,(to+door)/2,1.7,Math.abs(door-to),'street')+rect(b.x,b.z,6.4,6.4,b.loft?'loft':'house')+rect(b.x,door,1.76,.88,'entry')
  }).join('')+
- rect(0,-13.5,10,11,'house')+rect(0,-8,3,1,'entry')+
+ rect(0,-19,12.1,22,'house')+rect(0,-8,3.8,1,'entry')+rect(-3.8,-19,2,1,'entry')+
  labels+'<circle cx="21.5" cy="-14" r="5" fill="#60a8bf"/>'+
  (beyond(s.x,s.z)?'':'<g transform="translate('+(s.x*5)+' '+(s.z*5)+') rotate('+(-s.yaw*180/Math.PI)+')"><path class="pin" d="M0 -10L6 6L0 3L-6 6Z"/></g>')+'</svg>'+
  '<small>North is up &nbsp; · &nbsp; Gold thresholds mark doors &nbsp; · &nbsp; Copper roofs have stairs</small>'+
- '<p>Shops face Lantern Market in the east. The mill hatch is beside the wheel. Find a bed upstairs at the Lion Inn or in a cottage along Hearth Row.</p>'
+ '<p>Walk left of the cathedral altar to reach the monks and the priests’ crypt. Shops face Lantern Market. The mill hatch is beside the wheel.</p>'
 }

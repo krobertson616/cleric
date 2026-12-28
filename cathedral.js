@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {stone,cathedralGlass} from './art.js?v=0.21.0';
+import {stone,cathedralGlass} from './art.js?v=0.22.0';
 
+export const breadth=1.18,rise=1.10;
 const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;
 const ivory=0xe1cba2, sand=0xb0a48d, lead=0x383750, brass=0xe2a44b;
 const masonry=0xffffff, slate=0x555b81, shadow=0xafa9ae, lit=0xffd077;
@@ -73,6 +74,7 @@ function builder(root){
     shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',
      '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 0.62;\n#endif')
    };
+   geo.scale(breadth,rise,1);
    const m=new T.Mesh(geo,mat);m.name='Cathedral · '+family;root.add(m)
   }
   for(const g of geos.values())g.dispose();
@@ -81,7 +83,9 @@ function builder(root){
  return {wall,block,shaft,rod,panel,finish}
 }
 
-export function cathedral(W,halo){
+export function cathedral(town,glow){
+ const W={base:town.base,wall:(x,z,w,d)=>town.wall(x*breadth,z,w*breadth,d,0)};
+ const halo=(g,x,y,...args)=>glow(g,x*breadth,y*rise,...args);
  const {wall,block,shaft,rod,panel,finish}=builder(W.base);
  function cross(x,y,z,h){
   block(x,y+h*.5,z,.083*h,h,.09*h,brass);
@@ -188,7 +192,12 @@ export function cathedral(W,halo){
  wall(0,-8.35,Math.PI);facade(true);
  wall();
  // Crossing and end gables, steep slate roof and gilded ridge.
- block(0,7,-19,10,14,.58);
+ // The arch beside the altar opens into the north cloister.
+ block(0,8.67,-19,10,10.66,.58);
+ block(-4.59,1.67,-19,.82,3.34,.58);
+ block(1.325,1.67,-19,7.35,3.34,.58);
+ for(const x of [-4.21,-2.32])shaft(x,0,-18.57,.12,2.75,ivory);
+ arch(-3.265,2.75,-18.57,.945,1.12,.117,ivory);
  for(const z of [-8,-19]){
   for(const off of [-.26,.26])panel([[-5.23,14,z+off],[5.23,14,z+off],[0,18.44,z+off]],masonry);
   for(const s of both){
@@ -203,7 +212,7 @@ export function cathedral(W,halo){
  for(let i=-2;i<=2;i++)lancet(i*.65,14.55,0,.47,2.85-Math.abs(i)*.51,Math.abs(i));
  wall(0,back,Math.PI);
  rose(0,9.46,.09,2.62,1);
- for(let i=-3;i<=3;i++)lancet(i*1.19,.84,.065,.86,4.88,(i+3)%4);
+
  wall();
  // Twin towers. Recessed belfry lights, projecting cornices and corner needles.
  for(const s of both){
@@ -336,5 +345,26 @@ export function cathedral(W,halo){
   }
   halo(W.base,0,y+.3,z,4.35,0xff9430,.38)
  }
+ // Lower gabled range set into the rear wall of the nave.
+ block(0,8.49,-24.56,.21,.22,11.3,brass);
+ for(const s of both){
+  block(2.52*s,6.68,-24.56,6.47,.22,11.5,slate,-s*.604);
+  block(4.93*s,2.38,-24.53,.37,4.76,11.42);
+  for(const y of [.31,4.68])block(4.93*s,y,-24.63,.56,.24,11.39,sand);
+  for(const z of [-19.48,-21.89,-24.5,-27.08,-29.73]){
+   block(s*5.17,2.4,z,.4,4.84,.32,shadow);
+   pinnacle(s*5.18,4.69,z,.24,1.86)
+  }
+  for(const z of [-20.65,-23.15,-25.84,-28.39]){
+   wall(s*5.13,z,s*Math.PI/2);
+   lancet(0,1.05,.01,1.42,3.14,z<-24?2:0)
+  }
+  wall()
+ }
+ block(0,2.41,-29.95,9.96,4.82,.42);
+ panel([[-5.1,4.78,-30.09],[5.1,4.78,-30.09],[0,8.49,-30.09]],shadow);
+ wall(0,-30.18,Math.PI);
+ for(let j=-3;j<=3;j++)lancet(1.34*j,1.09,.014,1.02,3.06,(j+3)%4);
+ rose(0,6.02,.08,1.01,1);
  finish()
 }

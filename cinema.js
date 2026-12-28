@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {buildingAt} from './buildings.js?v=0.21.0';
+import {buildingAt,inCathedral} from './buildings.js?v=0.22.0';
 
 // The mirror is flat only on Lowmere's level streets. Use the actual view
 // from below the flagstones so lights stay fixed when the player turns.
@@ -171,7 +171,7 @@ export function cinemaRenderer(renderer,town,reduce){
    direction.copy(key.position);shadow.needsUpdate=true
   }
   rainTime.value=reduce?0:time;
-  const outdoors=W===town&&!buildingAt(p.x,p.z)&&!(Math.abs(p.x)<5.25&&p.z< -8&&p.z> -19);
+  const outdoors=W===town&&!buildingAt(p.x,p.z)&&!inCathedral(p.x,p.z);
   if(outdoors&&W.lantern.intensity===12)W.lantern.intensity=3.4;
   rain.visible=false;
   // At the adaptive resolution floor, cap mirror work on slower GPUs.
