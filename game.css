@@ -6,7 +6,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:11px;transition:filter .16s,color .16s,transform .16s}
 button:hover,button:focus-visible{color:white;filter:brightness(1.18) drop-shadow(0 0 9px #efb25080)}button:active{transform:scale(.97)}
 #game,#hud,#shade,#flash,#menu,#cover,#ash,#loading,#panel{position:fixed;inset:0;width:100%;height:100%}
-#cover{background:linear-gradient(0deg,#01070fb0,transparent 17%),linear-gradient(90deg,#030b16a6,#04112250 37%,transparent 62%),url(lowmere.webp) center 46%/cover}
+#cover{background:linear-gradient(0deg,#01070fb0,transparent 17%),linear-gradient(90deg,#030b16a6,#04112250 37%,transparent 62%),url(art/cover.webp) center 46%/cover}
 #ash{pointer-events:none;overflow:hidden}#ash i{position:absolute;bottom:-6%;width:3px;height:3px;box-shadow:0 0 7px 2px #f88837;border-radius:50%;background:#ffcf6a;animation:drift 8s linear infinite}
 @keyframes drift{0%,100%{opacity:0}22%{opacity:.9}65%{opacity:.35}100%{transform:translate(7vw,-78vh)}}
 #logo{position:absolute;left:25.8%;top:48%;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;width:max-content;text-align:center;filter:drop-shadow(0 3px 8px #020811);font-family:var(--royal)}
@@ -57,3 +57,33 @@ kbd{font:14px DM;display:inline-block;padding:3px 8px;margin:0 5px 0 10px;backgr
 @media(max-height:530px){.crest{width:67px}nav{margin-top:4vh;gap:.4vh}.primary span{padding:8px 12px}.chapter{font-size:16px}#logo{top:49%}.the{font-size:13px}.version{display:none}#task{font:16px DM}#guide,#fresh{padding:3px 10px}#prompt{top:61%}#keys{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#ash{display:none}}
 #tools{z-index:10} #panel:not([hidden])~#tools{pointer-events:auto}
+/* Second printing — keep controls at native resolution over the VGA viewport. */
+#cover{image-rendering:pixelated;background-image:linear-gradient(0deg,#01051685,transparent 18%),linear-gradient(90deg,#00051538 0%,#03091b30 37%,transparent 57%),url(art/cover.webp)}
+#game{image-rendering:pixelated}
+#shade{box-shadow:inset 0 0 9vmax #030017ac}
+#logo{left:23%;top:49%}h1{font-size:min(5.85vw,12.4vh);letter-spacing:-.036em}
+#ash i{border-radius:0;box-shadow:0 0 5px 1px #da471d}
+#mission{border:none;padding:13px 28px 12px;background:linear-gradient(90deg,#050918e8 5%,#0a0b1ad4 75%,transparent);top:3.2%;left:2.1%}
+#mission:before,#mission:after{content:"";position:absolute;height:1px;left:0;width:103%;background:linear-gradient(90deg,#ffe199,#936435 62%,transparent);top:0}
+#mission:after{top:auto;bottom:0}
+#region{font:500 13px var(--royal);letter-spacing:.23em;color:#ffcc73}
+#region:before{content:"✦";padding-right:10px}
+#task{font-size:clamp(17px,1.3vw,24px);color:#fff1d5}
+#keys,#vitals{bottom:1.6%;font-size:15px}
+#keys{right:2.3%}
+#vitals{left:2.4%}
+#hp{height:15px;border:2px ridge #ffd88b;box-shadow:0 0 0 1px #110d10,0 0 0 2px #796346}
+#hp i{background:linear-gradient(#ffa777,#dc4c34 30%,#a61c20 65%,#75222a 75%)}#grace{font-size:16px;color:#7edfff}
+kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
+#marker{font:bold 15px Georgia;text-shadow:1px 1px 1px #000,-1px -1px 1px #000,0 2px 8px #000}
+#marker b{outline:1px solid #311808}#marker.edge b{outline:none}
+#dialog{top:75%;background:linear-gradient(90deg,transparent,#030411fa 9%,#040412f7 91%,transparent);font-style:normal;line-height:1.36}
+#prompt{top:62%;color:#ffebb8}
+#dialog small{font:14px var(--royal);color:#ffca6e}
+@media(min-width:830px) and (pointer:fine){
+ #hud:before{content:"";position:absolute;left:0;bottom:0;width:100%;height:calc(3.2% + 45px);background:linear-gradient(#090a17ee,#050414f5),url(art/surfaces.webp) top left/480px;border-top:3px ridge #ba8b4c;box-shadow:0 -2px #110f10,0 -4px #1b1114}
+ #keys{bottom:calc(1.6% + 7px)}
+}
+@media(max-aspect-ratio:1/1){#logo{left:50%}h1{font-size:12vw}#cover{background-position:70% 50%}#cover:after{background:#01031577}}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:3/2){#cover{background-position:41% center}#logo{left:21%}h1{font-size:5.72vw}}
+@media(max-width:830px){#mission{padding:7px 10px}#dialog small{font-size:12px}#dialog{font-size:16px}#keys{display:none}}

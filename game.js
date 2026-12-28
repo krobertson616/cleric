@@ -44,17 +44,17 @@ function flash(color,alpha=.5){
  $('flash').animate([{opacity:alpha},{opacity:0}],{duration:540,fill:'forwards'})
 }
 function resize(){
- if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);
+ if(!renderer)return;
+ const h=Math.round(Math.min(innerHeight,Math.max(270,Math.min(410,innerHeight*.44)),860*innerHeight/innerWidth));
+ renderer.setPixelRatio(1);renderer.setSize(Math.round(innerWidth*h/innerHeight),h,false);
  for(let c of [cam,view.camera]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
 }
 function init(){
  if(renderer)return;
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
  if(!gl)throw Error('WebGL 2 unavailable');
- const ext=gl.getExtension('WEBGL_debug_renderer_info');
- const soft=ext&&/swiftshader|llvmpipe|softpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
  renderer=new T.WebGLRenderer({canvas,context:gl});
- renderer.autoClear=false;renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,(soft?630:1920)/innerWidth));
+ renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
  view=hands();worlds=[village(),dungeon()];resize();
  shadow=foe(worlds[0].scene,true);shadow.scale.setScalar(1.17);
@@ -82,9 +82,9 @@ function rebuild(){
 function sync(){
  const [a,b]=worlds;a.herbs.visible=!S.herb;a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
  a.returned.visible=!!S.cured;
- a.tomas.scale.y=S.free?1:.78;a.sky.intensity=S.cured?2.45:1.4;
+ a.tomas.scale.y=S.free?1.06:1;a.sky.intensity=S.cured?2.45:1.4;
  a.scene.fog.color.setHex(S.cured?0x95adc0:0x416782);
- a.nell.scale.y=S.nell?1:.89;
+ a.nell.scale.y=S.nell?1.02:1;
  b.water.visible=!!S.valve;b.holy.visible=!!S.blessed;b.gate.visible=!S.gate;
  b.boss.visible=!S.shell;
  $('region').textContent=S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
@@ -289,14 +289,17 @@ function slide(o,dx,dz){
 function updateCamera(moving){
  const bob=reduce?0:Math.sin(moveTime)*.033;
  player.set(S.x,1.65+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
- const a=view.camera.aspect,scale=Math.min(1,a/.99),sway=moving?bob*.45:0;
+ // Both illustrated arms pivot about the outside edges of the viewport.
+ const a=cam.aspect,sway=moving?bob*.47:0;
  const strike=Math.sin(PI*clamp((time-swingTime)/.4,0,1))**2;
- const toll=clamp(1-(time-ringTime)*1.05,0,1);
- let l=view.left,r=view.right;
- l.position.set(-.371*a+sway+.068*toll,-.152+sway+.1*toll,-.962);
- l.scale.setScalar(scale*.89);l.rotation.z=-.26+.17*toll;l.grip.rotation.z=Math.sin(toll*15)*toll*.82;
- r.position.set(.407*a+sway-.396*strike,-.38-sway-.14*strike,-.943-.19*strike);
- r.scale.setScalar(scale*.72);r.rotation.set(-.28-strike*1.09,.14,.2+.94*strike);
+ const toll=clamp(1-(time-ringTime)*1.1,0,1);
+ const l=view.left,r=view.right,h=Math.min(.98,a*.71);
+ const lift=.14*toll,twist=Math.sin(toll*13)*toll*.23;
+ const turn=strike*.86;
+ l.scale.set(h/a,h,1);l.rotation.z=twist;
+ l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift,0);
+ r.scale.set(h*1.15/a,h*1.15,1);r.rotation.z=turn;
+ r.position.set(1-(h*.53+strike*.33+sway)/a,-1+h*.52-sway-.54*strike,0)
 }
 function updateHero(dt){
  const dir=k=>+keys.has(k);
@@ -323,6 +326,7 @@ function combat(dt){
  let d=near(e.x,e.z),face=Math.atan2(S.x-e.x,S.z-e.z);
  e.obj.rotation.y=face;e.obj.rotation.x=e.flash>time?-.73:e.stun>time?-.35:0;
  e.obj.scale.setScalar(e.flash>time?.89:1);
+ e.obj.body.material.color.setHex(e.flash>time?0xff6455:e.stun>time?0x98deff:0xffffff);
  e.obj.health.visible=e.aggro;e.obj.health.children[1].scale.x=e.hp/3;
  if(d<6.3)e.aggro=true;
  if(e.aggro&&e.stun<time&&!S.shell){
@@ -398,7 +402,7 @@ function loop(ts){
  frameCost+=Math.min(.25,elapsed);
  if(++frames>=24){
   const ratio=renderer.getPixelRatio();
-  if(frameCost>1.1&&innerWidth*ratio>540)renderer.setPixelRatio(Math.max(520/innerWidth,ratio*.78));
+  if(frameCost>1.15&&canvas.width>534)renderer.setPixelRatio(Math.max(512/(canvas.width/ratio),ratio*.81));
   frameCost=frames=0;
  }
  // Bound individual movement steps so slow devices cannot skip through walls.
@@ -477,3 +481,4 @@ for(let i=0;i<48;i++){
 }
 for(let i=0;i<42;i++){let el=document.createElement('i');el.style.cssText='left:'+Math.random()*97+'%;animation-delay:-'+Math.random()*15+'s;animation-duration:'+(5+Math.random()*10)+'s';$('ash').append(el)}
 title();
+$("begin").disabled=false;
