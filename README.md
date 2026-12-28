@@ -5,7 +5,9 @@ A short first-person fantasy RPG prototype made with Three.js. Travel to Lowmere
 Serve the repository root as a static website. For example, run `python3 -m http.server 8000` here and open http://localhost:8000 in a WebGL 2 browser. No build, external assets, account or API keys are needed. Browser storage holds a single local checkpoint.
 
 ## Controls
-Use WASD to move and the mouse to look. If your browser won't capture the pointer, drag to look or use the arrow keys. E interacts, Q rings, Space jumps, left click or F strikes, and R spends Grace to heal. Shift runs. Jump over the wooden fences and chapel pews, or sprint to cover more ground. Escape pauses the game. Touch controls are available too.
+Use WASD to move and the mouse to look. If your browser won't capture the pointer, drag to look or use the arrow keys. E interacts, Q rings, Space jumps, R spends Grace to heal and C sprints. Jump over fences and pews.
+
+Tap left mouse or F to strike. Hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
 ## Drowned Foundry
 Press M or tap Map underground to view the chambers, equipped relics and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest and equips its contents. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.

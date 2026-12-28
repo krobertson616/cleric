@@ -100,6 +100,7 @@ function resetEnemies(){
  })
 }
 function rebuild(){
+ charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
  W=worlds[S.zone];W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
  // Loading or changing areas always places the player on a solid surface.
@@ -132,7 +133,7 @@ function travel(zone,x,z,yaw,txt){
  rebuild();save();flash('#0a1424',1);message(txt,zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
-function clearKeys(){keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){charge=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
 function capture(){
  if(touch||!canvas.requestPointerLock||document.pointerLockElement)return;
  try{let result=canvas.requestPointerLock();result?.catch(()=>{})}catch{}
@@ -156,15 +157,15 @@ function title(){
  if(ambient)ambient.gain.value=.012
 }
 const guide=touch?
- '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div>':
- '<div>Move / run<b>WASD / Shift</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Strike<b>Left click or F</b></div><div>Mend / pause<b>R / Esc</b></div>';
+ '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, ring, heal <b>Sword, bell, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div>':
+ '<div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Interact<b>E</b></div><div>Ring the bell<b>Q</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div>';
 function panel(type){
  if(mode==='play')save();mode=type;clearKeys();document.exitPointerLock?.();
  if(ambient)ambient.gain.value=.011;
  $('hud').hidden=true;$('panel').hidden=false;$('tools').hidden=type!=='pause';
  let [heading,body,ok,back]={
  map:['Drowned Foundry',type==='map'?mapPage(S):'','Resume',null],
- guide:['How to Play',guide+'<p>Follow the gold diamond. Ring to stun nearby enemies, then strike. Explore the side arches for treasure. '+(touch?'Tap Map':'Press M')+' in the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>Release when the charge bar turns gold for triple damage. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Ring to stun enemies. '+(touch?'Tap Map':'Press M')+' in the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -181,7 +182,59 @@ function accept(){
  S.hp=maxHP();S.grace=maxGrace();travel(0,0,-11,PI,'You wake beside the shrine.');run()
  }
 }
+const chargeDuration=.7,dodgeDuration=.27,dodgeCooldown=1,dodgeDistance=3.2;
+let charge=null,heavySwing=false,dodgeTime=-5,dodgeX=0,dodgeZ=0;
+const chargeLevel=()=>charge?clamp((time-charge.start)/chargeDuration,0,1):0;
+function startStrike(input){
+ if(mode!=='play'||charge)return;
+ charge={input,start:time,ready:false}
+}
+function endStrike(input){
+ if(charge?.input!==input)return;
+ const heavy=chargeLevel()>=1;
+ charge=null;
+ if(mode==='play')attack(heavy)
+}
+function movement(){
+ const forward=+keys.has('KeyW')-keys.has('KeyS')-walkZ;
+ const right=+keys.has('KeyD')-keys.has('KeyA')+walkX;
+ const c=Math.cos(S.yaw),s=Math.sin(S.yaw);
+ return {x:right*c-forward*s,z:-forward*c-right*s,len:Math.hypot(forward,right)}
+}
+function dodge(){
+ if(mode!=='play'||!grounded||time-dodgeTime<dodgeCooldown)return;
+ const {x,z,len}=movement();
+ // Lock in the direction on the first frame, including when looking around.
+ dodgeX=len>.05?x/len:Math.sin(S.yaw);
+ dodgeZ=len>.05?z/len:Math.cos(S.yaw);
+ dodgeTime=time;charge=null;autoFace=null;step=time+dodgeDuration;
+ tone(264,.22,.15,40,0,'triangle');tone(90,.16,.16,38,.21)
+}
+function dodgeStep(dt){
+ // Integrate the ease-out curve across this tick, including the final fraction.
+ const age=time-dodgeTime;
+ if(age-dt>=dodgeDuration)return false;
+ const left=t=>clamp(1-t/dodgeDuration,0,1)**2;
+ const dist=dodgeDistance*(left(age-dt)-left(age));
+ const n=Math.ceil(dist/.14);
+ for(let i=0;i<n;i++)slide(S,dodgeX*dist/n,dodgeZ*dist/n);
+ return true
+}
+function combatHUD(){
+ const level=chargeLevel(),ready=level>=1;
+ const meter=$('charge'),evade=$('evade');
+ meter.hidden=level<.14;
+ if(!meter.hidden){
+  meter.firstElementChild.style.transform='scaleX('+level+')';
+  meter.classList.toggle('ready',ready);
+  meter.lastElementChild.textContent=ready?'Release · Heavy strike':'Charging'
+ }
+ const progress=clamp((time-dodgeTime)/dodgeCooldown,0,1);
+ evade.hidden=progress>=1;
+ if(!evade.hidden)evade.firstElementChild.style.transform='scaleX('+progress+')'
+}
 function damage(n){
+ if(time-dodgeTime<.22)return;
  if(time-hurtTime<.68||mode!=='play'||(S.cured&&!S.zone))return;
  S.hp=Math.max(0,S.hp-n);hurtTime=time;flash('#b10014',.47);tone(110,.37,.4,33);sync();
  if(!S.hp)panel('death')
@@ -191,15 +244,18 @@ function mend(){
  if(!S.grace)return message('Rest at the chapel altar or the foundry font.','Grace spent',2.2);
  S.grace--;S.hp=Math.min(maxHP(),S.hp+42);blessing();flash('#53ffc2',.21);progress('Your wounds close.','Mend')
 }
-function attack(){
- if(time-swingTime<.45)return;swingTime=time;tone(200,.23,.12,44,0,'triangle');
+function attack(heavy=false){
+ if(time-swingTime<(heavySwing?.68:.45))return;
+ charge=null;heavySwing=heavy;swingTime=time;
+ if(heavy){tone(330,.31,.27,38,0,'triangle');tone(92,.44,.32,25,.05)}
+ else tone(200,.23,.12,44,0,'triangle');
  let connected=false;
  if(S.zone){
  for(let e of foes){
  let d=near(e.x,e.z);
  if(!e.obj.visible||d>2.97||!sight(e.x,e.z)||((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))<.25*d)continue;
- e.hp-=has('mace')?2:1;
- if(e.kind!=='warden')e.stun=Math.max(e.stun,time+.4);e.aggro=true;connected=true;
+ e.hp-=(has('mace')?2:1)*(heavy?3:1);
+ if(e.kind!=='warden')e.stun=Math.max(e.stun,time+(heavy?1:.4));e.aggro=true;connected=true;
  e.flash=time+.19;if(e.hp<=0){e.obj.visible=false;S.kills.push(e.id);
   if(e.obj.warning){e.obj.warning.visible=false;message('The crown is yours to claim.','Vault Warden defeated')}
   if(has('crown'))S.hp=Math.min(maxHP(),S.hp+12);
@@ -209,7 +265,7 @@ function attack(){
  }else if(rite===2&&near(0,-9.28)<3.35){
  rite=3;connected=true;message('The tether breaks. Banish the shadow.','The Drowner',3)
  }
- if(connected){tone(107,.29,.42,46,0,'square');hit=time+.2;flash('#ffd283',.16)}
+ if(connected){if(heavy)tone(64,.53,.42,28);tone(107,.29,.42,46,0,'square');hit=time+(heavy?.34:.2);flash(heavy?'#ffae3e':'#ffd283',heavy?.3:.16)}
 }
 function summon(){lure=time;chime(155);growl();message('The Drowner lunges at the sound.','The casting mold',2)}
 function ring(){
@@ -357,20 +413,24 @@ function slide(o,dx,dz){
  if(open(o.x+dx,o.z,.29,height))o.x+=dx;if(open(o.x,o.z+dz,.29,height))o.z+=dz
 }
 function updateCamera(moving){
+ const dip=reduce?0:Math.sin(PI*clamp((time-dodgeTime)/dodgeDuration,0,1));
  const bob=reduce?0:Math.sin(moveTime)*.033;
- player.set(S.x,1.65+feet+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
+ player.set(S.x,1.65+feet-.105*dip+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
  // Both illustrated arms pivot about the outside edges of the viewport.
  const a=cam.aspect,sway=moving?bob*.47:0;
  const inertia=reduce?0:clamp(verticalSpeed*.005,-.04,.04);
- const strike=Math.sin(PI*clamp((time-swingTime)/.4,0,1))**2;
+ const phase=clamp((time-swingTime)/(heavySwing?.54:.4),0,1);
+ const strike=Math.sin(PI*phase)**2*(heavySwing?1.36:1);
+ const wind=Math.max(chargeLevel(),heavySwing?Math.max(0,1-phase*4):0);
  const toll=clamp(1-(time-ringTime)*1.1,0,1);
  const l=view.left,r=view.right,h=Math.min(.98,a*.71);
  const lift=.14*toll,twist=Math.sin(toll*13)*toll*.23;
- const turn=strike*.86;
+ const turn=strike*.86-.43*wind;
+ r.material.color.setHex(chargeLevel()===1?0xffbf65:0xffffff);
  l.scale.set(h/a,h,1);l.rotation.z=twist;
- l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift-inertia,0);
+ l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift-inertia-dip*.09,0);
  r.scale.set(h*1.15/a,h*1.15,1);r.rotation.z=turn;
- r.position.set(1-(h*.53+strike*.33+sway)/a,-1+h*.52-sway-.54*strike-inertia,0)
+ r.position.set(1-(h*.53+strike*.33+sway-.07*wind)/a,-1+h*.52-sway-(heavySwing?.335:.54)*strike-inertia+.135*wind-dip*.12,0)
 }
 function updateHero(dt){
  const dir=k=>+keys.has(k);
@@ -382,14 +442,17 @@ function updateHero(dt){
  }
  S.yaw+=dt*2.15*(dir('ArrowLeft')-dir('ArrowRight'));
  S.pitch=clamp(S.pitch+dt*1.36*(dir('ArrowUp')-dir('ArrowDown')),-1.25,1.23);
- let f=dir('KeyW')-dir('KeyS')-walkZ,b=dir('KeyD')-dir('KeyA')+walkX,len=Math.hypot(f,b);
- let speed=(dir('ShiftLeft')||dir('ShiftRight')?6.4:3.92)*dt/Math.max(len,1);
- if(len>.05){
- slide(S,(b*Math.cos(S.yaw)-f*Math.sin(S.yaw))*speed,(-f*Math.cos(S.yaw)-b*Math.sin(S.yaw))*speed);
- if(grounded)moveTime+=speed*len*2.44;
- if(grounded&&time>step){step=time+(speed/dt>5?.29:.43);tone(98,.124,.125,34,0,'triangle')}
+ if(charge&&!charge.ready&&chargeLevel()===1){
+  charge.ready=true;tone(480,.24,.12,720);tone(960,.3,.09,960,.055)
  }
- updateJump(dt);updateCamera(grounded&&len>.05)
+ const {x,z,len}=movement(),dodging=dodgeStep(dt);
+ const speed=(dir('KeyC')?6.4:3.92)*dt/Math.max(len,1);
+ if(!dodging&&len>.05){
+  slide(S,x*speed,z*speed);
+  if(grounded)moveTime+=speed*len*2.44;
+  if(grounded&&time>step){step=time+(speed/dt>5?.29:.43);tone(98,.124,.125,34,0,'triangle')}
+ }
+ updateJump(dt);updateCamera(!dodging&&grounded&&len>.05)
 }
 // Sample the segment at intervals shorter than our thinnest solid wall.
 function sight(x,z){
@@ -472,6 +535,7 @@ function overworld(dt){
  }
 }
 function hud(){
+ combatHUD();
  let [text,x,z,y]=goal();
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
@@ -544,27 +608,36 @@ addEventListener('keydown',e=>{
  if(mode!=='play')return;
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
- if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')jump();if(e.code==='KeyF')attack();if(e.code==='KeyR')mend();
+ if(e.code==='KeyE')use();if(e.code==='KeyQ')ring();if(e.code==='Space')jump();if(e.code==='KeyF')startStrike('key');if(e.code==='KeyR')mend();
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();
  if(e.code==='KeyP')panel('pause')
 });
-addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('keyup',e=>{
+ keys.delete(e.code);if(e.code==='KeyF')endStrike('key')
+});
 addEventListener('blur',()=>{if(mode==='play')panel('pause')});
 document.addEventListener('pointerlockchange',()=>{
  if(!document.pointerLockElement&&mode==='play')panel('pause')
 });
 canvas.addEventListener('pointerdown',e=>{
  if(mode!=='play'||document.pointerLockElement)return;
+ if(e.button!==0)return;
+ if(!touch)startStrike('canvas');
  drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0};
  canvas.setPointerCapture(e.pointerId)
 });
 canvas.addEventListener('pointerup',e=>{
  if(!drag||drag.id!==e.pointerId)return;
- if(!touch&&drag.travel<5)attack();drag=null
+ if(!touch)endStrike('canvas');drag=null
+});
+canvas.addEventListener('pointercancel',e=>{
+ if(drag?.id===e.pointerId){drag=null;if(charge?.input==='canvas')charge=null}
 });
 document.addEventListener('mousedown',e=>{
  if(mode!=='play'||document.pointerLockElement!==canvas)return;
- if(e.button===0)attack();if(e.button===2)ring()
+ if(e.button===0)startStrike('mouse');if(e.button===2)ring()
 });
+document.addEventListener('mouseup',e=>{if(e.button===0)endStrike('mouse')});
 canvas.oncontextmenu=e=>e.preventDefault();
 document.addEventListener('mousemove',e=>{
  if(mode==='play'&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
@@ -580,7 +653,9 @@ document.addEventListener('pointermove',e=>{
  if(mode!=='play')return;
  if(joystick===e.pointerId)joystickMove(e);
  if(drag?.id===e.pointerId&&!document.pointerLockElement){
- let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.travel+=Math.abs(dx)+Math.abs(dy);look(dx,dy);drag.x=e.clientX;drag.y=e.clientY
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.travel+=Math.abs(dx)+Math.abs(dy);
+ if(drag.travel>=5&&charge?.input==='canvas'&&chargeLevel()<.3)charge=null;
+ look(dx,dy);drag.x=e.clientX;drag.y=e.clientY
  }
 });
 $('audio').onclick=()=>{
@@ -591,7 +666,16 @@ $('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen(
 if(!document.fullscreenEnabled)$('fullBtn').hidden=true;
 $('begin').onclick=()=>begin();$('guide').onclick=()=>panel('guide');$('fresh').onclick=()=>panel('restart');
 $('ok').onclick=accept;$('back').onclick=title;
-$('chart').onclick=()=>panel('map');$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('hit').onclick=attack;$('toll').onclick=ring;
+$('chart').onclick=()=>panel('map');$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('dodge').onpointerdown=dodge;
+const strikeButton=$('hit');
+strikeButton.onpointerdown=e=>{
+ strikeButton.setPointerCapture(e.pointerId);startStrike(e.pointerId)
+};
+strikeButton.onpointerup=e=>endStrike(e.pointerId);
+strikeButton.onpointercancel=strikeButton.onlostpointercapture=e=>{
+ if(charge?.input===e.pointerId)charge=null
+};
+$('toll').onclick=ring;
 addEventListener('resize',resize);addEventListener('pagehide',()=>{if(mode==='play')save()});
 for(let i=0;i<48;i++){
  let len=i%6===0?46:i%2===0?39:34;
