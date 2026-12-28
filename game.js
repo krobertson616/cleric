@@ -1,11 +1,12 @@
-import {createSmite} from './smite.js?v=0.11.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.11.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.11.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.11.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.11.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.11.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.12.0';
+import {createSmite} from './smite.js?v=0.12.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.12.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.12.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.12.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.12.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.12.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.11.0';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.12.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -67,6 +68,10 @@ function init(){
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
  view=hands();holy=createSmite(view,halo);worlds=[village(),dungeon()];resize();
+ const chipGeo=new T.BoxGeometry(),gold=new T.MeshBasicMaterial({color:0xffd974}),ember=new T.MeshBasicMaterial({color:0xff632b});
+ chips=Array.from({length:36},(_,i)=>{
+  const p=new T.Mesh(chipGeo,i%3?gold:ember);p.visible=false;worlds[1].scene.add(p);return p
+ });
  shadow=foe(worlds[0].scene,true);shadow.scale.setScalar(1.17);
  tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);
  const gr=new T.RingGeometry(.98,1,80);echo=new T.Mesh(gr,new T.MeshBasicMaterial({color:0xffcb68,side:T.DoubleSide,transparent:true,depthWrite:false}));echo.rotation.x=-PI/2;
@@ -144,10 +149,13 @@ function resetEnemies(){
  obj.position.set(x,0,z);obj.visible=!S.kills.includes(id);
  if(obj.bolt)obj.bolt.visible=false;
  if(obj.warning)obj.warning.visible=false;
- return {x,z,id,obj,kind,stats,hp:stats.hp,stun:0,attack:0,aggro:false}
+ return {x,z,id,obj,kind,stats,hp:stats.hp,stun:0,attack:0,recover:0,flash:-5,intent:null,resolve:0,aggro:false}
  })
 }
 function rebuild(){
+ stamina=100;restAt=counterUntil=cueUntil=recoverUntil=freeze=hit=0;
+ perfectAt=kickTime=hurtTime=-10;swing=buffered=null;
+ for(const p of chips)p.visible=false;
  charge=null;heavySwing=false;dodgeTime=-5;
  autoFace=null;
  W=worlds[S.zone];holy.reset(W.scene);W.scene.add(echo);W.scene.add(glint);ringTime=-4;swingTime=-5;rite=0;lure=0;
@@ -208,7 +216,7 @@ function travel(zone,x,z,yaw,txt){
  rebuild();save();flash('#0a1424',1);message(txt,zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
-function clearKeys(){charge=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){charge=buffered=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
 // A menu releases the mouse deliberately. Its unlock notification can arrive
 // after the player has already closed the menu. Only pause for a live lock.
 const mouseHelp=$('mouseHelp');
@@ -349,7 +357,7 @@ function panel(type){
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[S?.zone?'Drowned Foundry':'Lowmere',type==='map'?(S.zone?mapPage(S):townMap(S)):'','Resume',null],
- guide:['How to Play',guide+'<p>Equip Holy Smite or the Mercy Bell in Inventory. Aim Smite with the crosshair. Heal villagers and defeat enemies for XP. Each level grants a skill point. Release when the charge bar turns gold for a heavy strike. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Visit Lantern Market east of the well to trade with gold from enemies. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Ring the bell to interrupt, or equip Holy Smite in Inventory. Heal villagers and defeat enemies for XP. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -366,18 +374,37 @@ function accept(){
  S.hp=maxHP();S.grace=maxGrace();travel(0,0,-11,PI,'You wake beside the shrine.');run()
  }
 }
+let stamina=100,restAt=0,counterUntil=0,cueUntil=0,dodgeStartX=0,dodgeStartZ=0;
+let swing=null,recoverUntil=0,freeze=0,kick=0,kickTime=-5,chipIndex=0,chips=[];
+let buffered=null,perfectAt=-10;
+function cue(text,seconds,danger=false){
+ $('timing').textContent=text;$('timing').classList.toggle('danger',danger);
+ cueUntil=time+seconds
+}
+function spend(cost){
+ if(!S.zone)return true;
+ if(stamina<cost){cue('Low stamina',.6,true);return false}
+ stamina-=cost;restAt=time+.55;return true
+}
+function perfectDodge(){
+ if(perfectAt===dodgeTime)return;
+ perfectAt=dodgeTime;counterUntil=time+1.85;stamina=Math.min(100,stamina+22);
+ cue('Perfect dodge  ·  +2 next hit',1.15);tone(784,.41,.18,1174);tone(1174,.35,.12,1568,.072)
+}
 const dodgeDuration=.27,dodgeCooldown=()=>S.skills.includes('step') ? .7 : 1,dodgeDistance=3.2;
 let charge=null,heavySwing=false,dodgeTime=-5,dodgeX=0,dodgeZ=0;
 const chargeLevel=()=>charge?clamp((time-charge.start)/attributes().charge,0,1):0;
 function startStrike(input){
- if(mode!=='play'||charge)return;
- charge={input,start:time,ready:false}
+ if(mode!=='play'||charge||time-dodgeTime<.12)return;
+ charge={input,start:Math.max(time,recoverUntil),ready:false}
 }
 function endStrike(input){
  if(charge?.input!==input)return;
  const heavy=chargeLevel()>=1;
  charge=null;
- if(mode==='play')attack(heavy)
+ if(mode!=='play')return;
+ if(time<recoverUntil&&recoverUntil-time<.16)buffered={heavy};
+ else attack(heavy)
 }
 function movement(){
  const forward=+keys.has('KeyW')-keys.has('KeyS')-walkZ;
@@ -387,6 +414,8 @@ function movement(){
 }
 function dodge(){
  if(mode!=='play'||!grounded||time-dodgeTime<dodgeCooldown())return;
+ if((swing&&!swing.struck)||!spend(22))return;
+ dodgeStartX=S.x;dodgeStartZ=S.z;buffered=null;
  const {x,z,len}=movement();
  // Lock in the direction on the first frame, including when looking around.
  dodgeX=len>.05?x/len:Math.sin(S.yaw);
@@ -405,6 +434,25 @@ function dodgeStep(dt){
  return true
 }
 function combatHUD(){
+ $('stamina').hidden=!S.zone;
+ $('stamina').firstElementChild.style.transform='scaleX('+stamina/100+')';
+ $('stamina').classList.toggle('low',stamina<22);
+ $('timing').hidden=time>=cueUntil;
+ $('contact').hidden=time>=hit;
+ const danger=S.zone&&foes.some(e=>{
+  if(!e.obj.visible)return false;
+  if(e.kind==='wraith'){
+   const b=e.obj.bolt;
+   return b.visible&&near(b.position.x,b.position.z)<1.88&&
+    (S.x-b.position.x)*b.dx+(S.z-b.position.z)*b.dz>0
+  }
+  const a=e.intent;
+  if(!a)return false;
+  if(e.kind==='warden'&&Math.hypot(S.x-a.x,S.z-a.z)>=a.radius)return false;
+  const travel=e.kind==='hound'?.21*Math.max(0,1-Math.sqrt(.65/Math.max(a.travel,.65))):0;
+  return a.release+travel-time<.2
+ });
+ $('aim').style.boxShadow=danger?'0 0 0 4px #e94127,0 0 14px 6px #ff4b18':time<counterUntil?'0 0 0 3px #ffce58,0 0 14px 6px #ffb435':'0 0 3px #000';
  const level=chargeLevel(),ready=level>=1;
  const meter=$('charge'),evade=$('evade');
  meter.hidden=level<.14;
@@ -420,7 +468,7 @@ function combatHUD(){
 function damage(n){
  if(time-dodgeTime<.22)return;
  if(time-hurtTime<.68||mode!=='play'||(S.cured&&!S.zone))return;
- S.hp=Math.max(0,S.hp-Math.max(1,n-attributes().guard));hurtTime=time;flash('#b10014',.47);tone(110,.37,.4,33);sync();
+ S.hp=Math.max(0,S.hp-Math.max(1,n-attributes().guard));hurtTime=time;kickTime=time;kick=-.058;flash('#b10014',.47);tone(110,.37,.4,33);sync();
  if(!S.hp)panel('death')
 }
 function mend(){
@@ -438,25 +486,72 @@ function hurtFoe(e,n){
  if(drain)S.hp=Math.min(maxHP(),S.hp+drain);
  sync();save();growl()
 }
+// Resolve a swing when the weapon crosses the reticle. Its stats and
+// timing belong to the weapon held at release, even if a menu opens.
 function attack(heavy=false){
+ if(mode!=='play'||time<recoverUntil||time-dodgeTime<.17)return;
+ if(!spend(heavy?28:14))return;
  const weapon=attributes();
- if(time-swingTime<(heavySwing?weapon.speed+.23:weapon.speed))return;
  charge=null;heavySwing=heavy;swingTime=time;
- if(heavy){tone(330,.31,.27,38,0,'triangle');tone(92,.44,.32,25,.05)}
- else tone(200,.23,.12,44,0,'triangle');
- let connected=false;
- if(S.zone){
- for(let e of foes){
- let d=near(e.x,e.z);
- if(!e.obj.visible||d>weapon.reach||!sight(e.x,e.z)||((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))<.25*d)continue;
- hurtFoe(e,weapon.damage*(heavy?(S.skills.includes('wrath')?4:3):1));
- if(e.kind!=='warden')e.stun=Math.max(e.stun,time+(heavy?1:.4));e.aggro=true;connected=true;
+ const lead=(heavy?.115:.046)+weapon.speed*.22;
+ const duration=weapon.speed+(heavy?.31:.09);
+ recoverUntil=time+duration;
+ swing={weapon,heavy,lead,duration,struck:false,mult:heavy?(S.skills.includes('wrath')?4:3):1};
+ tone(heavy?290:220,lead+.15,heavy?.22:.13,42,0,'triangle');
+ // A ritual interaction should not require a precision melee hit.
+ if(!S.zone&&rite===2&&near(0,-9.28)<3.35){
+  rite=3;message('The tether breaks. Banish the shadow.','The Drowner',3)
+ }else if(S.zone&&S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure)summon()
+}
+function landSwing(){
+ const {weapon,heavy,mult}=swing;
+ swing.struck=true;
+ if(!S.zone)return;
+ const targets=[];
+ for(const e of foes){
+  const d=near(e.x,e.z);
+  if(!e.obj.visible||d>weapon.reach||!sight(e.x,e.z))continue;
+  const dot=((S.x-e.x)*Math.sin(S.yaw)+(S.z-e.z)*Math.cos(S.yaw))/Math.max(.01,d);
+  if(d>.52&&dot<(heavy?.46:.77))continue;
+  targets.push({e,d,score:dot-.14*d})
  }
- if(S.blessed&&!S.shell&&near(0,-2.12)<2.75&&!lure){summon();connected=true}
- }else if(rite===2&&near(0,-9.28)<3.35){
- rite=3;connected=true;message('The tether breaks. Banish the shadow.','The Drowner',3)
+ targets.sort((a,b)=>b.score-a.score);
+ if(!targets.length)return;
+ const counter=time<counterUntil;
+ counterUntil=0;
+ for(const {e,d} of targets.slice(0,heavy?3:1)){
+  e.aggro=true;
+  const bonus=counter&&e===targets[0].e?2:0;
+  hurtFoe(e,weapon.damage*mult+bonus);
+  fragments(e,heavy||counter);
+  if(e.obj.visible&&e.kind!=='warden'){
+   if(heavy||bonus)interrupt(e,time+.54);
+   e.push=heavy?.92:bonus?.7:.12;
+   e.pushX=(e.x-S.x)/Math.max(d,.01);e.pushZ=(e.z-S.z)/Math.max(d,.01)
+  }
  }
- if(connected){if(heavy)tone(64,.53,.42,28);tone(107,.29,.42,46,0,'square');hit=time+(heavy?.34:.2);flash(heavy?'#ffae3e':'#ffd283',heavy?.3:.16)}
+ const crush=heavy||counter;
+ hit=time+(crush?.26:.15);freeze=crush?.076:.038;
+ kick=crush?.048:.021;kickTime=time;
+ $('contact').classList.toggle('crush',crush);
+ tone(crush?112:166,.35,.42,28,0,'triangle');tone(73,.28,.32,27);
+ tone(440,.08,.14,77,0,'square');tone(crush?920:680,.19,.09,320,.026);
+ if(counter)cue('Counterstrike  +2',.78)
+}
+function fragments(e,strong){
+ for(let i=0;i<(strong?13:7);i++){
+  const p=chips[chipIndex++%chips.length],angle=i*2.4,dir=Math.sin(angle);
+  p.visible=true;p.position.set(e.x,(e.stats.size*.59),e.z);
+  p.vx=dir*(1+i%4);p.vz=Math.cos(angle)*2.7;p.vy=1.4+i%5;
+  p.life=.18+.05*(i%4)
+ }
+}
+function updateChips(dt){
+ for(const p of chips)if(p.visible){
+  p.life-=dt;p.visible=p.life>0;
+  p.vy-=17*dt;p.position.x+=dt*p.vx;p.position.z+=dt*p.vz;p.position.y+=dt*p.vy;
+  p.scale.set(.026,.065,.026).multiplyScalar(Math.min(1,p.life*9));p.rotation.z+=dt*13
+ }
 }
 function summon(){lure=time;chime(155);growl();message('The Drowner lunges at the sound.','The casting mold',2)}
 function pulse(range,healing=false){
@@ -464,23 +559,31 @@ function pulse(range,healing=false){
  for(const e of foes){
   if(!e.obj.visible||near(e.x,e.z)>=range||!sight(e.x,e.z))continue;
   const duration=healing?2:e.kind==='warden'?(longer?1.32:.92):(longer?3.5:2.5);
-  e.aggro=true;e.stun=Math.max(e.stun,time+duration);
-  if(e.windup){e.windup=0;e.obj.warning.visible=false}
+  e.aggro=true;
+  // A second bell during a stun or its recovery can still deal damage,
+  // but cannot keep an enemy permanently out of the fight.
+  if(healing||time>=e.resolve||e.kind==='warden'){
+   interrupt(e,time+duration);e.resolve=e.stun+1.7
+  }else cue('Resisted',.52,true)
   if(!healing&&S.skills.includes('toll'))hurtFoe(e,1)
  }
 }
 function useOffhand(){
  if(mode!=='play')return;
  if(S.offhand!=='smite')return ring();
+ if(S.zone&&stamina<18){cue('Low stamina',.6,true);return}
  if(!holy.launch(cam,time,S.skills))return;
+ spend(18);
  tone(240,.26,.2,940,0,'triangle');tone(1046,.52,.13,522,.05);
  tone(1568,.48,.08,1046,.085)
 }
 function smiteImpact(e,amount,jump){
  if(!e){tone(360,.19,.05,110);return}
  e.aggro=true;
- if(e.kind!=='warden')e.stun=Math.max(e.stun,time+.24);
- hurtFoe(e,amount);hit=time+.23;
+ const counter=!jump&&time<counterUntil;
+ if(counter){counterUntil=0;cue('Counterstrike  +2',.78)}
+ hurtFoe(e,amount+(counter?2:0));hit=time+.19;
+ $('contact').classList.toggle('crush',counter);
  if(jump){tone(784*1.26**jump,.36,.12,1046*1.26**jump,jump*.045);return}
  tone(112,.26,.22,48,0,'triangle');tone(784,.39,.16,1568)
 }
@@ -490,7 +593,7 @@ function ring(){
  if(S.zone){
  pulse(radius());
  if(!S.shell&&S.blessed&&S.z>-3.6&&Math.abs(S.x)<4.1&&!lure)summon();
- else if(foes.some(e=>e.obj.visible&&e.stun>time))message('Strike while they stagger.','Mercy Bell',1.8)
+
  }else if(!S.free&&S.ward&&!rite&&near(0,-9.28)<2.95){
  rite=1;face(0,-15.1,-.1);sealTime=time;growl();message('The shadow tears free. Strike when it reaches the seal.','Tomas',2.8)
  }else if(!S.cured&&near(4.3,-2.8)<5){tone(176,2,.33,50,.5);message('“Let me in.” It speaks with your voice.','Beneath the well',3)}
@@ -548,7 +651,7 @@ function interact(which){
  case 'belfry':chime(174);message('A deep note rolls over the rooftops.','South bell',2.4);break;
  case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Chapel altar');break;
  case 'mill':
- travel(1,-7.6,13.25,0,S.offhand==='smite'?'Aim at the husk and cast Holy Smite. The forge lies to the left.':'Ring to stun the husk. Take the left arch to the forge for loot.');break;
+ travel(1,-7.6,13.25,0,'Dodge as the enemy flashes red. A perfect dodge empowers your next hit.');break;
  case 'river':travel(1,7.6,13.25,0,'Ring to stun the husk. Take the right arch into the archives for loot.');break;
  case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
  case 'backRiver':travel(0,13,-6.3,PI/2,'A whisper rises from the well.');break;
@@ -648,17 +751,20 @@ function slide(o,dx,dz){
 function updateCamera(moving){
  const dip=reduce?0:Math.sin(PI*clamp((time-dodgeTime)/dodgeDuration,0,1));
  const bob=reduce?0:Math.sin(moveTime)*.033;
- player.set(S.x,1.65+feet-.105*dip+(moving?bob:0),S.z);cam.rotation.set(S.pitch,S.yaw,0);cam.updateMatrixWorld();
+ player.set(S.x,1.65+feet-.105*dip+(moving?bob:0),S.z);const recoil=reduce?0:kick*Math.max(0,1-(time-kickTime)/.25)**2;
+ cam.rotation.set(S.pitch+recoil,S.yaw,recoil*.4);cam.updateMatrixWorld();
  // Both illustrated arms pivot about the outside edges of the viewport.
  const a=cam.aspect,sway=moving?bob*.47:0;
  const inertia=reduce?0:clamp(verticalSpeed*.005,-.04,.04);
- const phase=clamp((time-swingTime)/Math.min(heavySwing?.54:.4,attributes().speed),0,1);
- const strike=Math.sin(PI*phase)**2*(heavySwing?1.36:1);
- const wind=Math.max(chargeLevel(),heavySwing?Math.max(0,1-phase*4):0);
+ const age=time-swingTime;
+ const load=swing?clamp(age/swing.lead,0,1):0;
+ const follow=swing?clamp((age-swing.lead)/(swing.duration-swing.lead),0,1):0;
+ const strike=swing?(load**3)*(1-follow*follow*(3-2*follow))*(heavySwing?1.36:1):0;
+ const wind=Math.max(chargeLevel(),swing?(heavySwing?1-load**2:.31*Math.sin(PI*load)):0);
  const toll=clamp(1-(time-ringTime)*1.1,0,1);
  const l=view.left,r=view.right,h=Math.min(.98,a*.71);
  const lift=.14*toll,twist=Math.sin(toll*13)*toll*.23;
- const turn=strike*.86-.43*wind;
+ const turn=strike*.73-.43*wind;
  r.material.color.setHex(chargeLevel()===1?0xffbf65:0xffffff);
  l.scale.set(h/a,h,1);l.rotation.z=twist;
  l.position.set(-1+(.44*h-.34*Math.abs(twist)+sway)/a,-1+.56*h+sway+lift-inertia-dip*.09,0);
@@ -672,9 +778,15 @@ function updateCamera(moving){
  const pull=original ? -.07 : weapon==='hammer' ? .32 : weapon==='mace' ? .16 : .015;
  // Enlarge the blade and grip together, anchoring the cuff below the HUD.
  r.scale.set(h*(original?1.15:.98)/a,h*(original?1.15:1.96),1);r.rotation.z=turn;
- r.position.set(1-(h*(original?.53:.52)+strike*.33+sway+pull*wind)/a,-1+h*(original?.52:.71)-sway-(heavySwing?.335:.54)*strike-inertia+.135*wind-dip*.12,0)
+ r.position.set(1-(h*(original?.53:.52)+strike*(original?.69:.52)+sway+pull*wind)/a,-1+h*(original?.52:.71)-sway-(original?.085:.16)*strike-inertia+.135*wind-dip*.12,0)
 }
 function updateHero(dt){
+ if(time>=restAt&&(!charge||stamina<28))stamina=Math.min(100,stamina+37*dt);
+ if(swing&&!swing.struck&&time>=swingTime+swing.lead)landSwing();
+ if(swing&&time>=recoverUntil)swing=null;
+ if(buffered&&time>=recoverUntil){
+  const next=buffered;buffered=null;attack(next.heavy)
+ }
  const dir=k=>+keys.has(k);
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k))||walkX||walkZ)autoFace=null;
  if(autoFace){
@@ -688,7 +800,8 @@ function updateHero(dt){
   charge.ready=true;tone(480,.24,.12,720);tone(960,.3,.09,960,.055)
  }
  const {x,z,len}=movement(),dodging=dodgeStep(dt);
- const speed=(dir('KeyC')?6.4:3.92)*dt/Math.max(len,1);
+ const burden=S.zone?(swing?(heavySwing?.45:.7):charge?.62:1):1;
+ const speed=(dir('KeyC')?6.4:3.92)*burden*dt/Math.max(len,1);
  if(!dodging&&len>.05){
   slide(S,x*speed,z*speed);
   if(grounded)moveTime+=speed*len*2.44;
@@ -707,48 +820,40 @@ function sight(x,z){
 function cast(e,face){
  const b=e.obj.bolt;
  b.visible=true;b.position.set(e.x,1.04,e.z);
- b.dx=Math.sin(face)*4.6;b.dz=Math.cos(face)*4.6;b.end=time+3;
+ b.dx=Math.sin(face)*7.2;b.dz=Math.cos(face)*7.2;b.end=time+3;
  tone(740,.66,.15,133)
 }
+function strikeHero(e,inside){
+ if(!sight(e.x,e.z))return false;
+ const touch=inside(S.x,S.z);
+ if(time-dodgeTime<.22&&(touch||inside(dodgeStartX,dodgeStartZ))){
+  perfectDodge();return true
+ }
+ if(touch){damage(e.stats.damage);return true}
+ return false
+}
 function combat(dt){
+ updateChips(dt);
  for(const chest of W.treasure){
   chest.spark.position.y=1.52+Math.sin(3*time)*.13;chest.spark.rotation.y=time*2
  }
+ const context={hero:S,dt,time,foes,sight,slide,cast,tone,strike:strikeHero};
  for(const e of foes){
- const {obj,kind,stats}=e,b=obj.bolt,warning=obj.warning;
- if(b?.visible){
-  const p=b.position;p.x+=b.dx*dt;p.z+=b.dz*dt;
-  if(time>b.end||!open(p.x,p.z,.09,1.04))b.visible=false;
-  else if(near(p.x,p.z)<.52&&feet<1.16){b.visible=false;damage(stats.damage)}
- }
- if(!obj.visible)continue;
- const d=near(e.x,e.z),face=Math.atan2(S.x-e.x,S.z-e.z);
- const sees=d<(e.aggro?13:kind==='husk'?6.3:9.6)&&sight(e.x,e.z);
- if(sees)e.aggro=true;
- else if(d>13)e.aggro=false;
- obj.rotation.y=face;obj.rotation.x=e.flash>time?-.48:e.stun>time?-.27:0;
- obj.scale.setScalar(e.flash>time?.9:1);
- obj.body.material.color.setHex(e.flash>time?0xff6455:e.stun>time?0x98deff:e.windup?0xff7232:0xffffff);
- obj.health.visible=e.aggro;obj.health.children[1].scale.x=e.hp/stats.hp;
- if(e.windup){
-  if(time>=e.windup){
-   e.windup=0;warning.visible=false;
-   if(d<3&&sees)damage(stats.damage);
-   tone(96,.5,.45,24,0,'triangle')
+  const b=e.obj.bolt;
+  if(b?.visible){
+   const p=b.position;p.x+=b.dx*dt;p.z+=b.dz*dt;
+   if(time>b.end||!open(p.x,p.z,.09,1.04))b.visible=false;
+   else if(feet<1.16){
+    if(time-dodgeTime<.22&&Math.hypot(p.x-dodgeStartX,p.z-dodgeStartZ)<.55){
+     b.visible=false;perfectDodge()
+    }else if(near(p.x,p.z)<.53){
+     b.visible=false;
+     if(time-dodgeTime<.22)perfectDodge();else damage(e.stats.damage)
+    }
+   }
   }
- }else if(sees&&e.stun<time){
-  if(d>(b?7:warning?2.2:1.32)){
-   slide(e,Math.sin(face)*stats.speed*dt,Math.cos(face)*stats.speed*dt)
-  }else if(time>e.attack){
-   e.attack=time+stats.delay;
-   if(b)cast(e,face);
-   else if(warning){
-    e.windup=time+.85;warning.position.set(e.x,.15,e.z);warning.visible=true;
-    growl();message('Dodge out of the red circle!','Vault Warden',.86)
-   }else damage(stats.damage)
-  }
- }
- obj.position.set(e.x,.055+(b?.22:.05)*Math.sin((b?3:6)*time+e.id)+(b?.24:0),e.z);
+  if(e.obj.visible)advanceEnemy(e,context);
+  if(mode!=='play')return
  }
  W.valve.rotation.z=S.valve?1.2:0;W.mold.rotation.z=lure?Math.sin((time-lure)*9)*.32:0;
  if(!S.shell){
@@ -807,7 +912,9 @@ function hud(){
  target.project(cam);
  let edge=behind||Math.abs(target.x)>.91;
  let xx=edge?side*.89:target.x,yy=edge?0:clamp(target.y,-.48,.61);
- m.hidden=d<2.35||!!lure||fightingWarden;m.classList.toggle('edge',edge);
+ const closeFight=S.zone&&foes.some(e=>e.obj.visible&&e.aggro&&near(e.x,e.z)<6&&sight(e.x,e.z));
+ $('hud').classList.toggle('fighting',!!closeFight);
+ m.hidden=closeFight||d<2.35||!!lure||fightingWarden;m.classList.toggle('edge',edge);
  m.style.left=(50+50*xx)+'%';m.style.top=(50-50*yy)+'%';
  m.firstElementChild.style.transform='rotate('+(edge&&side<0?-135:45)+'deg)';
  m.lastElementChild.textContent=Math.round(d)+' m';
@@ -835,7 +942,9 @@ function loop(ts){
  // Bound individual movement steps so slow devices cannot skip through walls.
  const interval=Math.min(.29,elapsed),n=Math.max(1,Math.ceil(interval/.035));
  for(let i=0;i<n&&mode==='play';i++){
-  const dt=interval/n;time+=dt;updateHero(dt);
+  const held=Math.min(freeze,interval/n);freeze-=held;
+  const dt=interval/n-held;if(dt<=0)continue;
+  time+=dt;updateHero(dt);
   holy.update(dt,S.zone,foes,open,smiteImpact);
   if(S.zone)combat(dt);else overworld(dt);
  }

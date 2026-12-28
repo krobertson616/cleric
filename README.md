@@ -9,6 +9,13 @@ Use WASD to move and the mouse to look. If the cursor stays visible after closin
 
 Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
+## Foundry combat
+Time attacks around the enemy’s windup. The yellow bar beneath its health fills before a strike. When the crosshair glows red, dodge a melee attack or slam. Dodge a wraith shot as it reaches you. A dodge in the last 0.22 seconds refunds its stamina cost and gives your next melee or direct Smite hit +2 damage for 1.85 seconds.
+
+- Light attacks hit one enemy. A charged swing sweeps up to three, knocks them back and interrupts ordinary enemies. Stay facing the target until the weapon connects.
+- In the dungeon, the green bar shows stamina. Light attacks cost 14, heavy attacks 28, dodges 22 and Holy Smite 18. It regenerates after a short break. The bell and Mend work when exhausted.
+- Husks step into their blows. Sidestep a hound’s pounce and strafe after a wraith takes aim. Ordinary enemies briefly resist repeated bell stuns. The Warden targets distant players with a ground strike and slams faster below half health. Leave the circle or interrupt with the bell.
+
 ## Holy Smite
 Open Inventory with I and select Holy Smite in the Off hand row. Aim with the crosshair and press Q, right-click or tap the star on touch screens. The base bolt hits the first enemy in its path for 2 damage, stops at walls and travels up to 18 m. It costs no Grace. The light above your palm brightens when the cooldown ends. Kills award the usual gold and XP.
 

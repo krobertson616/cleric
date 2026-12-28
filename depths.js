@@ -10,10 +10,10 @@ export const spawns=[
  [0,-23,'warden']
 ];
 export const enemies={
- husk:{hp:3,speed:1.46,damage:13,delay:1.8,size:1.93},
- hound:{hp:2,speed:3.25,damage:9,delay:1.2,size:1.67,frame:0},
- wraith:{hp:3,speed:1.35,damage:15,delay:2.65,size:2.35,frame:1},
- warden:{hp:16,speed:1.92,damage:32,delay:2.3,size:3.4,frame:2}
+ husk:{hp:5,speed:2.1,damage:18,delay:1.12,size:1.93},
+ hound:{hp:3,speed:3.75,damage:13,delay:1.1,size:1.67,frame:0},
+ wraith:{hp:4,speed:1.85,damage:17,delay:1.75,size:2.35,frame:1},
+ warden:{hp:26,speed:2.38,damage:32,delay:1.65,size:3.4,frame:2}
 };
 export const rooms=[
  {name:'Cinder Forge',x:-21,z:13,id:'mace',item:'Ember Mace',benefit:'+1 damage per strike'},

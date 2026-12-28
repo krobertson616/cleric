@@ -1,6 +1,6 @@
-import {populate} from './lowmere.js?v=0.11.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.11.0';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.11.0';
+import {populate} from './lowmere.js?v=0.12.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.12.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.12.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -570,10 +570,16 @@ export function dungeon(){
   halo(h.bolt,0,0,0,1.54,0x2bcaff,.96)
  }
  if(kind==='warden'){
-  h.warning=hoop(scene,0,.14,0,3,.074,bright(0xff491a),48);h.warning.rotation.x=PI/2
+  h.warning=hoop(scene,0,.14,0,3,.074,bright(0xff491a),48);h.warning.rotation.x=-PI/2;
+  h.warning.fill=mesh(h.warning,new T.RingGeometry(.88,1,48),new T.MeshBasicMaterial({
+   color:0xff6d23,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide
+  }),0,0,0)
  }
  const bar=h.health=group(h,0,size+.13,0);
- box(bar,0,0,0,1.06,.095,.04,iron);box(bar,0,0,.035,1,.046,.015,bright(0xfd7551));return h
+ box(bar,0,0,0,1.06,.095,.04,iron);box(bar,0,0,.035,1,.046,.015,bright(0xfd7551));
+ h.tell=box(bar,0,-.085,.035,1,.036,.015,bright(0xffdb63));h.tell.visible=false;
+ h.flare=halo(h,0,size*.64,.21,.6,kind==='wraith'?0x65dfff:0xff5b12,.8);h.flare.visible=false;
+ return h
  });batch(g);return W
 }
 // Hammer marks and engraved bands for the hanging bronze bell.
