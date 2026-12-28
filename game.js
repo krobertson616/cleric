@@ -1,13 +1,13 @@
-import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.1';
-import {advanceEnemy,interrupt} from './battle.js?v=0.13.1';
-import {createSmite} from './smite.js?v=0.13.1';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.1';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.13.1';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.1';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.1';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.1';
+import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.2';
+import {advanceEnemy,interrupt} from './battle.js?v=0.13.2';
+import {createSmite} from './smite.js?v=0.13.2';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.2';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.13.2';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.2';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.2';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.2';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.1';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.2';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -1036,7 +1036,7 @@ function combat(dt){
 }
 function overworld(dt){
  walkTown(W,S,dt);
- W.horse.body.position.y=1+.015*Math.sin(time*2.1);
+ W.horse.head.rotation.z=-.52+(reduce?0:.022*Math.sin(time*1.57));
  W.horse.visible=!S.riding&&near(S.horse.x,S.horse.z)>.62;
  W.scene.fog.density=.023-.009*clamp((Math.max(Math.abs(S.x)-34,Math.abs(S.z-5)-20))/18,0,1);
  for(const f of W.beacons){

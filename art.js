@@ -58,7 +58,7 @@ export const itemIcons=Array.from({length:16},(_,i)=>{
 const stalls=makeSheet(market,176);
 export const merchants=stalls.slice(3).map(tex=>tex.image.toDataURL?.());
 for(let n=0;n<4;n++)itemIcons.push(frame(wares,512+n%2*512,n<2?0:512,512,512,96).image.toDataURL?.());
-const travelArt=[frame(rider,10,12,604,561,185),frame(rider,688,18,505,580,146),
+const travelArt=[null,frame(rider,688,18,505,580,146),
  frame(rider,90,635,448,604,150),frame(rider,605,642,643,565,248)];
 export const shieldIcon=travelArt[2].image.toDataURL?.();
 const offhands={shield:travelArt[2],mercy:cast[4],smite:frame(palm,0,0,320,320,144)};
@@ -115,12 +115,8 @@ export function sculpt(g,kind,id,x,y,z,w,h,depth){
   const gy=dist[k+stride]+dist[k+stride+1]-dist[k]-dist[k+1];
   const inset=Math.max(0,1-t*3)/Math.max(1,Math.hypot(gx,gy));
   const r=depth*.5*Math.sqrt(t*(2-t)),index=pts.length/3;
-  // The mount's near and far legs are distinct, narrower silhouettes
-  // below the saddle blanket. Separate the pairs across its stance.
-  const leg=kind==='travel'?T.MathUtils.smoothstep(j/rows,.58,.77):0;
-  const offset=leg*(i/cols<.31||i/cols>.76?.118:-.118);
   for(const side of [1,-1]){
-   pts.push(i/cols-.5,.5-j/rows,offset+side*r*(1-leg*.68));
+   pts.push(i/cols-.5,.5-j/rows,side*r);
    uv.push((i+gx*inset)/cols,1-(j+gy*inset)/rows)
   }
   corners.set(k,index);return index
