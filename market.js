@@ -1,5 +1,5 @@
-import {merchants} from './art.js?v=0.13.5';
-import {items,prices,owned,comparison,icon} from './inventory.js?v=0.13.5';
+import {merchants} from './art.js?v=0.13.6';
+import {items,prices,owned,comparison,icon} from './inventory.js?v=0.13.6';
 
 export const vendors=[
  {name:'Garrick',role:'Weaponsmith',x:21.35,stock:['frost','sword','mace','hammer'],line:'A quick blade or a heavy blow? Try the balance.'},
@@ -17,7 +17,7 @@ function quote(s,vendor,id,selling){
  let error='';
  if(selling){
   if(!n)error='None to sell';
-  else if(s.equipment[items[id].slot]===id)error='Equipped'
+  else if(s.equipment[items[id].slot]===id&&!(s.mainFire&&items[id].slot==='Weapon'))error='Equipped'
  }else if(n&&!items[id].key)error='Already owned';
  else if(s.gold<price)error='Need '+(price-s.gold)+' more gold';
  return {price,error}
@@ -27,7 +27,10 @@ export function trade(s,vendor,id,selling){
  if(error)return {ok:false,text:error};
  const step=selling?-1:1;
  if(items[id].key)s.potions[id]+=step;
- else if(selling)s.gear.splice(s.gear.indexOf(id),1);
+ else if(selling){
+  s.gear.splice(s.gear.indexOf(id),1);
+  if(id===s.equipment.Weapon)s.equipment.Weapon='club'
+ }
  else s.gear.push(id);
  s.gold-=step*price;
  return {ok:true,text:(selling?'Sold ':'Bought ')+items[id].name+' for '+price+' gold.'}

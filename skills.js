@@ -1,5 +1,5 @@
-import {defenders} from './marches.js?v=0.13.5';
-import {spawns} from './depths.js?v=0.13.5';
+import {defenders} from './marches.js?v=0.13.6';
+import {spawns} from './depths.js?v=0.13.6';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];

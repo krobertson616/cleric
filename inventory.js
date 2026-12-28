@@ -1,7 +1,7 @@
-import {fireRange,fireInterval} from './fire.js?v=0.13.5';
-import {smiteStats} from './smite.js?v=0.13.5';
-import {itemIcons,shieldIcon} from './art.js?v=0.13.5';
-import {spawns} from './depths.js?v=0.13.5';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.13.6';
+import {smiteStats} from './smite.js?v=0.13.6';
+import {itemIcons,shieldIcon} from './art.js?v=0.13.6';
+import {spawns} from './depths.js?v=0.13.6';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -40,9 +40,10 @@ export function owned(s,id){
 }
 
 export function kit(){
- return {offhand:'mercy',gold:25,gear:[...starter],equipment:{...basic},potions:{red:2,blue:1}}
+ return {mainFire:false,offhand:'mercy',gold:25,gear:[...starter],equipment:{...basic},potions:{red:2,blue:1}}
 }
 export function restoreKit(s,previous){
+ s.mainFire=s.mainFire===true;
  if(!['smite','shield','fire'].includes(s.offhand))s.offhand='mercy';
  // Award old checkpoints the same gold as new runs, once.
  if(!Number.isFinite(previous.gold)){
@@ -93,7 +94,8 @@ export function storeTreasure(s,id){
   if(owned(s,id)){
    coins=prices[id]/2;s.gold+=coins
   }else{
-   s.gear.push(id);s.equipment[slot]=id;
+   s.gear.push(id);
+   if(slot!=='Weapon'||!s.mainFire)s.equipment[slot]=id;
    if(id==='mail')s.hp+=25;
    if(id==='book')s.grace++;
    if(id==='crown')s.gear.push('hammer')
@@ -104,9 +106,10 @@ export function storeTreasure(s,id){
  s.potions[drop]++;cap(s);
  return {potion:items[drop].name,coins}
 }
+const equipped=(s,id)=>s.equipment[items[id].slot]===id&&!(items[id].slot==='Weapon'&&s.mainFire);
 function nextGear(s,id){
  const slot=items[id].slot;
- return {...s.equipment,[slot]:s.equipment[slot]===id?fallback[slot]||null:id}
+ return {...s.equipment,[slot]:equipped(s,id)?fallback[slot]||null:id}
 }
 function blocked(s,id){
  const item=items[id],limit=stats(s.equipment,s.skills);
@@ -115,7 +118,7 @@ function blocked(s,id){
   if(!s.potions[id])return 'Out of stock';
   if(id==='red'?s.hp>=limit.hp:s.grace>=limit.grace)return id==='red'?'Health full':'Grace full'
  }
- if(fallback[item.slot]===id&&s.equipment[item.slot]===id)return 'Equipped';
+ if(fallback[item.slot]===id&&equipped(s,id))return 'Equipped';
  return ''
 }
 export function useItem(s,id){
@@ -127,7 +130,9 @@ export function useItem(s,id){
   s[key]+=id==='red'?50:2;cap(s);s.potions[id]--;
   return {ok:true,text:'Restored '+(s[key]-before)+(id==='red'?' health':' Grace')}
  }
- s.equipment=nextGear(s,id);cap(s);
+ s.equipment=nextGear(s,id);
+ if(item.slot==='Weapon')s.mainFire=false;
+ cap(s);
  return {ok:true,text:item.name+(s.equipment[item.slot]===id?' equipped':' removed')}
 }
 export const itemName=id=>items[id].name;
@@ -139,50 +144,61 @@ const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
 export function comparison(s,id){
  const item=items[id],slot=item.slot,current=stats(s.equipment,s.skills);
  if(!slots.includes(slot))return '';
- const active=s.equipment[slot]===id;
+ const active=equipped(s,id);
  const target=stats({...s.equipment,[slot]:id},s.skills);
  const keys=slot==='Weapon'?['damage','speed','reach','charge']:
   Object.keys(statLabels).filter(k=>current[k]!==target[k]);
  return keys.map(k=>{
   const better=(target[k]>current[k])!==['speed','charge','ring'].includes(k);
-  const change=!active&&target[k]!==current[k];
+  const change=!active&&target[k]!==current[k]&&!(slot==='Weapon'&&s.mainFire);
   return '<p class="compare">'+statLabels[k]+'<span class="'+(change?(better?'gain':'loss'):'')+'">'+
    (change?current[k]+' → ':'')+target[k]+(units[k]||'')+'</span></p>'
  }).join('')
 }
 export const icon=id=>'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
-function offhandChoice(s,st,smite){
- const active=s.offhand==='smite';
+const flameIcon='<svg class="fireIcon" aria-hidden="true"><use href="#holyFlame"/></svg>';
+function handChoices(s,st,smite){
+ const active=s.offhand==='smite',spell=fireStats(s),dual=dualFire(s);
+ const weapon=s.equipment.Weapon;
+ const main=(id,title,art,on)=>'<button data-mainhand="'+id+'" aria-pressed="'+on+'">'+art+
+  '<strong>'+title+'</strong><i>'+(on?'✓':'')+'</i></button>';
+ const hint=dual?'Dual cast · '+spell.damage/fireInterval+' dmg/s · '+spell.range+' m · '+spell.cost/fireInterval+' stamina/s':
+  'Equip Holy Fire in both hands for a stronger stream.';
  const choice=(id,title,art,detail,on)=>'<button data-offhand="'+id+'" aria-pressed="'+on+'">'+art+
   '<span><strong>'+title+'</strong><small>'+detail+'</small></span><i>'+(on?'✓':'')+'</i></button>';
- return '<section class="offhands"><h3>Off hand</h3>'+
+ return '<section class="offhands mainChoice" aria-label="Main hand"><h3>Main hand</h3>'+
+  main('weapon',items[weapon].name,icon(weapon),!s.mainFire)+main('fire','Holy Fire',flameIcon,s.mainFire)+
+  '<span class="castHint'+(dual?' dual':'')+'">'+hint+'</span></section>'+
+  '<section class="offhands secondaryChoice" aria-label="Off hand"><h3>Off hand</h3>'+
   choice('mercy','Mercy Bell',icon('bell'),'Stun · '+st.range+' m · '+st.ring+' s',s.offhand==='mercy')+
+  choice('fire','Holy Fire',flameIcon,'Hold · '+spell.range+' m cone',s.offhand==='fire')+
   choice('smite','Holy Smite','<img alt="" src="art/smite.webp">',smite.damage+' dmg · '+smite.range+' m · '+smite.cooldown+' s'+(smite.jumps?' · '+(smite.jumps+1)+' targets':''),active)+
-  choice('fire','Holy Fire','<svg class="fireIcon" aria-hidden="true"><use href="#holyFlame"/></svg>','Hold · '+fireRange+' m cone',s.offhand==='fire')+
   choice('shield','Vigil Shield','<img alt="" src="'+shieldIcon+'">','Hold to block · Time to parry',s.offhand==='shield')+'</section>'
 }
 export function inventoryPage(s,id,note=''){
- const selected=items[id],e=s.equipment,active=e[selected.slot]===id,available=owned(s,id);
+ const selected=items[id],e=s.equipment,active=equipped(s,id),available=owned(s,id);
  const smite=smiteStats(s.skills),st=stats(e,s.skills),reason=available?blocked(s,id):'Not collected';
  const action=reason||(selected.key?'Drink potion':active?'Unequip':'Equip');
  const equipment=slots.map(slot=>{
+  if(slot==='Weapon'&&s.mainFire)return '<button class="worn" data-mainhand="fire">'+flameIcon+'<span><small>Main hand</small>Holy Fire</span></button>';
   const worn=e[slot],show=worn||Object.keys(items).find(k=>items[k].slot===slot);
   return '<button class="worn" data-item="'+show+'">'+(worn?icon(worn):'<i>◇</i>')+
    '<span><small>'+(slot==='Bell'?'Bell fitting':slot)+'</small>'+(worn?items[worn].name:'Empty')+'</span></button>'
  }).join('');
  const tiles=Object.entries(items).map(([key,item])=>{
-  const locked=!owned(s,key),inUse=e[item.slot]===key;
+  const locked=!owned(s,key),inUse=equipped(s,key);
   const badge=locked?'':item.key?'<strong>×'+s.potions[key]+'</strong>':inUse?'<em>✦</em>':'';
   const label=item.name+(locked?' · Uncollected':inUse?' · Equipped':item.key?' × '+s.potions[key]:'');
   return '<button data-item="'+key+'" class="tile'+(locked?' locked':'')+'" title="'+label+'" aria-label="'+label+
    '" aria-pressed="'+(id===key)+'">'+icon(key)+badge+'</button>'
  }).join('');
- const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],['Strike',st.damage],['Armor',st.guard],s.offhand==='fire'?['Fire',(1/fireInterval)+' dmg/s']:s.offhand==='shield'?['Parry','0.22 s']:s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
+ const spell=fireStats(s);
+ const metrics=[['Health',s.hp+' / '+st.hp],['Grace',s.grace+' / '+st.grace],s.mainFire?[dualFire(s)?'Dual fire':'Fire',spell.damage/fireInterval+' dmg/s']:['Strike',st.damage],['Armor',st.guard],dualFire(s)?['Reach',spell.range+' m']:s.offhand==='fire'?['Fire',spell.damage/fireInterval+' dmg/s']:s.offhand==='shield'?['Parry','0.22 s']:s.offhand==='smite'?['Smite',smite.damage+' dmg']:['Bell',st.range+' m'],['Mend',st.mend]];
  return '<section class="metrics"><span class="money"><small>Gold</small>'+s.gold+'</span>'+metrics.map(([label,val])=>'<span><small>'+label+'</small>'+val+'</span>').join('')+'</section>'+
- offhandChoice(s,st,smite)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
+ handChoices(s,st,smite)+'<section class="pack"><section class="loadout"><h3>Equipped</h3>'+equipment+'</section>'+
  '<section class="satchel"><h3>Collection</h3><section class="tiles">'+tiles+'</section><p>✦ Equipped &nbsp; · &nbsp; Dim items are unowned</p></section>'+
  '<section class="inspect"><figure>'+icon(id)+'</figure><small>'+selected.slot+(active?' · Equipped':available&&selected.key?' · ×'+s.potions[id]:'')+'</small>'+
  '<h3>'+selected.name+'</h3><p>'+(available?(selected.slot==='Key'&&s.loot.includes('sun')&&s.loot.includes('moon')?'Both seals are in your keeping. The northern gate is open.':selected.detail):(foundAt[id]&&!s.loot.includes(id==='hammer'?'crown':id)?'Found in the '+foundAt[id]+'.':'Available at Lantern Market from the '+({Weapon:'weaponsmith',Head:'armorer',Armor:'armorer'}[selected.slot]||'apothecary')+'.'))+'</p>'+
  '<section class="diff">'+comparison(s,id)+'</section><button data-use="'+id+'" '+(reason?'disabled':'')+'>'+action+'</button></section></section>'+
- '<p class="packNote" role="status">'+(note||'Select an off hand to equip it. Bell fittings only affect the Mercy Bell.')+'</p>'
+ '<p class="packNote" role="status">'+(note||(dualFire(s)?'Hold either attack to channel both hands.':s.mainFire?'Hold your main attack to cast Holy Fire.':'Choose a spell or equip a weapon from your collection.'))+'</p>'
 }
