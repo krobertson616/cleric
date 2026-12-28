@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {churchHeight,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.25.0';
-import {sprite,walkFrames,sleepers} from './art.js?v=0.25.0';
-import {vendors} from './market.js?v=0.25.0';
+import {churchHeight,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.26.0';
+import {sprite,walkFrames,sleepers} from './art.js?v=0.26.0';
+import {vendors} from './market.js?v=0.26.0';
 
 export const sunrise=450,rate=2; // Game minutes per second, wake up at 7:30.
 export function clockLabel(minutes){

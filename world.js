@@ -1,16 +1,16 @@
-import {halls,buried,caches} from './catacombs.js?v=0.25.0';
-import {priests} from './vigil.js?v=0.25.0';
-import {cathedral,rise} from './cathedral.js?v=0.25.0';
-import {cinematic} from './look.js?v=0.25.0';
-import {surface,basinWater} from './cinema.js?v=0.25.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.25.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.25.0';
-import {population,cauldron} from './forage.js?v=0.25.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.25.0';
-import {roads,shrines,defenders} from './marches.js?v=0.25.0';
-import {populate} from './lowmere.js?v=0.25.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.25.0';
-import {shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.25.0';
+import {halls,buried,caches} from './catacombs.js?v=0.26.0';
+import {priests} from './vigil.js?v=0.26.0';
+import {cathedral,rise} from './cathedral.js?v=0.26.0';
+import {cinematic} from './look.js?v=0.26.0';
+import {surface,basinWater} from './cinema.js?v=0.26.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.26.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.26.0';
+import {population,cauldron} from './forage.js?v=0.26.0';
+import {graves,letter,widow,bells,quests} from './quests.js?v=0.26.0';
+import {roads,shrines,defenders} from './marches.js?v=0.26.0';
+import {populate} from './lowmere.js?v=0.26.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.26.0';
+import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.26.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -290,6 +290,7 @@ function nameBoard(title){
 // the original collider, so the latch also controls sight and projectiles.
 function entrance(W,title,x,z,width=.94,h=2.87){
  const leaves=[],root=group(W.scene,x,elevation(x,z),z);
+ const fittings=width>1?tiled(2.6,2.6,bronze):gold;
  for(const side of [-1,1]){
   const pivot=group(root,width*side,0,0),a=-side*width/2;
   box(pivot,a,h/2,0,width,h,.116,tiled(width,h,boards,0xa87a54));
@@ -301,12 +302,13 @@ function entrance(W,title,x,z,width=.94,h=2.87){
     for(const u of [.13,.84])gem(detail,-side*width*u,h*t,dir*.154,.042,.042,.035,gold)
    }
    if(width>1){
-    for(const t of [.31,.63,.90])box(detail,-side*width*t,h*.42,dir*.097,.064,h*.58,.12,0x6e4327);
+    for(const t of [.31,.63,.90])box(detail,-side*width*t,h*.42,dir*.097,.064,h*.58,.12,tiled(.6,h*.58,boards,0xba855c));
     for(const t of [.17,.68,.86]){
-     box(detail,a,h*t,dir*.105,width*.89,.06,.08,0xc28a46);
-     for(let j=1;j<=5;j++)gem(detail,-side*width*j/6,h*t,dir*.16,.048,.048,.03,gold)
+     box(detail,a,h*t,dir*.14,width*.89,.144,.055,tiled(23.4,2.6,scrollwork));
+     for(let j=1;j<=5;j++)gem(detail,-side*width*j/6,h*t,dir*.18,.048,.048,.03,fittings)
     }
-    hoop(detail,-side*width*.70,h*.49,dir*.16,.18,.033,gold,16)
+    box(detail,-side*width*.70,h*.528,dir*.15,.22,.22,.078,fittings,PI/4);
+    hoop(detail,-side*width*.70,h*.49,dir*.212,.18,.036,fittings,24)
    }
    const latch=-side*width*.74;
    box(detail,latch,1.22,dir*.125,.2,.2,.07,iron,PI/4);
@@ -1525,7 +1527,10 @@ function buildCathedral(W){
  box(g,0,.039,-13.5,3.32,.025,10.8,new T.MeshLambertMaterial({map:fabric}));
  for(let x of [-1.56,1.56])box(g,x,.055,-13.5,.053,.012,10.8,gold);
  box(g,0,.55,-17.5,3.1,1,1.1,tiled(3,1));wall(0,-17.5,3.1,1.1,0);
- box(g,0,1.08,-17.5,3.42,.14,1.22,cream);
+ box(g,0,1.08,-17.5,3.42,.14,1.22,tiled(4,.3,limestone));
+ box(g,0,.81,-16.94,3.09,.36,.046,tiled(10.4,2.6,foliageBand));
+ box(g,0,.26,-16.94,3.09,.2,.046,tiled(20.8,2.6,scrollwork));
+ for(const x of [-1.45,1.45])box(g,x,.55,-16.93,.16,1,.12,tiled(.4,2,limestone));
  for(let i=0;i<14;i++){
  const x=(rnd()-.5)*3,y=.18+rnd()*.35,z=-17.8+rnd()*.7;
  cyl(g,x,1.14+y/2,z,.056,.056,y,cream);gem(g,x,1.19+y,z,.039,.09,.039,fire);halo(g,x,1.2+y,z,.64)

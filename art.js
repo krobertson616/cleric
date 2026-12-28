@@ -1,4 +1,4 @@
-import {cinematic} from './look.js?v=0.25.0';
+import {cinematic} from './look.js?v=0.26.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
@@ -20,10 +20,10 @@ cathedralGlass.magFilter=cinematic?T.LinearFilter:T.NearestFilter;
 cathedralGlass.anisotropy=4;
 cathedralGlass.needsUpdate=true;
 const [vigil,grove]=cinematic?await Promise.all([sheet('vigil'),sheet('rowan')]):[];
-const [skyline,masonry,harvest,frontage]=await Promise.all(['valley','thatch','harvest','frontage'].map(sheet));
+const [skyline,masonry,harvest,frontage,stonework]=await Promise.all(['valley','thatch','harvest','frontage','stonework'].map(sheet));
 function frame(source,x,y,w,h,size){
  if(cinematic&&source!==items&&size!==96)size=Math.min(w,source===vigil?768:640);
- const surface=source===walls||source===masonry;
+ const surface=source===walls||source===masonry||source===stonework;
  const c=document.createElement('canvas');c.width=size;c.height=Math.round(size*h/w);
  const g=c.getContext('2d',{willReadFrequently:true});
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
@@ -79,6 +79,9 @@ if(cinematic){
 }
 export const [stone,paving,boards,grass]=Array.from({length:4},(_,i)=>frame(walls,i%2*627+4,Math.floor(i/2)*627+4,619,619,128));
 const seasons=[harvest,frontage].flatMap(sheet=>Array.from({length:4},(_,i)=>frame(sheet,(i%2)*627+3,(i>>1)*627+3,621,621,226)));
+// Cut the repeating scrolls at matching points on the vines.
+export const limestone=frame(stonework,4,4,619,619,156),bronze=frame(stonework,631,4,619,619,156);
+export const foliageBand=frame(stonework,60,630,398,207,152),scrollwork=frame(stonework,750,630,391,207,152);
 export const [shingles,plaster,setts,ashlar]=Array.from({length:4},(_,i)=>frame(masonry,(i%2)*627+4,(i>>1)*627+4,619,619,156));
 const shops=Array.from({length:6},(_,i)=>frame(town,i%3*512,i<3?0:493,512,i<3?493:531,172));
 export const walkFrames=[walk,travel].flatMap(image=>Array.from({length:16},(_,i)=>

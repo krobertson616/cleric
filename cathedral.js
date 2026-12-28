@@ -1,11 +1,13 @@
 import * as T from './vendor/three.module.min.js';
-import {ashlar,shingles,sprite,cathedralGlass} from './art.js?v=0.25.0';
+import {cinematic} from './look.js?v=0.26.0';
+import {ashlar,shingles,sprite,cathedralGlass,limestone,bronze,foliageBand,scrollwork} from './art.js?v=0.26.0';
 
-import {breadth} from './buildings.js?v=0.25.0';
+import {breadth} from './buildings.js?v=0.26.0';
 export const rise=1.10;
 const wingWidth=1.18;
 const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;
-const ivory=0xe1cba2, sand=0xb0a48d, lead=0x383750, brass=0xe2a44b;
+const ivory=0xfff8eb,sand=0xdecfb9,lead=0x5d5657,brass=0xffefcc;
+const patina=0x957257,bead=0xfffce5,carving='relief',chased='engraving';
 const masonry=0xffffff, slate=0xdddcef, shadow=0xafa9ae, lit=0xffd077;
 const axis=new T.Vector3(0,1,0);
 
@@ -18,9 +20,10 @@ function builder(root){
  const position=new T.Vector3(),scale=new T.Vector3(),rotation=new T.Quaternion();
  function wall(x=0,z=0,angle=0){face.makeRotationY(angle);face.setPosition(x,0,z)}
  function begin(c){
-  const family=c==='glass'?'glass':c===slate?'roof':c===masonry||c===shadow?'stone':c===lit?'light':'trim';
+  const family=typeof c==='string'?c:c===slate?'roof':c===masonry||c===shadow?'stone':
+   c===lit?'light':c===ivory||c===sand?'trim':'metal';
   if(!parts.has(family))parts.set(family,{p:[],uv:[],rgb:[],indices:[]});
-  if(!colors.has(c))colors.set(c,new T.Color(c==='glass'?0xffffff:c));
+  if(!colors.has(c))colors.set(c,new T.Color(typeof c==='string'?0xffffff:c));
   return [parts.get(family),colors.get(c)]
  }
  function solid(geo,c,x,y,z,w,h,d,q){
@@ -30,9 +33,13 @@ function builder(root){
   for(let i=0;i<xyz.count;i++){
    v.fromBufferAttribute(xyz,i).applyMatrix4(matrix);
    part.p.push(v.x*width,v.y,v.z);part.rgb.push(rgb.r,rgb.g,rgb.b);
-   // Dominant plane for blockwork. Conical roofs wrap at the back.
-   const a=geo.type==='BoxGeometry'?i<8?d:w:Math.PI*w;
-   part.uv.push(uv.getX(i)*a/2.7,uv.getY(i)*(i>=8&&i<16&&geo.type==='BoxGeometry'?d:h)/2.7)
+   // Unwrap the length of each rib and the circumference of each shaft.
+   // Offset each cut of stone so the same surface mark doesn't line up at every joint.
+   const trim=c===sand||c===ivory,metal=c===brass||c===lead||c===patina||c===bead;
+   const tile=trim?1.06:metal?.64:2.7,box=geo.type==='BoxGeometry';
+   const u=box?(i<8?d:w):tau*w,vSize=box&&i>=8&&i<16?d:h;
+   part.uv.push((uv.getX(i)*u+(trim||metal?x*.46+z*.61:0))/tile,
+    (uv.getY(i)*vSize+(trim||metal?y*.75:0))/tile)
   }
   for(const i of geo.index.array)part.indices.push(offset+i)
  }
@@ -62,6 +69,16 @@ function builder(root){
    if(i>=2)part.indices.push(offset,offset+i-1,offset+i)
   })
  }
+ // Follow a moulding with one continuous strip of relief, including the
+ // curve over the spring line. The two edges share a running U coordinate.
+ function band(c,segments,repeats,edge){
+  let [a,b]=edge(0);
+  for(let j=1;j<=segments;j++){
+   const [u,v]=edge(j/segments),l=(j-1)*repeats/segments,r=j*repeats/segments;
+   panel([a,u,v,b],c,[[l,0],[r,0],[r,1],[l,1]]);
+   a=u;b=v
+  }
+ }
  function finish(){
   for(const [family,part] of parts){
    const geo=new T.BufferGeometry();
@@ -69,9 +86,16 @@ function builder(root){
     geo.setAttribute(key,new T.Float32BufferAttribute(data,n));
    geo.setIndex(part.indices);geo.computeVertexNormals();
    const opts={vertexColors:true,side:T.DoubleSide};
-   const mat=family==='glass'||family==='light'?
-    new T.MeshBasicMaterial({...opts,map:family==='glass'?cathedralGlass:null}):
-    new T.MeshLambertMaterial({...opts,flatShading:true,map:family==='stone'?ashlar:family==='roof'?shingles:null});
+   const map={stone:ashlar,roof:shingles,trim:limestone,metal:bronze,relief:foliageBand,engraving:scrollwork,glass:cathedralGlass}[family];
+   const metal=family==='metal'||family===chased;
+   const relief=family===carving||family===chased;
+   let mat;
+   if(family==='glass'||family==='light')mat=new T.MeshBasicMaterial({...opts,map:map||null});
+   else if(cinematic&&(metal||relief||family==='trim')){
+    mat=new T.MeshPhongMaterial({...opts,map,bumpMap:map,bumpScale:relief?.052:metal?.012:.035,
+     shininess:metal?30:9,specular:metal?0xc99856:0x332e2b,
+     emissive:metal?0x402716:0x000000,emissiveMap:metal?map:null})
+   }else mat=new T.MeshLambertMaterial({...opts,map,flatShading:true});
    // Keep the high silhouette legible across the foggy town square.
    mat.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',
@@ -83,14 +107,28 @@ function builder(root){
   for(const g of geos.values())g.dispose();
   cube.dispose()
  }
- return {wall,block,shaft,rod,panel,finish,narrowWing(){width=wingWidth}}
+ return {wall,block,shaft,rod,panel,band,finish,narrowWing(){width=wingWidth}}
 }
 
 export function cathedral(town,glow){
  const W={base:town.base,wall:(x,z,w,d)=>town.wall(x*breadth,z,w*breadth,d,0)};
  const halo=(g,x,y,...args)=>glow(g,x*breadth,y*rise,...args);
- const {wall,block,shaft,rod,panel,finish,narrowWing}=builder(W.base);
+ const {wall,block,shaft,rod,panel,band,finish,narrowWing}=builder(W.base);
  function cross(x,y,z,h){
+  if(h>3){
+   // Raised borders and chased panels on the sanctuary cross.
+   const cy=y+h*.68,front=z+.046*h;
+   block(x,y+h*.5,z,.069*h,h,.09*h,brass);
+   block(x,cy,z,.47*h,.091*h,.087*h,brass);
+   band(chased,1,6,t=>both.map(s=>[x+s*.027*h,y+t*h,front]));
+   band(chased,1,5,t=>both.map(s=>[x+(t-.5)*.47*h,cy+s*.038*h,front+.007]));
+   for(const [u,v,size] of [[0,.68,.143],[0,1,.081],[-.235,.68,.072],[.235,.68,.072]]){
+    const px=x+u*h,py=y+v*h,r=h*size;
+    for(const [k,d,c] of [[1,.107,patina],[.89,.12,bead],[.70,.131,brass],[.49,.14,patina],[.29,.15,lit]])
+     block(px,py,z,r*k,r*k,h*d,c,Math.PI/4);
+   }
+   return
+  }
   block(x,y+h*.5,z,.083*h,h,.09*h,brass);
   block(x,y+h*.68,z,.57*h,.082*h,.09*h,brass);
   block(x,y+h*.68,z,.14*h,.14*h,.12*h,lit,Math.PI/4)
@@ -104,6 +142,11 @@ export function cathedral(town,glow){
   for(let j=1;j<=12;j++){
    const b=arc(x,y,z,r,h,j/6-1);rod(a,b,thick,c);a=b
   }
+  if(thick>=.065&&(c===ivory||c===sand)){
+   const repeats=Math.max(2,Math.round((r+h)/(thick*1.9)));
+   band(carving,12,repeats,t=>both.map(s=>
+    arc(x,y,z+thick+.006,r+s*thick*.66,h+s*thick*.8,2*t-1)))
+  }
  }
  function lancet(x,y,z,w,h,id){
   const r=w/2,rise=Math.min(.84*w,h*.49),spring=y+h-rise,t=Math.min(.086,.074*w);
@@ -115,6 +158,11 @@ export function cathedral(town,glow){
   for(const s of both)shaft(x+s*r,y,z+.02,t,spring-y,sand);
   block(x,y,z,w+t*3,t*2,t*3,ivory);
   if(w>.64){
+   for(const s of both){
+    band(carving,1,Math.round((spring-y)/(t*4)),u=>both.map(d=>
+     [x+s*r+d*t*.66,y+u*(spring-y),z+t+.026]));
+    shaft(x+s*r,spring-.06,z+.02,t*1.46,.11,brass,t*1.6)
+   }
    block(x,spring,z+.018,w,t*.66,.04,lead);
    block(x,y+h*.46,z+.016,t*.61,h*.92,.04,lead)
   }
@@ -128,13 +176,17 @@ export function cathedral(town,glow){
    edge.push([x+rx*u,y+r*v,z]);uv.push([.25+id*.5+.246*u,.75+.246*v])
   }
   panel(edge,'glass',uv);
-  for(const [size,t,c] of [[1,.049,brass],[1.065,.062,ivory],[1.15,.038,sand]]){
+  for(const [size,t,c] of [[1,.032,brass],[1.075,.064,sand],[1.15,.031,brass]]){
    const rim=a=>[x+size*rx*cos(a),y+size*r*sin(a),z+.045];
    for(let j=0;j<36;j++)rod(rim(tau*j/36),rim(tau*(j+1)/36),r*t,c)
   }
+  const front=z+.052+r*.066;
+  band(carving,96,24,t=>[1.018,1.133].map(k=>
+   [x+k*rx*cos(t*tau),y+k*r*sin(t*tau),front]));
   for(let i=0;i<12;i++){
-   const a=tau*i/12;
-   block(x+cos(a)*rx*1.14,y+sin(a)*r*1.14,z+.07,r*.102,r*.102,.16,brass,a+Math.PI/4)
+   const a=tau*i/12,px=x+cos(a)*rx*1.143,py=y+sin(a)*r*1.143;
+   block(px,py,front,r*.072,r*.087,.09,brass,Math.PI/4);
+   block(px,py,front+.048,r*.031,r*.043,.026,bead,Math.PI/4)
   }
  }
  function pinnacle(x,y,z,r,h){
@@ -399,6 +451,7 @@ export function cathedral(town,glow){
   const y=z< -14?10.58:7.25;
   shaft(0,y+1.72,z,.033,12.23-y,brass);
   const ring=(a,h,r)=>[r*cos(a),h,z+r*sin(a)];
+  band(chased,48,20,t=>[ring(t*tau,y-.23,1.04),ring(t*tau,y,1.09)]);
   for(let i=0;i<16;i++){
    const a=tau*i/16,b=tau*(i+1)/16;
    rod(ring(a,y,1.09),ring(b,y,1.09),.074,brass);
@@ -406,6 +459,8 @@ export function cathedral(town,glow){
    if(i%4===0)rod(ring(a,y,1.09),[0,y+1.78,z],.019,brass);
    const [x,,v]=ring(a,y,1.09);
    shaft(x,y-.25,v,.029,.27,brass);
+   shaft(x,y+.016,v,.065,.098,brass,.103);
+   shaft(x,y-.39,v,.012,.148,brass,.05);
    shaft(x,y+.04,v,.051,.29,ivory);
    shaft(x,y+.32,v,.057,.161,lit,.009)
   }
