@@ -1,13 +1,13 @@
-import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.2';
-import {advanceEnemy,interrupt} from './battle.js?v=0.13.2';
-import {createSmite} from './smite.js?v=0.13.2';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.2';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.13.2';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.2';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.2';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.2';
+import {outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.13.3';
+import {advanceEnemy,interrupt} from './battle.js?v=0.13.3';
+import {createSmite} from './smite.js?v=0.13.3';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.13.3';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.13.3';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.13.3';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.13.3';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.13.3';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.2';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.13.3';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -204,7 +204,6 @@ function sync(){
  $('toll').setAttribute('aria-label',S.offhand==='shield'?'Hold to block':S.offhand==='smite'?'Holy Smite':'Mercy Bell');
  view.right.material.map=view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;a.horse.visible=!S.riding;a.horse.position.set(S.horse.x,0,S.horse.z);
- a.horse.rotation.y=S.horse.yaw??-.48;
  a.beacons.forEach((f,i)=>{
   const lit=S.shrines.includes(i);
   f.core.material=lit?f.gold:f.ember;
@@ -833,7 +832,7 @@ function mount(){
   let placed=false;
   for(let a of [1.57,-1.57,3.14,0,.75,-.75,2.35,-2.35]){
    const x=S.x+Math.sin(a-S.yaw)*2.3,z=S.z-Math.cos(a-S.yaw)*2.3;
-   if(open(x,z,.52)&&sight(x,z)){S.horse={x,z,yaw:S.yaw-PI/2};placed=true;break}
+   if(open(x,z,.52)&&sight(x,z)){S.horse={x,z};placed=true;break}
   }
   if(!placed)S.horse={x:S.x,z:S.z}
  }else if(near(S.horse.x,S.horse.z)>4){
@@ -1036,7 +1035,7 @@ function combat(dt){
 }
 function overworld(dt){
  walkTown(W,S,dt);
- W.horse.head.rotation.z=-.52+(reduce?0:.022*Math.sin(time*1.57));
+ W.horse.body.position.y=1+(reduce?0:.015*Math.sin(time*2.1));
  W.horse.visible=!S.riding&&near(S.horse.x,S.horse.z)>.62;
  W.scene.fog.density=.023-.009*clamp((Math.max(Math.abs(S.x)-34,Math.abs(S.z-5)-20))/18,0,1);
  for(const f of W.beacons){

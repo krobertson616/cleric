@@ -1,8 +1,7 @@
-import {makeRowan} from './rowan.js?v=0.13.2';
-import {roads,shrines,defenders} from './marches.js?v=0.13.2';
-import {populate} from './lowmere.js?v=0.13.2';
-import {spawns,enemies,rooms} from './depths.js?v=0.13.2';
-import {stone,paving,boards,grass,carved,sprite,sculpt,weaponLayer,nightSky} from './art.js?v=0.13.2';
+import {roads,shrines,defenders} from './marches.js?v=0.13.3';
+import {populate} from './lowmere.js?v=0.13.3';
+import {spawns,enemies,rooms} from './depths.js?v=0.13.3';
+import {stone,paving,boards,grass,carved,sprite,rowanSprite,sculpt,weaponLayer,nightSky} from './art.js?v=0.13.3';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -778,7 +777,8 @@ export {halo,seal,group};
 function countryside(W){
  const {scene,base:g,wall,lamp}=W;
  const horse=W.horse=group(scene);
- horse.head=makeRowan(horse);
+ horse.body=rowanSprite();
+ horse.add(horse.body);
  shade(horse,0,0,3.8,1.95);
  const segments=[];
  const track=tiled(4,4,paving,0xbda687);
