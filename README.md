@@ -9,6 +9,9 @@ Use WASD to move and the mouse to look. If your browser won't capture the pointe
 
 Tap left mouse or F to strike. Hold for 0.7 seconds until the meter turns gold, then release for triple damage. Shift dodges in your movement direction or backsteps from idle. The dodge briefly avoids damage, cancels a charge and takes one second to recharge. On touch screens hold the sword for a heavy blow and use the double arrow to dodge. Escape pauses the game. Touch controls are available too.
 
+## Lowmere
+Press M or tap Town map to see the village. Head west from the well to enter the open hatch below the mill wheel at any time. The other entrance is the river tunnel to the east. Chat with passing villagers, visit Lantern Market, ring the south bell, or rest at the fountain in Lion Square.
+
 ## Drowned Foundry
 Press M or tap Map underground to view the chambers, equipped relics and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest and equips its contents. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.
 

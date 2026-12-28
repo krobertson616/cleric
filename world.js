@@ -1,3 +1,4 @@
+import {populate} from './lowmere.js';
 import {spawns,enemies,rooms} from './depths.js';
 import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js';
 import * as T from './vendor/three.module.min.js';
@@ -112,8 +113,9 @@ function windowPane(g,x,y,z,r){
  sprite(g,'prop',3,x,y,z+.06,2.48*r,2.54*r,0xffffff,true);
  halo(g,x,y,z+.15,3.2*r,0xfe8c1a,.49)
 }
-function cottage(W,x,z,w=6){
+function cottage(W,x,z,w=6,reverse=false){
  let {base:g,wall}=W;wall(x,z,w,5,4,tiled(w,4,stone,0xb89778));
+ if(reverse){g=group(g,x,0,z);g.rotation.y=PI;x=z=0}
  for(let i of [-1,1]){
  let m=box(g,x+i*w*.255,5,z,w*.77,.23,6.5,tiled(w,6,roof,0x8d7687),-i*.69);
  box(g,x+i*w*.25,5,z+3.2,w*.78,.22,.24,oak,-i*.69);
@@ -144,20 +146,107 @@ function skyDome(W){
  W.stars=new T.Points(geom,new T.PointsMaterial({color:0xb5ecff,size:.15,fog:false}));
  W.scene.add(W.stars)
 }
+function outerLowmere(W){
+ const {base:g,wall,lamp}=W;
+ box(g,0,-.15,4,103,.27,79,tiled(103,79,grass,0x82aaae));
+ // A low fieldstone wall and dense pine wood mark the edge of town.
+ for(const side of [-1,1]){
+  box(g,side*39.6,.66,5,1,1.38,52,tiled(51,1.4));
+  box(g,0,.66,5+side*25.6,80,1.38,1,tiled(80,1.4));
+  for(let i=-41;i<=41;i+=2.35){
+   pine(g,i,5+side*(27+rnd()*4),5+rnd()*7);
+   if(Math.abs(i)<28)pine(g,side*(41+rnd()*3),5+i,7+rnd()*9)
+  }
+ }
+ function road(x,z,w,d,y=0){
+  box(g,x,-.058+y,z,w,.126,d,tiled(w,d,paving,0xbdccdc))
+ }
+ function oakTree(x,z,h=8){
+  sprite(g,'town',3,x,.459*h,z,h,h);
+  shade(g,x,z,h*.72);wall(x,z,1.1,1.08,0)
+ }
+ function stall(x,z,id,width=4.5){
+  sprite(g,'town',id,x,width*.426,z,width,width,0xffffff,true);
+  wall(x,z,width*.8,1.36,0);shade(g,x,z,width*1.36,3.4);
+  halo(g,x,2.12,z+.31,3.63,0xff9039,.27);
+  W.lamps.push({x,y:1.52,z:z+.81})
+ }
+ // Market road, parallel lanes and the south common.
+ road(0,22.6,4.83,11.25);
+ road(-11,1.02,3.32,2.75);
+ road(0,21,61,3.6,.003);
+ for(const side of [-1,1]){
+  road(side*15.8,3,27,3.25);
+  road(side*26,-.45,3.54,30,.002);
+  road(side*19.5,12,3.26,18,.001);
+  road(side*26,3,16,11,.005);
+  road(side*23,21,14,7,.006);
+  for(const [x,z] of [[20.9,-16.7],[34.5,-15.8],[35,-7.4],[26,11.5],[34.5,12.3],[34,24],[13,26.5],[23,27.2]]){
+   cottage(W,side*x,z,x===26?7:5.9,z>9)
+  }
+  for(const [x,z] of [[17,4.65],[21,7.8],[21,14.1],[17,19.25],[8,19],[30,19.3],[24,-5.8],[32,6.4],[26,-13.75]]){
+   lamp(side*x,2.18,z,true)
+  }
+  for(const [x,z] of [[6.2,23.8],[16,26.6],[36,3.9],[36,17],[19,-6.4],[31,-12.9],[22.3,16.4]]){
+   oakTree(side*x,z,6+rnd()*3)
+  }
+  for(const x of [4.9,11.6,28.6]){
+   bench(g,side*x,23.4,2.9);wall(side*x,23.4,2.9,.62,0,null,1.12)
+  }
+  for(let i=0;i<75;i++){
+   const x=side*(29+rnd()*9),z=rnd()*46-18;
+   if(Math.abs(z-3)<4||Math.abs(z-21)<3)continue;
+   sprite(g,'prop',1,x,.22,z,.96,.67,0x8da68b)
+  }
+ }
+ // Three merchant awnings facing the market.
+ stall(21.35,-1.25,0);stall(26.25,-1.25,1);stall(31.16,-1.25,5);
+ for(let i=0;i<5;i++){
+  const x=21+i*2.6;
+  for(const z of [-3.7,-8.4]){
+   if(i===2)continue;
+   box(g,x,.2,z,2.18,.41,1.47,oak);wall(x,z,2.18,1.47,0,null,.42);
+   for(let n=0;n<5;n++)sprite(g,'prop',1,x-1+n*.45,.76,z+.24*sin(n),1,1.05,0x79eece)
+  }
+ }
+ // The fountain and arched entrance to the parish burial ground.
+ sprite(g,'town',2,-26,2.1,3,4.93,4.93);wall(-26,3,3.52,3.52,0);shade(g,-26,3,6.45);
+ halo(g,-26,1.25,3.76,5,0x55cbff,.36);
+ for(const x of [-31,-21]){
+  oakTree(x,-.74,7.5);
+  bench(g,x,7.13,3.55);wall(x,7.13,3.55,.62,0,null,1.15)
+ }
+ for(const x of [-28.5,-23.5]){
+  post(g,x,-4.72,3,.48);wall(x,-4.72,.86,.86,0);lamp(x,2.18,-4.13)
+ }
+ arch(g,-26,3,-4.72,2.5);
+ for(const x of [-32,-29,-23,-20])for(const z of [-12,-8.75]){
+  const h=1+rnd()*.38;
+  box(g,x,.19,z,1.43,.39,2.3,tiled(1.43,2.3));wall(x,z,1.43,2.3,0,null,.4);
+  box(g,x,.4+h/2,z-.72,.26,h,.21,steel);
+  box(g,x,h,z-.72,.99,.21,.21,steel);
+  gem(g,x,.54,z+.6,.06,.16,.06,fire);halo(g,x,.6,z+.6,.95,0xff7022,.8)
+ }
+ // South belfry and festival pennants.
+ sprite(g,'town',4,0,2.8,27.6,6.38,6.38);wall(0,27.6,3.5,2,0);shade(g,0,27.6,7);
+ for(let x of [-2.5,2.5])lamp(x,2.32,26,true);
+ for(const [cx,z] of [[26,4.9],[-26,5.9],[0,19.2]]){
+  for(const side of [-1,1])box(g,cx+side*6,2.36,z,.15,4.72,.15,oak);
+  for(let i=0;i<20;i++){
+   const x=cx-5.7+i*.6,y=4.6-.76*sin(PI*(i+.5)/20);
+   box(g,x,y,z,.64,.04,.04,oak);
+   if(i%2===0)continue;
+   const color=pick([0xb12840,0x21538a,0xd59437]);
+   box(g,x,y-.34,z,.46,.66,.052,color);
+   box(g,x,y-.66,z,.326,.326,.05,color,PI/4);
+   box(g,x,y-.39,z,.143,.143,.062,gold,PI/4)
+  }
+ }
+}
 export function village(){
  const W=world(false),{scene,base:g,wall,lamp}=W;
  skyDome(W);
- box(g,0,-.15,0,65,.27,65,tiled(68,68,grass,0x82aaae));
- for(let i=0;i<135;i++){
- const x=(rnd()-.5)*63,z=(rnd()-.5)*63;if(Math.abs(x)<19&&Math.abs(z)<21)continue;pine(g,x,z,7+rnd()*12)
- }
- for(let j of [-1,1]){
- for(let i=0;i<16;i++){
-  let x=-19+i*2.5;pine(g,x,j*20.5,rnd()*6+4);
-  if(j>0||i<4||i>11)pine(g,19.5*j,x,rnd()*7+5)
- }
- box(g,j*18.86,.51,0,1,1.08,40,tiled(1,1));box(g,0,.48,j*19.64,38,1,1,tiled(32,1))
- }
+ outerLowmere(W);
  // A continuous path keeps the cobble joints aligned across the bend.
  box(g,0,-.057,4.5,4.83,.142,25,tiled(5.5,27,paving,0xc6d2de));
  for(let i of [-1,1]){
@@ -178,7 +267,7 @@ export function village(){
  for(let z of [8,11,14,17]){box(g,x*3.45,.62,z,.19,1.24,.19,oak);if(z!==17)for(let y of [.4,.98])box(g,x*3.45,y,z+1.5,.16,.13,3,oak)}
  wall(x*3.45,12.5,.16,9,0,null,1.05);lamp(x*3.45,2,8,true);
  cottage(W,x*10,9,6);cottage(W,x*12,15,5);
- for(let z of [6,-1,-15]){let xx=x*(14+2*rnd());pine(g,xx,z,7+rnd()*4);wall(xx,z,.75,.75,0)}
+ for(let z of [7,-2,-15]){let xx=x*16.65;pine(g,xx,z,7+rnd()*4);wall(xx,z,.75,.75,0)}
  }
  cottage(W,-11,-7,7);cottage(W,12,-16.5,6);
  const wheel=group(scene,-11,2.16,-3.77);W.wheel=wheel;
@@ -190,7 +279,14 @@ export function village(){
  cyl(wheel,0,0,0,.38,.38,1.5,iron).rotation.x=PI/2;batch(wheel);
  wall(-11,-3.8,4,1.45,0);lamp(-8.6,2,-4,true);
  box(g,-11,.01,-1.95,4,.06,2.1,0x372622);
- for(let i=0;i<8;i++)box(g,-12.53+.44*i,.057,-1.95,.36,.05,1.95,oak);
+ // Raised hatch leaves and a glowing stairwell by the wheel.
+ for(let side of [-1,1]){
+  box(g,-11+side*1.94,.59,-1.95,.13,1.24,2.1,oak,side*.21);
+  for(let z of [-2.65,-1.25])box(g,-11+side*1.94,.59,z,.17,1.26,.1,iron,side*.21)
+ }
+ box(g,-11,.063,-1.95,3.66,.07,2.08,0x0b0911);
+ for(let j=0;j<5;j++)box(g,-11,.106,-1.12-j*.32,3.5-j*.19,.015,.22,0x795939-j*0x18110a);
+ halo(g,-11,.36,-1.95,3.54,0xff9b34,.48);
  // Stone-lined overflow tunnel
  wall(13,-10,7,2,4);box(g,13,1.25,-8.94,3,2.5,.25,0x090a11);
  cyl(g,13,2.25,-8.9,1.5,1.5,.29,0x090a11,20).rotation.x=PI/2;
@@ -267,6 +363,7 @@ export function village(){
  }
  for(let x of [-1,1]){hoop(W.returned,x*.97,.68,14,.68,.1,oak).rotation.y=PI/2;box(W.returned,x*.88,1.19,14,.14,.84,2.95,oak)}
  box(W.returned,0,.82,14,1.8,.25,3,oak);for(let i=0;i<5;i++)gem(W.returned,rnd()-.5,1.3,13+rnd()*2,.53,.67,.43,cream,1);
+ populate(W,shade);
  batch(g);return W
 }
 function person(scene,x,z,col,female){

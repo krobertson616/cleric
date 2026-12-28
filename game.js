@@ -1,3 +1,4 @@
+import {walkTown,neighbourhood,townMap} from './lowmere.js';
 import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js';
 import * as T from './vendor/three.module.min.js';
 import {village,dungeon,hands,foe,animateLight,halo} from './world.js';
@@ -119,8 +120,8 @@ function sync(){
  b.treasure.forEach((chest,i)=>{
   chest.visible=!has(rooms[i].id);chest.collider[4]=chest.visible?1.2:0
  });
- $('chart').hidden=!S.zone;
- $('chart').textContent=(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
+ $('chart').hidden=false;
+ $('chart').textContent=!S.zone?(touch?'Town map':'M · Town map'):(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
  $('region').textContent=S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
  $('hp').firstElementChild.style.width=(100*S.hp/maxHP())+'%';
  $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(maxGrace()-S.grace)
@@ -148,7 +149,7 @@ function begin(restart=false){
  $('loading').hidden=false;
  try{init();rebuild()}catch(e){console.error(e);$('loading').textContent='Unable to start 3D. Enable WebGL 2 and refresh this page.';return}
  $('loading').hidden=true;run();save();
- message(data?'Your journey continues.':touch?'Drag to look. Use the left pad to move.':'WASD to move. Mouse or arrow keys to look.',data?'Lowmere':'The Well That Answers',5)
+ message(data?'Your journey continues.':touch?'Drag to look. Tap Town map to find the open mill hatch.':'WASD to move. Press M to find the open mill hatch.',data?'Lowmere':'The Well That Answers',5)
 }
 function title(){
  mode='title';clearKeys();document.exitPointerLock?.();
@@ -164,8 +165,8 @@ function panel(type){
  if(ambient)ambient.gain.value=.011;
  $('hud').hidden=true;$('panel').hidden=false;$('tools').hidden=type!=='pause';
  let [heading,body,ok,back]={
- map:['Drowned Foundry',type==='map'?mapPage(S):'','Resume',null],
- guide:['How to Play',guide+'<p>Release when the charge bar turns gold for triple damage. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Ring to stun enemies. '+(touch?'Tap Map':'Press M')+' in the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
+ map:[S?.zone?'Drowned Foundry':'Lowmere',type==='map'?(S.zone?mapPage(S):townMap(S)):'','Resume',null],
+ guide:['How to Play',guide+'<p>Release when the charge bar turns gold for triple damage. Dodge with movement to pick a direction, or stand still to backstep. Dodging cancels a charge. Ring to stun enemies. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen','The chapel bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -307,6 +308,11 @@ function face(x,z,pitch=-.13){
  autoFace={yaw:S.yaw+Math.atan2(Math.sin(target-S.yaw),Math.cos(target-S.yaw)),pitch}
 }
 function interact(which){
+ if(typeof which==='object'&&which.body){
+  which.wait=3.7;
+  const p=which.body.position;face(p.x,p.z,-.09);
+  message('“'+(S.cured?'Clean water at last. Bless you, cleric.':which.line)+'”',which.name,3.7);return
+ }
  const focus={nell:[-2.1,1],tomas:[0,-15.1,-.23],well:[4.3,-2.8,-.36],herb:[5,3.6,-.37],valve:[-7,-1],font:[7,-1]};
  if(focus[which]&&near(...focus[which])>.36)face(...focus[which]);
  switch(which){
@@ -316,7 +322,7 @@ function interact(which){
  if(!S.met&&S.herb)S.met=true;
  if(!S.met){S.met=true;progress('“The mill crew fell ill. Please, bring the blue feverwort by the road.”','Nell, millwright');break}
  if(!S.herb){message('“Look for blue flowers just east of the road.”','Nell');break}
- if(!S.nell){S.nell=true;blessing();progress('“I’ll stop the wheel. Please check on my brother Tomas in the chapel.”','Nell');break}
+ if(!S.nell){S.nell=true;blessing();progress('“Thank you. Please check on my brother Tomas in the chapel.”','Nell');break}
  message('“The mill hatch is open. The river tunnel also leads below.”','Nell');break;
  case 'herb':S.herb=true;tone(770,.7);progress('Two doses gathered. Enough for Nell and Tomas.','Feverwort');break;
  case 'tomas':
@@ -324,8 +330,10 @@ function interact(which){
  if(!S.treated){S.treated=true;blessing();progress('His fever breaks, but his reflection is still pulling a rope.','Tomas');break}
  if(!S.ward){S.ward=true;blessing();progress('Stand at the golden circle in the aisle. Turn toward Tomas and ring.','Ward drawn');break}
  message(S.free?'“Meet me at the well when the water runs clear.”':'“It knows my name.”','Tomas');break;
+ case 'fountain':S.hp=maxHP();S.grace=maxGrace();blessing();progress('The water restores your health and Grace.','Lion Fountain');break;
+ case 'belfry':chime(174);message('A deep note rolls over the rooftops.','South bell',2.4);break;
  case 'altar':S.hp=maxHP();S.grace=maxGrace();blessing();progress('Health and Grace restored.','Chapel altar');break;
- case 'mill':if(!S.nell){message('Help Nell stop the wheel or use the overflow tunnel east of the well.','Locked hatch');break}
+ case 'mill':
  travel(1,-7.6,13.25,0,'Ring to stun the husk. Take the left arch to the forge for loot.');break;
  case 'river':travel(1,7.6,13.25,0,'Ring to stun the husk. Take the right arch into the archives for loot.');break;
  case 'backMill':travel(0,-11,.3,-PI/2,'The wheel creaks behind you.');break;
@@ -354,7 +362,7 @@ function action(){
  if(S.cured)at('wagon',0,13.3,'Take the road out',3);
  at('nell',-2.1,1,S.met&&!S.nell&&S.herb?'Give Nell feverwort':'Talk to Nell');
  if(!S.herb)at('herb',5,3.6,'Gather feverwort',2.42);
- at('mill',-11,-1.95,S.nell?'Descend the mill hatch':'Inspect the mill hatch',2.72);
+ at('mill',-11,-1.95,'Descend the mill hatch',2.72);
  at('river',13,-8.52,'Enter the overflow tunnel',3.2);
  if(!S.cured)at('well',4.3,-2.8,S.shell&&S.free?'Draw clean water':'Listen at the well',2.85);
  if(!S.ward||S.free)at('tomas',0,-15.1,S.free?'Talk to Tomas':!S.nell?'Examine the sick man':!S.treated?'Give Tomas feverwort':'Draw a chalk ward',2.74);
@@ -364,6 +372,16 @@ function action(){
  if(!rite)at('ring',0,-9.28,'Ring the Mercy Bell',2.95,'Q');
  if(rite===2)at('hit',0,-9.28,'Sever the tether',3.35,'Click / F');
  if(rite===3)at('banish',0,-9.28,'Banish the shadow',3.35)
+ }
+ at('fountain',-26,3,'Rest at the fountain',3.3);
+ at('belfry',0,27.6,'Ring the south bell',3.1);
+ if(!actions.length&&!rite){
+  for(const f of W.folk){
+   const {x,z}=f.body.position,d=near(x,z);
+   if(d<2.44&&d>.4&&(S.x-x)*Math.sin(S.yaw)+(S.z-z)*Math.cos(S.yaw)>.68*d&&sight(x,z)){
+    at(f,x,z,'Talk to '+f.name)
+   }
+  }
  }
  }else{
  const room=roomAt(S.x,S.z);
@@ -405,7 +423,7 @@ function updateJump(dt){
 }
 function open(x,z,r=.29,height=0){
  if(S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
- (z< -15.42&&Math.abs(x)>7.35)||(!unlocked()&&z< -15+r)||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>17.3||z>16.9||z< -20))return false;
+ (z< -15.42&&Math.abs(x)>7.35)||(!unlocked()&&z< -15+r)||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>38.78||z>29.78||z< -19.78))return false;
  return !W.walls.some(([l,h,b,f,top])=>height<top&&x>l-r&&x<h+r&&z>b-r&&z<f+r)
 }
 function slide(o,dx,dz){
@@ -516,11 +534,12 @@ function combat(dt){
  if(!lure&&near(0,-10.6)<3.5)damage(14);
  if(f>=1){
  S.shell=true;lure=0;growl();flash('#80ecff',.84);blessing();
- progress(S.free?'The Drowner is gone. Return to the well.':'A shadow races toward the chapel. Follow it to Tomas.','The bronze shell breaks')
+ progress(S.free?'The Drowner is gone. Return to the well.':!S.nell?'The shell breaks. Find Nell on the road near the well.':'A shadow races toward the chapel. Follow it to Tomas.','The bronze shell breaks')
  }
  }
 }
 function overworld(dt){
+ walkTown(W,S,dt);
  const g=W;g.wheel.rotation.z+=!S.nell||S.cured?dt*.5:0;
  g.ward.rotation.y=time*.19;g.trap.rotation.y=-time*.16;
  g.nell.position.y=.05+.012*Math.sin(2*time);g.tomas.position.y=.062+.013*Math.sin(2*time);
@@ -539,7 +558,8 @@ function hud(){
  let [text,x,z,y]=goal();
  const room=S.zone&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- if(S.zone)$('region').textContent=room?.name||(S.z>6?'Drowned Foundry':'Casting Hall');
+ const district=S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):neighbourhood(S);
+ if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id)){
    x=room.x;z=room.z;y=1.9;text='Search for treasure';
@@ -599,7 +619,7 @@ function look(dx,dy){
  S.yaw-=dx*(touch?.005:.0027);S.pitch=clamp(S.pitch-dy*(touch?.005:.0027),-1.25,1.23)
 }
 addEventListener('keydown',e=>{
- if(e.code==='KeyM'&&!e.repeat&&S?.zone){
+ if(e.code==='KeyM'&&!e.repeat&&S){
   if(mode==='map')run();else if(mode==='play')panel('map');return
  }
  if(e.code==='Escape'){
