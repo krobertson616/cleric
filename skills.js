@@ -1,11 +1,12 @@
-import {defenders} from './marches.js?v=0.13.7';
-import {spawns} from './depths.js?v=0.13.7';
+import {sideXP} from './quests.js?v=0.14.0';
+import {defenders} from './marches.js?v=0.14.0';
+import {spawns} from './depths.js?v=0.14.0';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];
-const rewards={husk:25,hound:20,wraith:35,warden:100};
+const rewards={skeleton:20,husk:25,hound:20,wraith:35,warden:100};
 export function rank(s){
- let xp=(s.nell?50:0)+(s.treated?50:0)+(s.free?50:0)+(s.shell?75:0);
+ let xp=sideXP(s)+(s.nell?50:0)+(s.treated?50:0)+(s.free?50:0)+(s.shell?75:0);
  for(const id of new Set(s.kills)){
   if(Number.isInteger(id)&&spawns[id])xp+=rewards[spawns[id][2]||'husk']
  }

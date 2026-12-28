@@ -10,6 +10,7 @@ export const spawns=[
  [0,-23,'warden']
 ];
 export const enemies={
+ skeleton:{hp:4,speed:1.65,damage:12,delay:1.55,size:1.95,frame:0},
  husk:{hp:5,speed:2.1,damage:18,delay:1.12,size:1.93},
  hound:{hp:3,speed:3.75,damage:13,delay:1.1,size:1.67,frame:0},
  wraith:{hp:4,speed:1.85,damage:17,delay:1.75,size:2.35,frame:1},

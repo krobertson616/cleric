@@ -1,5 +1,6 @@
 // Attack direction and danger zones are fixed once the tell starts.
 const moves={
+ skeleton:{range:2.3,wind:.63,travel:.67,reach:2.05,arc:.25},
  husk:{range:2.45,wind:.55,travel:.72,reach:2.15,arc:.28},
  hound:{range:4.8,wind:.43,travel:4.8,reach:1.17,arc:-.15},
  wraith:{range:9,wind:.65},
@@ -58,7 +59,7 @@ function execute(e,c){
 export function advanceEnemy(e,c){
  const {time,dt,hero,slide,sight,foes}=c,{kind,obj,stats}=e;
  const dx=hero.x-e.x,dz=hero.z-e.z,d=Math.hypot(dx,dz),face=Math.atan2(dx,dz);
- const sees=d<(e.aggro?15:kind==='husk'?7.5:11)&&sight(e.x,e.z);
+ const sees=d<(e.aggro?15:kind==='skeleton'?5.4:kind==='husk'?7.5:11)&&sight(e.x,e.z);
  if(sees)e.aggro=true;
  else if(d>15)e.aggro=false;
  if(e.push>.01){

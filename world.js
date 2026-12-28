@@ -1,7 +1,8 @@
-import {roads,shrines,defenders} from './marches.js?v=0.13.7';
-import {populate} from './lowmere.js?v=0.13.7';
-import {spawns,enemies,rooms} from './depths.js?v=0.13.7';
-import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.13.7';
+import {patches,graves,letter,widow,bells} from './quests.js?v=0.14.0';
+import {roads,shrines,defenders} from './marches.js?v=0.14.0';
+import {populate} from './lowmere.js?v=0.14.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.14.0';
+import {stone,paving,boards,grass,carved,sprite,weaponLayer,nightSky} from './art.js?v=0.14.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -463,13 +464,19 @@ export function village(){
  villageWell(g);
  shade(g,4.3,-2.8,4.2);wall(4.3,-2.8,2.38,2.38,0);
  lamp(6,1.98,-2.8,true);lamp(-3.93,1.92,1.12,true);
- const herbs=W.herbs=group(scene,5,.05,3.6);
+ const herbs=W.herbs=group(scene,patches[0][0],.05,patches[0][1]);
  // The harvestable herbs stay anchored to their stems from every angle.
- const leaves=sprite(herbs,'prop',1,0,.37,0,1.77,1.27,0x7effff,true);
+ const leaves=sprite(herbs,'quest',2,0,.57,0,1.35,1.35,0xffffff,true);
  const cross=leaves.clone();cross.rotation.y=PI/2;herbs.add(cross);
- for(let j=0;j<12;j++){let x=rnd()*1.4-.7,z=rnd()-.5,h=.2+rnd()*.6;
- cyl(herbs,x,h/2,z,.015,.024,h,0x639e63);gem(herbs,x,h,z,.036,.077,.039,cyan)}
+ for(let j=0;j<12;j++){
+  const x=rnd()*1.2-.6,z=rnd()-.5,h=.43+rnd()*.86;
+  gem(herbs,x,h,z,.013,.026,.013,cyan)
+ }
  halo(herbs,0,.51,0,2.5,0x3cfff5,.45);batch(herbs);
+ W.patches=patches.map(([x,z],i)=>{
+  if(!i)return herbs;
+  const bloom=herbs.clone();bloom.position.set(x,.05,z);scene.add(bloom);return bloom
+ });
  for(let i=0;i<45;i++){
  const x=(rnd()>.5?1:-1)*(2.1+rnd()*1.06),z=rnd()*14+2;
  gem(g,x,.034,z,.08+rnd()*.17,.07,.1+rnd()*.14,0x474945)
@@ -491,8 +498,44 @@ export function village(){
  for(let x of [-1,1]){hoop(W.returned,x*.97,.68,14,.68,.1,oak).rotation.y=PI/2;box(W.returned,x*.88,1.19,14,.14,.84,2.95,oak)}
  box(W.returned,0,.82,14,1.8,.25,3,oak);for(let i=0;i<5;i++)gem(W.returned,rnd()-.5,1.3,13+rnd()*2,.53,.67,.43,cream,1);
  populate(W,shade);
- countryside(W);encounters(W,defenders);
+ countryside(W);encounters(W,defenders);questSites(W);
  batch(g);return W
+}
+function questSites(W){
+ const {scene}=W,old=seed;
+ const [x,z]=widow;
+ sprite(scene,'quest',1,x,.94,z,1.94);shade(scene,x,z,1.2);
+ halo(scene,x,1.25,z,1.4,0xffc05a,.48);
+ W.satchel=group(scene,letter[0],.28,letter[1]);
+ const bag=sprite(W.satchel,'quest',3,0,.38,0,1.02,1.02,0xffffff,true);
+ bag.rotation.x=-.45;
+ halo(W.satchel,0,.5,0,2.6,0xffc764,.55);
+ W.rests=graves.map(({plot:[x,z]})=>{
+  const bones=group(scene,x,.47,z+.15),candle=group(scene,x,.4,z);
+  for(const s of [-1,1]){
+   line(bones,[-.38,.03,.34*s],[.38,.03,-.34*s],.052,cream);
+   for(const t of [-1,1])gem(bones,.38*t,.03,-.34*s*t,.1,.085,.09,cream);
+   cyl(candle,.35*s,.17,0,.07,.08,.34,cream);
+   gem(candle,.35*s,.42,0,.06,.14,.06,fire)
+  }
+  halo(candle,0,.46,0,2.2,0xffb441,.75);
+  gem(bones,0,.58,0,.12,.26,.12,cyan);halo(bones,0,.52,0,2.6,0x34cdff,.88);
+  return {bones,candle}
+ });
+ W.chimes=bells.map(([x,z],i)=>{
+  const frame=group(scene,x,0,z),size=1.78-i*.37;
+  for(const s of [-1,1]){
+   box(frame,s*1.17,1.44,0,.19,2.88,.22,oak);
+   box(frame,s*1.17,.22,0,.42,.44,.54,steel);
+   line(frame,[s*1.17,2,0],[s*.55,2.76,0],.105,oak)
+  }
+  box(frame,0,2.83,0,2.96,.23,.32,oak);
+  const swing=group(frame,0,2.75,0);
+  bell(swing,size).position.y=-size*.52;
+  const glow=halo(frame,0,1.74,.05,3.8,0x66edff,.85);
+  return {swing,glow,struck:-10}
+ });
+ seed=old
 }
 function person(scene,x,z,col,female){
  const g=group(scene,x,.045,z);
@@ -694,7 +737,7 @@ function encounters(W,locations){
  const {size,frame}=enemies[kind];
  const h=kind==='husk'?foe(scene):group(scene);
  if(frame!==undefined){
-  h.body=sprite(h,'depths',frame,0,size*.46,0,size);
+  h.body=sprite(h,kind==='skeleton'?'quest':'depths',frame,0,size*.46,0,size);
   h.body.material=h.body.material.clone();
   shade(h,0,0,size*1.1,size*.58)
  }

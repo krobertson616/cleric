@@ -1,3 +1,4 @@
+import {graves} from './quests.js?v=0.14.0';
 // World coordinates are shared by the roads, map, shrines and their defenders.
 export const outside=({x,z})=>Math.abs(x)>39.6||Math.abs(z-5)>25.6;
 export const shrines=[
@@ -7,6 +8,9 @@ export const shrines=[
  {name:'Ashen Graves',x:-123,z:1,guard:[[9,0,'husk'],[4,4,'husk'],[2,-4,'wraith']]}
 ];
 export const defenders=shrines.flatMap(({x,z,guard},site)=>guard.map(([a,b,kind])=>[x+a,z+b,kind,site]));
+// Append to keep field kill IDs stable across checkpoints.
+export const firstGrave=defenders.length;
+defenders.push(...graves.map(g=>[...g.spawn,'skeleton',-1]));
 export const roads=[
  [[-6.3,-1],[-6.3,-11],[-8,-16],[-8,-34],[-14,-49],[-14,-62],[-8,-77],[-8,-86]],
  [[33,1],[59,1],[73,-6],[92,-6],[112,0],[123,0]],

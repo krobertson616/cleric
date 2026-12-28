@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.13.7';
-import {smiteStats} from './smite.js?v=0.13.7';
-import {itemIcons,shieldIcon} from './art.js?v=0.13.7';
-import {spawns} from './depths.js?v=0.13.7';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.14.0';
+import {smiteStats} from './smite.js?v=0.14.0';
+import {itemIcons,shieldIcon} from './art.js?v=0.14.0';
+import {spawns} from './depths.js?v=0.14.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -31,7 +31,7 @@ const slots=Object.keys(basic);
 const starter=['club','sword','robe','hide','helm','beads'];
 export const prices={sword:24,frost:36,mace:48,hammer:72,hide:18,plate:52,helm:14,wing:38,mail:42,crown:64,red:6,blue:8,beads:18,ruby:32,book:30,bell:28};
 export function bounty(kind='husk'){
- return {husk:8,hound:6,wraith:12,warden:48,drowner:25}[kind]||0
+ return {skeleton:7,husk:8,hound:6,wraith:12,warden:48,drowner:25}[kind]||0
 }
 export function owned(s,id){
  if(!Object.hasOwn(items,id))return false;
