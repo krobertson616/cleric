@@ -1,11 +1,11 @@
-import {createSmite,smite} from './smite.js';
-import {rank,restoreSkills,learn,skillPage} from './skills.js';
-import {vendors,trade,browse,marketPage} from './market.js';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js';
-import {walkTown,neighbourhood,townMap} from './lowmere.js';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js';
+import {createSmite,smite} from './smite.js?v=0.10.1';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.10.1';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.10.1';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.10.1';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.10.1';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.10.1';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,hands,foe,animateLight,halo} from './world.js';
+import {village,dungeon,hands,foe,animateLight,halo} from './world.js?v=0.10.1';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -59,8 +59,10 @@ function resize(){
 }
 function init(){
  if(renderer)return;
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
- if(!gl)throw Error('WebGL 2 unavailable');
+ // Let the browser choose the GPU. Retry with the browser's default
+ // framebuffer settings when the preferred configuration is unavailable.
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false})||canvas.getContext('webgl2');
+ if(!gl||gl.isContextLost?.()===true)throw new GraphicsUnavailable('WebGL 2 context unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl});
  renderer.autoClear=false;
  cam=new T.PerspectiveCamera(72,1,.043,115);cam.rotation.order='YXZ';player=cam.position;
@@ -174,9 +176,11 @@ function updateRank(){
 function sync(){
  updateRank();
  $('wallet').textContent=S.gold+' gold';
- view.left.material.map=view.offhands[S.offhand];
- $('offLabel').textContent=S.offhand==='smite'?'Smite':'Bell';
- $('offIcon').setAttribute('href',S.offhand==='smite'?'#sun':'#bell');
+ // A tab may still have the pre-Smite HUD or hand layer cached.
+ const hand=view.offhands?.[S.offhand];
+ if(hand)view.left.material.map=hand;
+ if($('offLabel'))$('offLabel').textContent=S.offhand==='smite'?'Smite':'Bell';
+ $('offIcon')?.setAttribute('href',S.offhand==='smite'?'#sun':'#bell');
  $('toll').setAttribute('aria-label',S.offhand==='smite'?'Holy Smite':'Mercy Bell');
  view.right.material.map=view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;a.herbs.visible=!S.herb;a.ward.visible=!!S.ward&&!S.free;a.trap.visible=!!S.ward&&!S.free;
@@ -238,11 +242,33 @@ function run(){
  mode='play';last=performance.now();cancelAnimationFrame(nextFrame);soundStart();if(ambient)ambient.gain.value=.06;
  capture();nextFrame=requestAnimationFrame(loop)
 }
+class GraphicsUnavailable extends Error {}
+function startupError(error,step){
+ console.error('Lowmere startup failed during '+step,error);
+ mode='error';cancelAnimationFrame(nextFrame);releaseMouse();
+ const overlay=$('loading');
+ overlay.hidden=false;
+ overlay.innerHTML='<article role="alert"><small>The Mercy Bell</small><h2></h2><p></p><button class="primary"><span>Reload game</span></button></article>';
+ const graphics=error instanceof GraphicsUnavailable;
+ overlay.querySelector('h2').textContent=graphics?'WebGL 2 unavailable':'Could not start Lowmere';
+ overlay.querySelector('p').textContent=graphics
+  ?'The browser could not open a WebGL 2 graphics context. Close other 3D tabs and reload. If this continues, check browser graphics acceleration.'
+  :'Failed during '+step+'. '+String(error.message||error).slice(0,180);
+ const reload=overlay.querySelector('button');
+ reload.onclick=()=>location.reload();
+ reload.focus()
+}
 function begin(restart=false){
  lastRank=null;xpUntil=levelUntil=0;selectedSkill='mend';
  let data=restart?null:load();S=data||fresh();soundStart();chime(293);
  $('loading').hidden=false;
- try{init();rebuild()}catch(e){console.error(e);$('loading').textContent='Unable to start 3D. Enable WebGL 2 and refresh this page.';return}
+ let step='scene setup';
+ try{
+  init();
+  step=data?'loading your journey':'starting a new journey';rebuild();
+  // Keep the previous checkpoint until the replacement actually renders.
+  step='drawing the first frame';render()
+ }catch(error){startupError(error,step);return}
  $('loading').hidden=true;run();save();
  message(data?'Your journey continues.':touch?'Drag to look. Tap Town map to find the open mill hatch.':'WASD to move. Press M to find the open mill hatch.',data?'Lowmere':'The Well That Answers',5)
 }

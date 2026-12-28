@@ -1,4 +1,4 @@
-import {spawns} from './depths.js';
+import {spawns} from './depths.js?v=0.10.1';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];
