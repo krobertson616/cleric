@@ -19,7 +19,7 @@ globalThis.innerWidth=1280;globalThis.innerHeight=720;globalThis.devicePixelRati
 globalThis.localStorage={getItem:k=>globals[k],setItem:(k,v)=>globals[k]=v};
 globalThis.requestAnimationFrame=globalThis.cancelAnimationFrame=()=>{};
 globalThis.assert=assert;
-for(const route of ['town','crypt','bell','candle','press','roads']){
+for(const route of ['town','crypt','bell','candle','press','roads','lock']){
  for(const k of Object.keys(globals))delete globals[k];
  const path=new URL('tests/'+route+'.js',here);
  const script=code+'\n'+fs.readFileSync(path,'utf8')+'\n//# sourceURL=mercy-'+route+'.mjs';

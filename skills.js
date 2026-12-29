@@ -1,14 +1,16 @@
-import {crew} from './press.js?v=0.31.0';
-import {deepXP} from './catacombs.js?v=0.31.0';
-import {sideXP} from './quests.js?v=0.31.0';
-import {defenders} from './marches.js?v=0.31.0';
-import {spawns} from './depths.js?v=0.31.0';
+import {tideGuard} from './salt.js?v=0.32.0';
+import {crew} from './press.js?v=0.32.0';
+import {deepXP} from './catacombs.js?v=0.32.0';
+import {sideXP} from './quests.js?v=0.32.0';
+import {defenders} from './marches.js?v=0.32.0';
+import {spawns} from './depths.js?v=0.32.0';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];
-const rewards={waxbound:40,skeleton:20,husk:25,hound:20,wraith:35,warden:100};
+const rewards={piker:35,tollkeeper:145,waxbound:40,skeleton:20,husk:25,hound:20,wraith:35,warden:100};
 export function rank(s){
  let xp=sideXP(s)+(s.nell?50:0)+(s.treated?50:0)+(s.free?50:0)+(s.shell?75:0);
+ for(const id of new Set(s.lockKills))if(tideGuard[id])xp+=rewards[tideGuard[id][2]];
  for(const id of new Set(s.pressKills))if(crew[id])xp+=rewards[crew[id][2]];
  for(const id of new Set(s.deepKills))xp+=deepXP(id);
  for(const id of new Set(s.kills)){

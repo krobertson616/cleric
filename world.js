@@ -1,23 +1,25 @@
-import {wreck,merren} from './wardens.js?v=0.31.0';
-import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.31.0';
-import {reedHomes} from './buildings.js?v=0.31.0';
-import {crew,crates,workshops} from './press.js?v=0.31.0';
-import {waxInner,waxOuter} from './battle.js?v=0.31.0';
-import {drawWaxbound} from './waxbound.js?v=0.31.0';
-import {lanterns,handcart,hive,inn} from './candle.js?v=0.31.0';
-import {halls,buried,caches} from './catacombs.js?v=0.31.0';
-import {priests} from './vigil.js?v=0.31.0';
-import {cathedral,rise} from './cathedral.js?v=0.31.0';
-import {cinematic} from './look.js?v=0.31.0';
-import {surface,basinWater} from './cinema.js?v=0.31.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.31.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.31.0';
-import {population,cauldron} from './forage.js?v=0.31.0';
-import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.31.0';
-import {roads,shrines,defenders} from './marches.js?v=0.31.0';
-import {populate} from './lowmere.js?v=0.31.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.31.0';
-import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.31.0';
+import {basins,tideGuard,salvage} from './salt.js?v=0.32.0';
+import {laneWidth,laneLength} from './battle.js?v=0.32.0';
+import {wreck,merren} from './wardens.js?v=0.32.0';
+import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.32.0';
+import {reedHomes} from './buildings.js?v=0.32.0';
+import {crew,crates,workshops} from './press.js?v=0.32.0';
+import {waxInner,waxOuter} from './battle.js?v=0.32.0';
+import {drawWaxbound} from './waxbound.js?v=0.32.0';
+import {lanterns,handcart,hive,inn} from './candle.js?v=0.32.0';
+import {halls,buried,caches} from './catacombs.js?v=0.32.0';
+import {priests} from './vigil.js?v=0.32.0';
+import {cathedral,rise} from './cathedral.js?v=0.32.0';
+import {cinematic} from './look.js?v=0.32.0';
+import {surface,basinWater} from './cinema.js?v=0.32.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.32.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.32.0';
+import {population,cauldron} from './forage.js?v=0.32.0';
+import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.32.0';
+import {roads,shrines,defenders} from './marches.js?v=0.32.0';
+import {populate} from './lowmere.js?v=0.32.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.32.0';
+import {tideArt,bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.32.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -1213,7 +1215,20 @@ function encounters(W,locations){
  W.husks=locations.map(([,,kind='husk',variant])=>{
  const {size,frame}=enemies[kind];
  const h=kind==='husk'?foe(scene):group(scene);
- if(kind==='waxbound'){
+ if(kind==='piker'||kind==='tollkeeper'){
+  const boss=kind==='tollkeeper';
+  const map=tideArt(boss);
+  h.body=add(h,new T.Sprite(new T.SpriteMaterial({map,alphaTest:.14})),0,size*.47,0);
+  h.body.scale.set(size,size,1);shade(h,0,0,2.6,1.39);
+  const mark=h.warning=group(scene);
+  mark.paint=new T.MeshBasicMaterial({color:boss?0xff471e:0xff9918,transparent:true,depthWrite:false});
+  for(let j=0;j<(boss?2:1);j++){
+   const lane=group(mark),d=boss?laneLength*2:laneLength;
+   lane.rotation.y=j*PI/2;
+   box(lane,0,0,boss?0:d/2,laneWidth*2,.012,d,mark.paint);
+   for(const s of [-1,1])box(lane,s*laneWidth,.02,boss?0:d/2,.036,.026,d,bright(0xffbc43))
+  }
+ }else if(kind==='waxbound'){
   const map=W.waxArt??=texture(drawWaxbound,cinematic?512:192);
   map.magFilter=cinematic?T.LinearFilter:T.NearestFilter;
   h.body=add(h,new T.Sprite(new T.SpriteMaterial({map,alphaTest:.14})),0,size*.47,0);
@@ -1561,6 +1576,13 @@ function countryside(W){
    }
   }else if(i===1){
    wall(x+7,z,6,6,12);
+   const lintel=group(g,x+3.86,0,z);lintel.rotation.y=-PI/2;
+   box(lintel,0,1.56,0,2.46,3.12,.16,tiled(2,3,boards,0x676679));
+   for(let j=-3;j<=3;j++)box(lintel,j*.36,1.38,.12,.062,2.8,.08,iron);
+   for(const y of [.23,1.75,2.81])box(lintel,0,y,.16,2.54,.12,.09,gold);
+   tablet(lintel,0,3.21,.18,2.85,'Salt Lock');
+   const beacon=W.saltLight=group(scene,x+3.49,elevation(x+3.49,z)+2.18,z);
+   gem(beacon,0,0,0,.16,.34,.16,cyan);halo(beacon,0,0,0,2.86,0x3edfff,.89);
    for(const h of [1,5.5,10.6,11.8])box(g,x+7,h,z,6.54,.36,6.54,tiled(6,1));
    for(const s of [-1,1]){
     post(g,x+3.92,z+2.8*s,11.8,.38);
@@ -1974,7 +1996,10 @@ export function crypt(){
 }
 
 // Catacombs. Each room owns its walls and the passages to its north and east.
-export function catacombs(mill=false){
+export function catacombs(mill=false){return vaultWorld(mill?workshops:halls)}
+export function saltLock(){return vaultWorld(basins)}
+function vaultWorld(layout){
+ const mill=layout===workshops,salt=layout===basins;
  const W=world(true),{scene,base:g,wall,lamp}=W;
  scene.fog.color.setHex(0x181526);scene.fog.density=.039;
  W.sky.color.setHex(0xa6b4ff);W.sky.intensity=1.19;
@@ -1990,7 +2015,7 @@ export function catacombs(mill=false){
   box(a,0,5.22,0,4,1.56,.57,tiled(4,1.56));
   for(const s of [-1,1])wall(x+(side?0:2*s),z+(side?s*2:0),.53,.53,0)
  }
- for(const {x,z,w,d,doors} of mill?workshops:halls){
+ for(const {x,z,w,d,doors} of layout){
   slab(x,z,w*2,d*2,x>0?0x819bc6:x<0?0xc39d8a:0xb3adbe);
   for(const [key,dx,dz] of [['W',-1,0],['E',1,0],['N',0,-1],['S',0,1]]){
    const X=x+dx*w,Z=z+dz*d,r=dx?d:w;
@@ -2008,6 +2033,7 @@ export function catacombs(mill=false){
     for(const s of [-1,1])wall(X+dx*2+s*2*dz,Z+dz*2+s*2*dx,dx?4:.5,dx?.5:4)
    }
   }
+  if(salt){lockBay(W,x,z,w,d);continue}
   if(mill){timberBay(W,x,z);continue}
   for(const s of [-1,1])for(const t of [-1,1]){
    const X=x+s*(w-.7),Z=z+t*(d-.7);
@@ -2054,7 +2080,8 @@ export function catacombs(mill=false){
    }
   }
  }
- if(mill)buildPress(W);
+ if(salt)buildLock(W);
+ else if(mill)buildPress(W);
  else{
  // Exit, crossing and choir. The brass bell is operated directly with E.
  box(g,0,1.8,17.58,3,3.6,.18,oak);
@@ -2099,7 +2126,7 @@ export function catacombs(mill=false){
  rose(g,0,3.52,-49.51,2.23);
  halo(g,0,3.54,-49.23,8,0xff2824,.56);
  }
- W.treasure=(mill?crates:caches).map(({x,z})=>{
+ W.treasure=(salt?salvage:mill?crates:caches).map(({x,z})=>{
   const chest=group(scene,x,0,z);strongbox(chest);
   chest.rotation.y=z>0?PI:0;
   halo(chest,0,1.12,0,2.74,0xffac37,.41);
@@ -2107,7 +2134,7 @@ export function catacombs(mill=false){
   shade(g,x,z,2.64,1.5);wall(x,z,1.1,.75,0,iron,1.2);
   chest.collider=W.walls.at(-1);return chest
  });
- encounters(W,mill?crew:buried);batch(g);return W
+ encounters(W,salt?tideGuard:mill?crew:buried);batch(g);return W
 }
 
 // West market, parish close and garden. The north arcade spans the lane
@@ -2550,4 +2577,106 @@ function wreckSite(W){
   for(const angle of [0,Math.PI/4])box(light,0,4.04,.129*s,.58,.58,.044,gold,angle);
   gem(light,0,4.04,.17*s,.175,.216,.082,fire)
  }
+}
+
+// Sea-green masonry, overhead feed pipes and brass depth gauges.
+function lockBay(W,x,z,w,d){
+ const {base:g,lamp,wall}=W;
+ const pipe=tiled(2,2,bronze,0x9fcdba);
+ for(const s of [-1,1]){
+  const X=x+s*(w-1.15);
+  cyl(g,X,5.23,z,.34,.34,d*2,pipe,12).rotation.x=PI/2;
+  for(const t of [-1,1]){
+   const Z=z+t*(d-1.35);
+   post(g,X,Z,6,.51);wall(X,Z,1,1,0);
+   for(const y of [.26,.63,4.1,5.16])cyl(g,X,y,Z,.6,.6,.16,pipe);
+   if(s===t)lamp(X-s*.54,2.31,Z-t*.52);
+   for(let i=0;i<6;i++)box(g,X,1+i*.26,Z-t*.51,i%2?.19:.37,.05,.06,fire)
+  }
+  box(g,x,.018,z+s*(d-.57),2*w-.58,.03,.12,pipe);
+  if(!x){
+   for(let j=-2;j<=2;j++){
+    const a=group(g,X-s*.08,0,z+j*1.97);a.rotation.y=-s*PI/2;
+    box(a,0,4.85,0,1.8,.28,.54,pipe);
+    if(j===0&&z!==17)continue;
+    for(let k=0;k<8;k++)hoop(a,0,4.62-k*.42,0,.27,.054,pipe,10).rotation.y=k%2*PI/2
+   }
+  }
+ }
+ if(!x)return;
+ const outer=x+Math.sign(x)*6.13;
+ if(x<0&&z===0){
+  for(const k of [-1,1]){
+   const u=x+k*4;
+   box(g,u,.21,4,3.39,.42,2.49,tiled(3,2,ashlar));
+   wall(u,4,3.39,2.49,0,iron,.46);
+   for(let i=0;i<20;i++)gem(g,u+1.26*sin(9*i),.47,4+.8*cos(i),.3,.11+.46*cos(i)**2,.31,0xacc7cc)
+  }
+ }else if(x<0){
+  for(const k of [-1,1]){
+   const u=x+k*3.98;
+   cyl(g,u,4.81,z,.072,.072,2.38,pipe);
+   cyl(g,u,3.63,z,1.21,.78,.41,pipe);
+   for(let i=-1;i<=1;i++)line(g,[u,4.91,z],[u+i*1.13,3.74,z],.032,gold)
+  }
+  sprite(g,'sacred',3,outer,2.73,z,4.6,5,0xffffff,true).rotation.y=PI/2;
+ }else if(!z){
+  for(const t of [-1,1])for(let j=0;j<17;j++){
+   const a=outer-.7*cos(j*2.3),b=t*(2.2+3*sin(j)**2),h=1.24+.46*cos(j);
+   cyl(g,a,h/2,b,.019,.045,h,0x73733e,5);cyl(g,a,h,b,.053,.053,.44,0xa16933,6)
+  }
+  for(let k=0;k<5;k++)sprite(g,'prop',1,outer-1,.55,-4+k*2,2,1.4,0x8cb48b)
+ }else{
+  for(const t of [-1,1]){
+   const raft=group(g,x+t*3.65,0,z-4.48);
+   wall(x+t*3.65,z-4.48,4.5,1.95,0,iron,.8);
+   for(let i=-3;i<=3;i++)box(raft,i*.64,.34,0,.61,.18,1.8,oak);
+   for(const k of [-1,1]){box(raft,0,.53,k*.92,4.5,.54,.15,oak);hoop(raft,k*1.6,.89,0,.32,.083,gold)}
+  }
+ }
+}
+function buildLock(W){
+ const {scene,base:g,lamp,wall}=W;
+ scene.fog.color.setHex(0x0a2734);scene.fog.density=.045;
+ W.sky.color.setHex(0x8dd9e5);
+ const copper=tiled(3,3,bronze,0xc9ac79);
+ const water=new T.MeshPhongMaterial({map:paving,color:0x178997,emissive:0x093d45,opacity:.67,transparent:true,depthWrite:false});
+ W.flood=[-1,1].map(s=>{
+  const pool=group(scene,s*20,.26,-9);
+  box(pool,0,0,0,13.56,.015,31.5,water);
+  for(let j=0;j<32;j++)box(pool,5.6*cos(j*3.2),.022,14.7*sin(j),.35+.6*cos(j)**2,.009,.044,bright(0x4ba2a7));
+  return pool
+ });
+ box(g,0,1.85,22.54,3.15,3.7,.22,oak);
+ tablet(g,0,3.19,22.4,3,'Eastwatch',PI);
+ for(const s of [-1,1]){
+  lamp(s*1.92,2.18,22);
+  for(const z of [14,19]){
+   const a=group(g,s*5.9,0,z);
+   for(let i=-2;i<=2;i++)cyl(a,i*.49,2.36,0,.183,.183,4.76,copper,12);
+   box(a,0,4.79,0,2.59,.4,.52,copper);wall(s*5.9,z,2.58,.52,0)
+  }
+  tablet(g,s*8.37,3.84,0,3.86,s<0?'Salt Pans':'Reed Beds',-s*PI/2);
+  lamp(s*3.48,2.31,-6.29);lamp(s*3.48,2.31,-24.3);
+ }
+ for(const z of [0,-18])hoop(g,0,.06,z,3.1,.046,copper,48).rotation.x=PI/2;
+ W.sluice=group(scene,0,0,-9);
+ for(let j=-5;j<=5;j++)box(W.sluice,j*.36,2.46,0,.105,4.96,.15,iron);
+ for(const y of [.2,2.63,3.89])box(W.sluice,0,y,0,4,.16,.19,copper);
+ wall(0,-9,4,.26,0);W.sluiceWall=W.walls.at(-1);
+ const wheel=W.diverter=group(scene,0,1.38,0);
+ box(g,0,.59,0,.69,1.18,.72,oak);wall(0,0,1,.94,0);
+ hoop(wheel,0,0,.45,1.02,.126,copper,32);
+ for(let j=0;j<6;j++)box(wheel,0,0,.45,2.58,.091,.12,copper,j*PI/6);
+ cyl(wheel,0,0,.46,.29,.29,.41,copper).rotation.x=PI/2;
+ gem(wheel,0,.91,.57,.14,.24,.14,cyan);
+ halo(wheel,0,0,.67,2.81,0xfaa843,.46);
+ tablet(g,0,3.69,-6.49,4,'Toll House');
+ arch(g,0,2.73,-24.2,3.05,.5);
+ for(const s of [-1,1])post(g,s*3.04,-24.21,2.74,.42);
+ const cloche=group(g,0,3.1,-23.86);bell(cloche,2.41);
+ W.cord=group(scene,0,0,-23.8);
+ cyl(W.cord,0,1.71,0,.055,.055,2.68,copper);
+ hoop(W.cord,0,.67,0,.27,.048,gold);halo(W.cord,0,.74,.09,2.85,0x6ddfff,.82);
+ wall(0,-24.1,1.75,1.05,0)
 }

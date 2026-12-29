@@ -1,31 +1,33 @@
-import {wreck,merren,landing,carrying,passenger,escortGoal,drawRation,oathPage} from './wardens.js?v=0.31.0';
-import {ways,cell,farFromTown,halfWidth,halfDepth,posts,districtAt,reedcross} from './frontier.js?v=0.31.0';
-import {provinceMap} from './marches.js?v=0.31.0';
-import {pressName,crew,crates,pressMap,pressGoal,shopAt,vaultGuards,namesPage,outcome} from './press.js?v=0.31.0';
-import {waxBurns} from './battle.js?v=0.31.0';
-import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.31.0';
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.31.0';
-import {cinematic} from './look.js?v=0.31.0';
-import {cinemaRenderer} from './cinema.js?v=0.31.0';
+import {lockName,tideGuard,salvage,keeper,basinAt,lockGoal,lockMap,wet,lowSide} from './salt.js?v=0.32.0';
+import {inLanes} from './battle.js?v=0.32.0';
+import {wreck,merren,landing,carrying,passenger,escortGoal,drawRation,oathPage} from './wardens.js?v=0.32.0';
+import {ways,cell,farFromTown,halfWidth,halfDepth,posts,districtAt,reedcross} from './frontier.js?v=0.32.0';
+import {provinceMap} from './marches.js?v=0.32.0';
+import {pressName,crew,crates,pressMap,pressGoal,shopAt,vaultGuards,namesPage,outcome} from './press.js?v=0.32.0';
+import {waxBurns} from './battle.js?v=0.32.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.32.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.32.0';
+import {cinematic} from './look.js?v=0.32.0';
+import {cinemaRenderer} from './cinema.js?v=0.32.0';
 let film;
-import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.31.0';
-import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.31.0';
-import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.31.0';
-import {elevation} from './terrain.js?v=0.31.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.31.0';
-import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.31.0';
-import {questIcons} from './art.js?v=0.31.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.31.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.31.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.31.0';
-import {createSmite} from './smite.js?v=0.31.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.31.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.31.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.31.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.31.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.31.0';
+import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.32.0';
+import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.32.0';
+import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.32.0';
+import {elevation} from './terrain.js?v=0.32.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.32.0';
+import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.32.0';
+import {questIcons} from './art.js?v=0.32.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.32.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.32.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.32.0';
+import {createSmite} from './smite.js?v=0.32.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.32.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.32.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.32.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.32.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.32.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.31.0';
+import {village,dungeon,crypt,catacombs,saltLock,hands,foe,animateLight,halo} from './world.js?v=0.32.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -40,7 +42,7 @@ const keys=new Set();
 function load(){
  try{
   const s=JSON.parse(localStorage.getItem(name));
-  if(!s||s.hp<=0||![0,1,2,3,4].includes(s.zone))return;
+  if(!s||s.hp<=0||![0,1,2,3,4,5].includes(s.zone))return;
   if(!s.minster){
    // Carry the player and horse with the displaced lodge. Discard obsolete
    // street waypoints once so villagers do not walk through the new wing.
@@ -143,12 +145,13 @@ function init(){
  shadow=foe(worlds[0].scene,true);shadow.visible=false;shadow.scale.setScalar(1.17);
  tether=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff733d}));worlds[0].scene.add(tether);tether.visible=false;
  const gr=new T.RingGeometry(.98,1,80);echo=new T.Mesh(gr,new T.MeshBasicMaterial({color:0xffcb68,side:T.DoubleSide,transparent:true,depthWrite:false}));echo.rotation.x=-PI/2;
- for(let w of worlds){
+ worlds.forEach(addDust)
+}
+function addDust(w){
  let geo=new T.BufferGeometry(),a=[];for(let i=0;i<450;i++)a.push(Math.random()*34-17,Math.random()*7,Math.random()*34-17);
  geo.setAttribute('position',new T.Float32BufferAttribute(a,3));
  w.dust=new T.Points(geo,new T.PointsMaterial({size:.033,color:0xffdda2,opacity:.7,transparent:true,depthWrite:false}));
  w.scene.add(w.dust)
- }
 }
 const has=id=>S.loot.includes(id);
 const attributes=()=>stats(S.equipment,S.skills);
@@ -210,12 +213,12 @@ function shopClick(button){
  }else return;
  $('copy').innerHTML=marketPage(S,shop,note)
 }
-const slain=()=>S.zone===4?S.pressKills:S.zone===3?S.deepKills:S.zone?S.kills:S.fieldKills;
+const slain=()=>S.zone===5?S.lockKills:S.zone===4?S.pressKills:S.zone===3?S.deepKills:S.zone?S.kills:S.fieldKills;
 let slideStart=-10,bellStart=-10;
 function resetEnemies(){
  goldUntil=-1;for(const c of W.coins)c.visible=false;
  for(const p of chips)W.scene.add(p);
- foes=(S.zone===4?crew:S.zone===3?buried:S.zone===2?[]:S.zone?spawns:defenders).map(([x,z,kind='husk',art],id)=>{
+ foes=(S.zone===5?tideGuard:S.zone===4?crew:S.zone===3?buried:S.zone===2?[]:S.zone?spawns:defenders).map(([x,z,kind='husk',art],id)=>{
  const obj=W.husks[id];
  let stats=enemies[kind];
  if(S.zone===3&&art===1)stats={...stats,size:2.28,hp:8,damage:17,speed:1.82};
@@ -229,6 +232,7 @@ function resetEnemies(){
  })
 }
 function rebuild(){
+ if(S.zone===5&&!worlds[5])addDust(worlds[5]=saltLock());
  releaseGuard();guardLift=breakUntil=parryReady=rideSpeed=gait=0;
  if(S.zone)S.riding=false;
  if(mode==='death')S.riding=false;
@@ -331,6 +335,15 @@ function sync(){
  a.satchel.visible=S.post===0;
  if(!S.zone)updateSigns();
  updatePassage();
+ const lock=worlds[5];
+ a.saltLight.visible=!S.unbound;
+ if(lock){
+  lock.sluice.visible=lock.cord.visible=!S.unbound;
+  lock.sluiceWall[4]=S.unbound?0:Infinity;
+  lock.diverter.rotation.z=S.flowWest?.91:-.91;
+  lock.flood.forEach((p,i)=>p.visible=!S.unbound&&(i===0)===S.flowWest);
+  lock.treasure.forEach((c,i)=>{c.visible=!S.lockLoot.includes(i);c.collider[4]=c.visible?1.2:0})
+ }
  const mill=worlds[4];
  mill.shutter.visible=!S.brake;mill.lock[4]=S.brake?0:Infinity;
  mill.lever.rotation.z=S.brake?.95:-.44;
@@ -361,8 +374,8 @@ function sync(){
   chest.visible=!has(rooms[i].id);chest.collider[4]=chest.visible?1.2:0
  });
  $('chart').hidden=false;
- $('chart').textContent=S.zone===4?(touch?'Map':'M · Map')+'   ✦ '+S.pressLoot.length+'/'+crates.length:S.zone===3?(touch?'Map':'M · Map')+'   ✦ '+S.deepLoot.length+'/'+caches.length:S.zone===2?(touch?'Crypt map':'M · Crypt map'):!S.zone?(touch?'Map':'M · Map')+'   ✦ '+S.shrines.length+'/4 shrines':(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
- $('region').textContent=S.zone===4?pressName:S.zone===3?'Catacombs':S.zone===2?cryptName:S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
+ $('chart').textContent=S.zone===5?(touch?'Map':'M · Map')+'   ✦ '+S.lockLoot.length+'/'+salvage.length:S.zone===4?(touch?'Map':'M · Map')+'   ✦ '+S.pressLoot.length+'/'+crates.length:S.zone===3?(touch?'Map':'M · Map')+'   ✦ '+S.deepLoot.length+'/'+caches.length:S.zone===2?(touch?'Crypt map':'M · Crypt map'):!S.zone?(touch?'Map':'M · Map')+'   ✦ '+S.shrines.length+'/4 shrines':(touch?'Map':'M · Map')+'   ✦ '+S.loot.length+'/7  ·  Seals '+(+has('moon') + +has('sun'))+'/2';
+ $('region').textContent=S.zone===5?lockName:S.zone===4?pressName:S.zone===3?'Catacombs':S.zone===2?cryptName:S.zone?'Drowned Foundry':S.cured?'Lowmere restored':'Lowmere';
  $('hp').firstElementChild.style.width=(100*S.hp/maxHP())+'%';
  $('grace').textContent='◆'.repeat(S.grace)+'◇'.repeat(maxGrace()-S.grace)
 }
@@ -371,7 +384,7 @@ function progress(text,speaker=''){
 }
 function travel(zone,x,z,yaw,txt){
  S.ember=0;S.zone=zone;S.x=x;S.z=z;S.yaw=yaw;S.pitch=0;
- rebuild();save();flash('#0a1424',1);message(txt,zone===4?pressName:zone===3?'Catacombs':zone===2?cryptName:zone?'The Drowned Foundry':'Lowmere',3.7)
+ rebuild();save();flash('#0a1424',1);message(txt,zone===5?lockName:zone===4?pressName:zone===3?'Catacombs':zone===2?cryptName:zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
 function clearKeys(){stopFire();releaseGuard();galloping=false;charge=buffered=null;keys.clear();walkX=walkZ=0;drag=null;joystick=null;$('stick').firstElementChild.style.transform=''}
@@ -549,8 +562,9 @@ $('bag').onclick=openPack;
 $('journal').textContent=touch?'Quests':'J · Quests';
 $('journal').onclick=()=>{if(mode==='play')panel('journal')};
 let showRoads=0;
-function mapTitle(){return S.zone===4?pressName:S.zone===3?'The Catacombs':S.zone===2?cryptName:S.zone?'Drowned Foundry':showRoads===2?'The Outer Roads':showRoads?'Lowmere Marches':'Lowmere'}
+function mapTitle(){return S.zone===5?lockName:S.zone===4?pressName:S.zone===3?'The Catacombs':S.zone===2?cryptName:S.zone?'Drowned Foundry':showRoads===2?'The Outer Roads':showRoads?'Lowmere Marches':'Lowmere'}
 function mapBody(){
+ if(S.zone===5)return lockMap(S);
  if(S.zone===4)return pressMap(S);
  if(S.zone===3)return deepMap(S);
  if(S.zone===2)return cryptMap(S);
@@ -601,7 +615,7 @@ function panel(type){
  guide:['How to Play',guide+'<p>Press O in town for a view over Cathedral Square. Press O again to return. A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
- death:['You have fallen',S?.zone===4?'Wake beneath the mill hatch. Your treasure, the gate and fallen enemies stay as you left them.':S?.zone===3?'The bell calls you back to the catacomb entrance. Defeated enemies stay down and your treasure is safe.':'The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
+ death:['You have fallen',S?.zone===5?'Wake on the landing beneath Eastwatch. Your loot and changes to the channels are safe.':S?.zone===4?'Wake beneath the mill hatch. Your treasure, the gate and fallen enemies stay as you left them.':S?.zone===3?'The bell calls you back to the catacomb entrance. Defeated enemies stay down and your treasure is safe.':'The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
  win:['Lowmere Restored','<p>“Tastes like rust,” Tomas laughs. He lowers the bucket for another drink. Beyond the cathedral, the mill wheel turns again.</p><p>Nell and Tomas saved<br>The Drowner banished<br>'+ (S?.kills?.length||0)+' of '+spawns.length+' enemies defeated<br>'+(S?.loot.length||0)+' of 7 foundry treasures recovered<br>'+(S?.passage?S.deepKills.length+' of '+buried.length+' catacomb foes defeated<br>'+S.deepLoot.length+' of '+caches.length+' catacomb chests opened<br>':'')+''+Object.keys(quests).filter(k=>S&&done(S,k)).length+' of '+Object.keys(quests).length+' quests completed</p><small>The well is clean. Your journey continues.</small>','Continue exploring','Title Screen']
  }[type];
  $('heading').textContent=heading;$('copy').innerHTML=body;$('ok').firstElementChild.textContent=ok;
@@ -625,7 +639,8 @@ function accept(){
  else if(mode==='restart')begin(true);
  else if(mode==='death'){
  S.hp=maxHP();S.grace=maxGrace();
- if(S.zone===4)travel(4,0,15,0,'You wake beneath the mill hatch.');
+ if(S.zone===5)travel(5,0,20,0,'You wake beside the sluice.');
+ else if(S.zone===4)travel(4,0,15,0,'You wake beneath the mill hatch.');
  else if(S.zone===3)travel(3,0,15,0,'You wake at the foot of the crypt stair.');
  else travel(0,0,-11,PI,'You wake beside the shrine.');
  run()
@@ -638,7 +653,7 @@ function cue(text,seconds,danger=false){
  $('timing').textContent=text;$('timing').classList.toggle('danger',danger);
  cueUntil=time+seconds
 }
-const inBattle=()=>S.zone===1||S.zone===3||S.zone===4||!S.zone&&((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
+const inBattle=()=>S.zone===1||S.zone>=3||!S.zone&&((outside(S)||inYard(S))&&!buildingAt(S.x,S.z));
 let guarding=false,guardAt=-10,guardLift=0,breakUntil=0,parryReady=0;
 function releaseGuard(){guarding=false}
 function raiseGuard(input){
@@ -655,13 +670,13 @@ function defend(e,bolt=null){
  if(dx*Math.sin(S.yaw)+dz*Math.cos(S.yaw)<.34*Math.hypot(dx,dz))return false;
  const parry=time-guardAt<=.22;
  const pin=S.equipment.Relic==='watchpin';
- const cost=e.kind==='warden'?42:bolt?15:23;
+ const cost=e.kind==='warden'||e.kind==='tollkeeper'?42:bolt?15:23;
  kickTime=time;kick=-.026;
  if(parry){
   guardAt=-10;stamina=Math.min(100,stamina+(pin?24:12));counterUntil=time+1.85;
   if(pin&&S.hp<maxHP()){S.hp=Math.min(maxHP(),S.hp+8);sync()}
   if(e.obj.visible){
-   interrupt(e,time+(e.kind==='warden'?.98:1.68));fragments(e,true)
+   interrupt(e,time+(e.kind==='warden'||e.kind==='tollkeeper'?.98:1.68));fragments(e,true)
   }
   freeze=.08;hit=time+.23;
   cue('Parry  ·  +2 next hit',1.12);flash('#ffdf85',.22);
@@ -684,6 +699,7 @@ function spend(cost){
 }
 function perfectDodge(){
  if(perfectAt===dodgeTime)return;
+ if(S.equipment.Relic==='reedknot'&&S.grace<maxGrace()){S.grace++;sync()}
  perfectAt=dodgeTime;counterUntil=time+1.85;stamina=Math.min(100,stamina+22);
  cue('Perfect dodge  ·  +2 next hit',1.15);tone(784,.41,.18,1174);tone(1174,.35,.12,1568,.072)
 }
@@ -738,6 +754,13 @@ function combatHUD(){
  $('stamina').hidden=!inBattle()&&!guarding&&!S.mainFire&&S.offhand!=='fire';
  $('stamina').firstElementChild.style.transform='scaleX('+stamina/100+')';
  $('stamina').classList.toggle('low',stamina<22);
+ if(S.zone===5){
+  const attack=foes[keeper].intent;
+  if(attack?.cross){
+   const hit=inLanes(attack,S.x,S.z);
+   cue((attack.second?'Turning tide':'Cross tide')+(hit?(attack.second?' · Move sideways':' · Move diagonally'):' · Clear'),.09,hit)
+  }
+ }
  const a=S.zone===3&&foes[prelate].obj.visible&&foes[prelate].intent;
  if(a){
   const inside=near(a.x,a.z)<a.radius;
@@ -759,6 +782,7 @@ function combatHUD(){
   }
   const a=e.intent;
   if(!a)return false;
+  if(a.lane&&!inLanes(a,S.x,S.z))return false;
   if(a.pulse&&!waxBurns(a,S.x,S.z))return false;
   if(e.kind==='warden'&&Math.hypot(S.x-a.x,S.z-a.z)>=a.radius)return false;
   const travel=e.kind==='hound'?.21*Math.max(0,1-Math.sqrt(.65/Math.max(a.travel,.65))):0;
@@ -800,7 +824,10 @@ function hurtFoe(e,n){
  if(!S.zone&&e.kind==='skeleton'&&active(S,'graves')){
   message('Lay '+graves[e.id-firstGrave].name+'’s bones to rest in the parish yard.',quests.graves.name)
  }
- if(e.stats.echo){
+ if(e.kind==='tollkeeper'){
+  interrupt(e,time);blessing();message('The north bell still speaks. Cut its rope.','The Tollkeeper falls',5)
+ }else if(e.kind==='piker')interrupt(e,time);
+ else if(e.stats.echo){
   e.obj.warning.visible=false;blessing();
   message('The last echo fades. Take the Hollow Chime from the north chest.','The Hollow Prelate falls',5)
  }else if(e.kind==='waxbound'){interrupt(e,time);e.obj.warning.visible=false}
@@ -850,7 +877,7 @@ function landSwing(){
   const bonus=counter&&e===targets[0].e?2:0;
   hurtFoe(e,weapon.damage*mult+bonus);
   fragments(e,heavy||counter);
-  if(e.obj.visible&&e.kind!=='warden'){
+  if(e.obj.visible&&e.kind!=='warden'&&e.kind!=='tollkeeper'){
    if(heavy||bonus)interrupt(e,time+.54);
    e.push=heavy?.92:bonus?.7:.12;
    e.pushX=(e.x-S.x)/Math.max(d,.01);e.pushZ=(e.z-S.z)/Math.max(d,.01)
@@ -884,7 +911,7 @@ function pulse(range,healing=false){
  const longer=!healing&&S.skills.includes('stun');
  for(const e of foes){
   if(!e.obj.visible||near(e.x,e.z)>=range||!sight(e.x,e.z))continue;
-  const duration=healing?2:e.kind==='warden'?(longer?1.32:.92):(longer?3.5:2.5);
+  const duration=healing?2:e.kind==='warden'||e.kind==='tollkeeper'?(longer?1.32:.92):(longer?3.5:2.5);
   e.aggro=true;
   // A second bell during a stun or its recovery can still deal damage,
   // but cannot keep an enemy permanently out of the fight.
@@ -988,6 +1015,7 @@ function remaining(site){
 }
 // Journal pins change the task text only. Navigation comes from landmarks.
 function goal(){
+ if(S.zone===5)return lockGoal(S);
  if(S.zone===4)return pressGoal(S);
  if(S.zone===3){
   if(S.deepKills.includes(prelate))return !S.deepLoot.includes(caches.length-1)?'Claim the north chest in the Black Nave':'Return south to the crypt';
@@ -1122,8 +1150,9 @@ function updatePassage(){
  crypt.sealWall[4]=t<.97?Infinity:0
 }
 function openCache(i){
- const mill=S.zone===4,loot=mill?S.pressLoot:S.deepLoot;
- const chest=(mill?crates:caches)[i];
+ const mill=S.zone===4,loot=S.zone===5?S.lockLoot:mill?S.pressLoot:S.deepLoot;
+ const chest=(S.zone===5?salvage:mill?crates:caches)[i];
+ if(chest?.gear==='saltglass'&&!S.lockKills.includes(keeper))return cue('Defeat the Tollkeeper first',2,true);
  if(loot.includes(i)||!chest||near(chest.x,chest.z)>2.55)return;
  if(chest.gear==='knell'&&!S.deepKills.includes(prelate))return cue('Defeat the Hollow Prelate first',2,true);
  loot.push(i);
@@ -1273,6 +1302,19 @@ function interact(which){
  case 'stone':
   S.passage=true;slideStart=time;tone(83,1.22,.5,29,0,'triangle');chime(135);
   progress('A draught stirs the candles. The stone slides aside.','Chapel of Rest');break;
+ case 'lockDoor':
+  if(S.riding)return cue('Dismount first',1.8);
+  travel(5,0,20,0,S.unbound?'Only dripping water answers.':'Water churns beyond the arch. Take either channel to reach the bell.');break;
+ case 'landfall':travel(0,125.64,0,PI/2,'You climb out behind the shrine.');break;
+ case 'wheel':
+  if(S.unbound)return;
+  S.flowWest=!S.flowWest;tone(148,.92,.42,51);
+  progress('The '+lowSide(S)+' channel drains. Both routes reach the Toll House.','Headworks');break;
+ case 'cutRope':
+  if(S.unbound)return;
+  if(!S.lockKills.includes(keeper))return cue('Defeat the Tollkeeper first',2,true);
+  S.unbound=true;chime(195);blessing();
+  progress('The grate lifts. On the rope is a lead seal from Northglass. Show it to Linn in Reedcross.','The last name');break;
  case 'millHatch':travel(4,0,15,0,'Brass gears turn behind the stone. The wheel pit lies east.');break;
  case 'millExit':travel(0,-11,105.47,0,'The smell of fresh flour returns.');break;
  case 'brake':
@@ -1398,6 +1440,17 @@ function action(){
   });
   return actions.sort((a,b)=>a.r-b.r)[0]
  }
+ if(S.zone===5){
+  if(S.z>20||Math.cos(S.yaw)<-.25)at('landfall',0,22.51,'Climb to Eastwatch',2.82);
+  if(!S.unbound){
+   at('wheel',0,0,'Drain the '+(S.flowWest?'west':'east')+' channel',2.48);
+   at('cutRope',0,-23.8,'Cut the bell rope',2.58)
+  }
+  salvage.forEach(({x,z},i)=>{
+   if(!S.lockLoot.includes(i)&&near(x,z)<2.55&&sight(x,z))at({cache:i},x,z,'Open chest',2.55)
+  });
+  return actions.sort((a,b)=>a.r-b.r)[0]
+ }
  if(S.zone===4){
   if(S.z>15.38||Math.cos(S.yaw)<-.2)at('millExit',0,17.53,'Climb to Barley Mill',2.86);
   if(!S.brake&&S.z> -3.07)at('brake',18,-2.65,'Pull the wheel brake',2.48);
@@ -1451,6 +1504,7 @@ function action(){
  }
  if(outside(S)){
 
+  at('lockDoor',126.85,0,'Descend into the Salt Lock',2.11);
   if(carrying(S)&&S.riding&&near(...landing)<3.86)return {key:'unload',input:'E',label:'Help Merren down · Heron Inn'};
   if(active(S,'escort')&&!S.rescue)at('passenger',...merren,S.riding?'Lift Merren onto Rowan':'Tend to Merren',3.38);
   else if(!S.rescue)at('wreck',...wreck,'Inspect the torn canvas',3.54);
@@ -1605,7 +1659,7 @@ function updateJump(dt){
  }
 }
 function open(x,z,r=.29,height=0){
- if(S.zone===4?(x< -7||x>25||z< -26||z>18):S.zone===3?(Math.abs(x)>25||z< -50||z>18):S.zone===2?(Math.abs(x)>8.22||z< -22.24||z>6.1):S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
+ if(S.zone===5?(Math.abs(x)>27||z< -25||z>23):S.zone===4?(x< -7||x>25||z< -26||z>18):S.zone===3?(Math.abs(x)>25||z< -50||z>18):S.zone===2?(Math.abs(x)>8.22||z< -22.24||z>6.1):S.zone?(Math.abs(x)>24.35||z< -28.66||z>14.88||
  (z< -15.42&&Math.abs(x)>7.35)||(!unlocked()&&z< -15+r)||(Math.abs(x)<2&&z>7.26)):(Math.abs(x)>halfWidth||Math.abs(z)>halfDepth))return false;
  if(!S.zone){
   if(((x-68)/20.6)**2+((z-40)/13.2)**2<1&&!(Math.abs(x-68)<1.5&&z<=30.75))return false;
@@ -1726,7 +1780,8 @@ function updateHero(dt){
  const gallop=galloping||dir('ShiftLeft')||dir('ShiftRight')||dir('KeyC');
  const target=S.wind&&carrying(S)?5:outside(S)?(gallop?17:9.4):(gallop?10:7);
  rideSpeed+=((S.riding&&len>.05?target:0)-rideSpeed)*(1-Math.exp(-dt*6));
- const speed=(S.riding?rideSpeed:(dir('KeyC')?6.4:3.92)*(S.equipment.Armor==='outrider'?1.18:1))*burden*dt/Math.max(len,1);
+ const ford=S.zone===5&&wet(S,S.x,S.z)&&S.equipment.Armor!=='tidecoat'&&feet<.29?.61:1;
+ const speed=ford*(S.riding?rideSpeed:(dir('KeyC')?6.4:3.92)*(S.equipment.Armor==='outrider'?1.18:1))*burden*dt/Math.max(len,1);
  if(!dodging&&len>.05){
   const sx=S.x,sz=S.z;
   const n=Math.max(1,Math.ceil(speed*len/.18));
@@ -1793,6 +1848,7 @@ function combat(dt){
   }
   if(e.obj.visible){
    advanceEnemy(e,context);
+   if(e.intent?.lane)e.obj.warning.position.y=wet(S,e.x,e.z)?.32:.075;
    e.obj.position.y+=ground(e.x,e.z)
   }
   if(mode!=='play')return
@@ -1869,7 +1925,7 @@ function nightTask(text,building){
  const wanted=S.track||(!S.nell?'herbs':'');
  if(!wanted||!W.givers.some(g=>g.key===wanted&&g.away))return text;
  if(wanted==='escort'&&ready(S,wanted))return 'Tobin returns at dawn · Sleep at the Heron Inn';
- if(wanted==='signals'&&ready(S,wanted))return 'Sleep at the Heron Inn until morning';
+ if(['signals','lock'].includes(wanted)&&ready(S,wanted))return 'Sleep at the Heron Inn until morning';
  if(['wick','wax','press'].includes(wanted)&&ready(S,wanted))return 'Sleep upstairs at the Amber Wick until morning';
  if(wanted==='call'&&ready(S,'call'))return 'Wait at the lamps on the steps until morning';
  if(!S.contracts[wanted]||ready(S,wanted))return quests[wanted].giver+' returns in the morning · Rest at the Lion Inn';
@@ -1900,7 +1956,7 @@ function hud(){
  }
  const room=S.zone===1&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- const district=S.zone===4?shopAt(S.x,S.z)?.name||pressName:S.zone===3?hallAt(S.x,S.z)?.name||'Catacombs':S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?farFromTown(S.x,S.z)?districtAt(S.x,S.z):candleFarm(S.x,S.z)?'Candle Farm':near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
+ const district=S.zone===5?basinAt(S.x,S.z)?.name||lockName:S.zone===4?shopAt(S.x,S.z)?.name||pressName:S.zone===3?hallAt(S.x,S.z)?.name||'Catacombs':S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?farFromTown(S.x,S.z)?districtAt(S.x,S.z):candleFarm(S.x,S.z)?'Candle Farm':near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
@@ -1927,6 +1983,7 @@ function hud(){
  if(time>noticeUntil)$('dialog').hidden=true
 }
 function render(){
+ if(S.zone===5&&!reduce)for(const p of W.flood)if(p.visible)p.position.y=.26+.028*Math.sin(time*2);
  if(S.zone===4&&!reduce&&!S.brake)W.flywheel.rotation.z=time*.54;
  if(S.zone===3){
   const elapsed=time-bellStart;
@@ -1963,7 +2020,7 @@ function loop(ts){
   updateHero(dt);burn();
   if(growField(S,worlds[0],dt)){syncField();save()}
   holy.update(dt,inBattle(),foes,spellOpen,smiteImpact,S.zone);
-  if(S.zone===1||S.zone===3||S.zone===4)combat(dt);
+  if(S.zone===1||S.zone>=3)combat(dt);
   else if(S.zone===2)updatePassage();
   else overworld(dt);
  }
