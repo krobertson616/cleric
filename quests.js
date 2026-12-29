@@ -1,4 +1,5 @@
-import {priests} from './vigil.js?v=0.26.0';
+import {prelate} from './catacombs.js?v=0.27.0';
+import {priests} from './vigil.js?v=0.27.0';
 export const graves=[
  {name:'Osric',plot:[16,-5.4],spawn:[19,-5.9]},
  {name:'Lysa',plot:[22,-5.4],spawn:[21.6,-7.42]},
@@ -8,7 +9,15 @@ export const inYard=({x,z})=>x>13&&x<25&&z< -1.6&&z> -12.5;
 export const widow=[-1.49,23.75],letter=[68,29.4];
 export const bells=[[-12,-81,'Low',196],[-8,-81,'Middle',294],[-4,-81,'High',392]];
 export const song=[2,0,1];
+export const watchSite=[2.68,-6.95];
+export const silent=s=>s.deepKills?.includes(prelate);
+export const calling=s=>active(s,'call')&&!silent(s);
 export const quests={
+ call:{name:'When the Bell Calls',giver:'Agnes',role:'Lamplighter',home:'Cathedral Square',xp:85,gold:65,
+  offer:'Edric has the fever. This morning I found grave dust on my son’s feet. He swears he never left his bed. Last night I followed him. When the bell sounded under the stones, Sera came too. Will you find out who is calling them?',
+  clue:'At the top of the cathedral steps, use the blue light on the right to keep watch until ten. Look back toward the square. Call the walkers by name to wake them. Or take the arch left of the altar and follow the cloister down to Brother Alden in the crypt.',
+  reply:'I sat up with Edric all night. He slept through every bell. This morning he asked me why I was still holding his hand.',
+  end:'The sleepwalkers are home. Agnes lights two gold lamps on the cathedral steps each night.'},
  herbs:{name:'Five for the Fever',giver:'Nell',role:'Millwright',home:'High Street',xp:50,gold:0,
   offer:'My brother and I took sick after drinking from the well. Will you gather five blue feverwort blooms and brew us two healing potions? Linnea will lend you her cauldron.',
   clue:'Look for blue flower clusters in open grass across Lowmere and the Marches. They grow back elsewhere. Bring five to Bluebell Remedies in Lantern Market.',
@@ -36,12 +45,13 @@ export const quests={
   end:'Four flames burn for the priests of Lowmere.'}
 };
 export function newQuests(){
- return {votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
 function objectiveMet(s,key){
  switch(key){
+  case 'call':return silent(s)&&s.recalled;
   case 'vigil':return s.votives?.length===priests.length;
   case 'herbs':return !!s.herb;
   case 'graves':return s.buried.length===graves.length;
@@ -59,6 +69,8 @@ export function restoreQuests(s,raw=s){
  s.herb=!!(s.nell||(!legacy&&s.herb));
  if(legacy)s.flowers=[];
  delete s.picked;
+ s.woken=['Edric','Sera'].filter(name=>Array.isArray(s.woken)&&s.woken.includes(name));
+ s.recalled=!!(silent(s)&&s.recalled&&raw.contracts?.call);
  s.votives=valid(s.votives,priests.length);
  s.buried=valid(s.buried,graves.length);
  for(const k of ['post','peal'])if(![0,1,2,3].includes(s[k]))s[k]=0;
@@ -76,11 +88,19 @@ export function restoreQuests(s,raw=s){
  return s
 }
 export function sideXP(s){
- return ['graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
+ return ['call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
 }
 export function questGoal(s,key,first){
  const q=quests[key];
  if(ready(s,key))return 'Return to '+q.giver+' · '+q.home;
+ if(key==='call'){
+  if(silent(s))return 'Ring the answering bell at the high altar';
+  if(s.tolled)return 'Defeat the Hollow Prelate in the Black Nave';
+  if(s.passage)return 'Beyond the crypt · Find the Bone Choir';
+  if(s.heardAlden)return 'Chapel of Rest · Search beside the angel';
+  if(s.woken.length||s.callNight>=0)return 'Find Brother Alden below the north cloister';
+  return 'Keep watch on the steps or find Brother Alden'
+ }
  if(key==='vigil')return 'Priests’ crypt · '+s.votives.length+'/4 candles lit';
  if(key==='herbs')return s.feverwort>=5?'Brew at Bluebell Remedies · Lantern Market':'Gather feverwort · '+s.feverwort+'/5';
  if(key==='graves'){
@@ -91,16 +111,23 @@ export function questGoal(s,key,first){
  return 'Briar Abbey · '+s.peal+'/3 notes'
 }
 function clue(s,key){
+ if(key==='call'){
+  if(silent(s))return 'The Hollow Prelate is dead. Return to the altar beneath the great rose window in Lowmere. Sound the answering bell there to call the sleepers home. Any off hand works.';
+  if(s.tolled)return 'The north gate is open. The Prelate strikes twice when wounded. Dodge again when his echo finds you.';
+  if(s.passage)return 'Through the hidden passage, go north. Silence the three guardians of the Bone Choir and ring the hanging bell to enter the Black Nave.';
+  if(s.heardAlden)return 'Brother Alden heard a bell behind the angel on the right of the crypt rose window. Press the blue stone and descend to find its keeper.';
+  if(s.woken.length)return '“He counts us among the dead.” Go left of the cathedral altar, follow the cloister north and descend the stair. Ask Brother Alden about the bell.'
+ }
  if(key==='ferry'&&s.post===1)return '“Ada, when the south bell rings, I’ll know the way home.” Deliver the letter to Ada at the south belfry.';
  if(key==='ferry'&&s.post===2)return 'Ada asks for one last toll. Ring the south bell beside her.';
  if(key==='herbs'&&s.feverwort>=5)return 'Go west from the well to Lantern Market. Enter the shop with the blue awning on the south side. Use the bubbling cauldron on your left to brew two healing potions.';
  return quests[key].clue
 }
 function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')}
-function artFor(key,art,bell){return {herbs:art[2],graves:art[0],ferry:art[3],song:bell,vigil:art[0]}[key]}
+function artFor(key,art,bell){return {herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
 export function conversation(s,key,art,bell){
  const q=quests[key],turnIn=ready(s,key),deliver=key==='ferry'&&active(s,key)&&s.post===1;
- const quote=turnIn?q.reply:deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;
+ const quote=turnIn?q.reply:key==='call'&&silent(s)?'You put an end to the voice below. Now ring the bell at the high altar. Let my boy hear the way home.':deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;
  const detail=turnIn?'':deliver?'Hand Ada the ferryman’s letter.':clue(s,key);
  const body='<section class="request"><header>'+artFor(key,art,bell)+'<h3>'+q.name+'</h3></header>'+
   '<blockquote>“'+quote+'”</blockquote>'+(detail?'<p>'+detail+'</p>':'')+
@@ -109,7 +136,7 @@ export function conversation(s,key,art,bell){
 }
 export function journal(s,first,art,bell){
  const keys=Object.keys(quests).filter(k=>active(s,k)||done(s,k)).sort((a,b)=>Number(done(s,a))-Number(done(s,b)));
- if(!keys.length)return '<section class="blankJournal"><strong>!</strong><h3>No quests yet</h3><p>Look for a gold exclamation point above a villager. Start with Nell on High Street near the well.</p><p>Return to the same villager when a gold question mark appears to collect your reward.</p></section>';
+ if(!keys.length)return '<section class="blankJournal"><strong>!</strong><h3>No quests yet</h3><p>Look for a gold exclamation point above a villager. Find Agnes in Cathedral Square or Nell near the well.</p><p>Return to the same villager when a gold question mark appears to collect your reward.</p></section>';
  return '<div class="questList">'+keys.map(key=>{
   const q=quests[key],complete=done(s,key),tracked=s.track===key;
   const body=complete?q.end:ready(s,key)?'Speak with '+q.giver+' to collect your reward.':clue(s,key);

@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {cinematic} from './look.js?v=0.26.0';
-import {ashlar,shingles,sprite,cathedralGlass,limestone,bronze,foliageBand,scrollwork} from './art.js?v=0.26.0';
+import {cinematic} from './look.js?v=0.27.0';
+import {ashlar,shingles,sprite,cathedralGlass,limestone,bronze,foliageBand,scrollwork} from './art.js?v=0.27.0';
 
-import {breadth} from './buildings.js?v=0.26.0';
+import {breadth} from './buildings.js?v=0.27.0';
 export const rise=1.10;
 const wingWidth=1.18;
 const tau=Math.PI*2, both=[-1,1], {sin,cos}=Math;

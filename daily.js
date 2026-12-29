@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {churchHeight,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.26.0';
-import {sprite,walkFrames,sleepers} from './art.js?v=0.26.0';
-import {vendors} from './market.js?v=0.26.0';
+import {churchHeight,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.27.0';
+import {sprite,walkFrames,sleepers} from './art.js?v=0.27.0';
+import {calling} from './quests.js?v=0.27.0';
+import {vendors} from './market.js?v=0.27.0';
 
 export const sunrise=450,rate=2; // Game minutes per second, wake up at 7:30.
 export function clockLabel(minutes){
@@ -94,6 +95,7 @@ function setState(w,r,state){
  const day=state==='day',asleep=state==='sleeping';
  r.bed.room.visible=asleep;
  r.body.visible=day?!!r.folk:!asleep;
+ if(r.folk?.mist)r.folk.mist.visible=state==='called';
  if(r.folk)r.folk.busy=!day;
  else r.station.visible=day;
  if(r.giver)r.giver.away=!day;
@@ -174,13 +176,13 @@ function updateDoors(w,s,dt){
 function walk(r,s,dt){
  const p=r.body.position;
  for(const d of r.doors){
-  if(Math.abs(p.x-d.x)>.92||Math.abs(p.z-d.z)>1.61||p.y>1)continue;
+  if(Math.abs(p.x-d.x)>.92||Math.abs(p.z-d.z)>1.61||p.y>1&&d.title!=='Cathedral of Mercy')continue;
   if(!d.hold&&!d.amount)d.dir=p.z>d.z?-1:1;
   d.hold=1.25;
   if(d.amount<.8&&Math.abs(p.z-d.z)<1.12)return false
  }
  const [x,z,y]=r.route[r.index],dx=x-p.x,dz=z-p.z,dy=y-p.y;
- const distance=Math.hypot(dx,dz,dy),step=Math.min(distance,dt*1.94);
+ const distance=Math.hypot(dx,dz,dy),step=Math.min(distance,dt*(r.state==='called'?1.24:1.94));
  if(distance){
   p.x+=dx*step/distance;p.z+=dz*step/distance;p.y+=dy*step/distance
  }
@@ -194,6 +196,31 @@ function walk(r,s,dt){
  r.body.visible=Math.hypot(ax,az)>.35;
  if(step===distance)r.index++;
  return r.index>=r.route.length
+}
+// Send the actual residents from their own beds through the square.
+const toll=22*60;
+function summon(w,r){
+ const house=homePath(r.home).reverse(),side=r.name==='Edric'?-.38:.38;
+ const street=streetRoute(w,house.at(-1),[side,3]);
+ const nave=[[side,3],[side,-3.35],[side,-6.65],[side,-9.3],[side,-14.2],
+  [-3.8+side,-14.2],[-3.8+side,-28.5]];
+ r.route=house.concat(street.concat(nave).map(([x,z])=>[x,z,churchHeight(x,z)]));
+ r.index=0;
+ setState(w,r,'called')
+}
+export function sendHome(w,r){
+ if(r.state!=='called')return;
+ r.route=r.route.slice(0,Math.max(1,r.index)).reverse();
+ r.index=0;
+ setState(w,r,'homeward')
+}
+export function waitForBell(w,s){
+ const elapsed=(toll-s.minutes%1440+1440)%1440;
+ s.minutes+=elapsed;
+ for(const r of w.residents)setState(w,r,'sleeping');
+ updateDoors(w,s,2);
+ advanceDay(w,s,0);
+ return elapsed/rate
 }
 function night(r,m){return m>=r.leave||m<r.wake}
 export function startDay(w,s){
@@ -211,11 +238,11 @@ export function startDay(w,s){
   pose(d)
  }
  for(const r of w.residents){
-  r.doors=w.doors.filter(d=>d.title===r.home.title||d.title===r.shop?.title);
+  r.doors=w.doors.filter(d=>d.title===r.home.title||d.title===r.shop?.title||r.folk?.mist&&d.title==='Cathedral of Mercy');
   const record=s.routines?.[r.name];
   const asleep=night(r,s.minutes%1440);
   setState(w,r,asleep?'sleeping':'day');
-  if(record?.state===(asleep?'homeward':'returning')&&record.route?.length&&record.route[record.index]){
+  if((record?.state===(asleep?'homeward':'returning')||asleep&&record?.state==='called'&&r.folk?.mist)&&record.route?.length&&record.route[record.index]){
    setState(w,r,record.state);place(r,record.pos);r.index=record.index;r.route=record.route;
    for(const d of r.doors)if(inWay(d,r.body.position.x,r.body.position.z)){d.hold=1;d.amount=1;pose(d)}
   }else if(r.folk&&!asleep&&record?.state==='day'){
@@ -234,17 +261,23 @@ export function saveRoutines(w,s){
 }
 export function advanceDay(w,s,dt){
  s.minutes+=dt*rate;
- const m=s.minutes%1440;
+ const m=s.minutes%1440,day=Math.floor(s.minutes/1440);
+ const ring=m>=toll&&m<toll+1&&s.callNight!==day&&calling(s)&&s.woken.length<2;
+ if(ring)s.callNight=day;
  for(const r of w.residents){
+  if(ring&&r.folk?.mist&&r.state==='sleeping'&&!s.woken.includes(r.name))summon(w,r);
+  if(r.state==='called'&&!calling(s))sendHome(w,r);
   if(r.state==='day'&&night(r,m))commute(w,r,true);
   if(r.state==='sleeping'&&!night(r,m))commute(w,r,false);
   if(r.state==='sleeping'){
    r.bed.quilt.scale.y=1+.038*Math.sin(s.minutes*1.29+r.leave)
   }else if(r.state!=='day'&&walk(r,s,dt)){
-   setState(w,r,r.state==='homeward'?'sleeping':'day')
+   if(r.state==='called')sendHome(w,r);
+   else setState(w,r,r.state==='homeward'?'sleeping':'day')
   }
  }
- updateDoors(w,s,dt)
+ updateDoors(w,s,dt);
+ return ring
 }
 export function untilMorning(w,s){
  const skip=1440-(s.minutes-sunrise+1440)%1440;

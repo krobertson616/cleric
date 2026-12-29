@@ -1,16 +1,16 @@
-import {halls,buried,caches} from './catacombs.js?v=0.26.0';
-import {priests} from './vigil.js?v=0.26.0';
-import {cathedral,rise} from './cathedral.js?v=0.26.0';
-import {cinematic} from './look.js?v=0.26.0';
-import {surface,basinWater} from './cinema.js?v=0.26.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.26.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.26.0';
-import {population,cauldron} from './forage.js?v=0.26.0';
-import {graves,letter,widow,bells,quests} from './quests.js?v=0.26.0';
-import {roads,shrines,defenders} from './marches.js?v=0.26.0';
-import {populate} from './lowmere.js?v=0.26.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.26.0';
-import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.26.0';
+import {halls,buried,caches} from './catacombs.js?v=0.27.0';
+import {priests} from './vigil.js?v=0.27.0';
+import {cathedral,rise} from './cathedral.js?v=0.27.0';
+import {cinematic} from './look.js?v=0.27.0';
+import {surface,basinWater} from './cinema.js?v=0.27.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.27.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.27.0';
+import {population,cauldron} from './forage.js?v=0.27.0';
+import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.27.0';
+import {roads,shrines,defenders} from './marches.js?v=0.27.0';
+import {populate} from './lowmere.js?v=0.27.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.27.0';
+import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.27.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -897,6 +897,35 @@ function questSites(W){
  const [x,z]=widow;
  const ada=group(scene,x,0,z);
  sprite(ada,'quest',1,0,.94,0,1.94);shade(ada,0,0,1.2);
+ // Two lamps for the households on watch. The flame colour records the outcome.
+ const [wx,wz]=watchSite;
+ W.watch=group(scene,wx,dais,wz);
+ // A small handbell hangs under a brass arch at the left end of the altar.
+ const stand=group(scene,-1.01,dais+1.15,-17.04);
+ for(const side of [-1,1]){
+  cyl(stand,side*.4,.4,0,.022,.049,.8,tiled(1,1,bronze));
+  gem(stand,side*.4,.81,0,.076,.11,.076,gold)
+ }
+ box(stand,0,.8,0,.85,.064,.055,tiled(1,.3,bronze));
+ W.answerBell=group(stand,0,.78,0);bell(W.answerBell,.64).position.y=-.325;
+ W.answerGlow=halo(stand,0,.42,0,1.45,0xffd078,.33);
+ W.lampsOfMercy=[];
+ for(const side of [-1,1]){
+  const h=side<0?.79:1.08,x=.245*side;
+  cyl(W.watch,x,.09,0,.17,.21,.18,tiled(1,1,limestone));
+  cyl(W.watch,x,h/2,0,.055,.105,h,tiled(2,2,bronze));
+  cyl(W.watch,x,h,0,.2,.08,.15,tiled(2,2,bronze));
+  hoop(W.watch,x,h+.08,0,.20,.018,gold).rotation.x=PI/2;
+  const flame=group(W.watch,x,h+.22,0);
+  gem(flame,0,0,0,.074,.17,.074,bright(0xfff6d5),1);
+  const glow=halo(flame,0,0,0,1.38,0x58dcff,1);
+  W.lampsOfMercy.push({flame,glow})
+ }
+ for(const f of W.folk.filter(f=>['Edric','Sera'].includes(f.name))){
+  f.mist=group(f.body);f.mist.visible=false;
+  halo(f.mist,0,1.1,.04,2.75,0x5bcaff,.54);
+  for(let i=0;i<7;i++)halo(f.mist,.34*Math.sin(4*i),i*.29,.16,.18,0x9bffff,.91)
+ }
  W.signs={offer:signMaterial(false),reward:signMaterial(true)};
  W.givers=Object.entries(quests).map(([key,q])=>{
   const folk=W.folk.find(f=>f.name===q.giver);
@@ -1532,7 +1561,9 @@ function buildCathedral(W){
  box(g,0,.26,-16.94,3.09,.2,.046,tiled(20.8,2.6,scrollwork));
  for(const x of [-1.45,1.45])box(g,x,.55,-16.93,.16,1,.12,tiled(.4,2,limestone));
  for(let i=0;i<14;i++){
- const x=(rnd()-.5)*3,y=.18+rnd()*.35,z=-17.8+rnd()*.7;
+ let x=(rnd()-.5)*3;
+ const y=.18+rnd()*.35,z=-17.8+rnd()*.7;
+ if(x<-.57&&z> -17.36)x=-x;
  cyl(g,x,1.14+y/2,z,.056,.056,y,cream);gem(g,x,1.19+y,z,.039,.09,.039,fire);halo(g,x,1.2+y,z,.64)
  }
  box(g,3,1.38,-18.65,1.75,2.78,.22,oak);for(let y of [.4,2.29])box(g,3,y,-18.52,1.8,.15,.08,iron);

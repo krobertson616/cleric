@@ -29,14 +29,20 @@ Budget 5–7.5 hours for the main story and at least 20 hours including side con
 3. **Beyond the Marches** • Open a second region with three villages and a different landscape, encounter patterns and economy. Let loyalties change who offers help. Build toward the campaign totals with distinct encounters, loot and quests.
 4. **The last toll** • Resolve the bell mystery. Show the consequences in both regions and allow continued exploration. Verify counts, progression, performance and playtime. Rebalance weak builds and repetitive stretches before release.
 
-## Chapter one • next playable build
+## Chapter one • v0.27.0
 
-- [ ] Give an existing NPC a conversation about the night procession. Start the quest only after acceptance. Offer a useful journal clue and keep the secret passage unmarked.
-- [ ] Show the event in town. Allow intervention and a second way to get the clue if the player misses the procession, rests or arrives late. Keep NPC routines working after the event.
-- [ ] Follow the trail through the cloister, Brother Alden, the hidden stone, the Bone Choir and the Black Nave. Preserve early exploration, A Light for Each Name and direct mill access.
-- [ ] Account for a player who already opened the passage, defeated the Prelate or looted the Hollow Chime. Never require a second copy, a boss respawn or a new save.
-- [ ] Return to the giver, grant the reward once, and let the rescued villager return home with changed dialogue. Confirm the change survives another night, leaving town and reloading.
-- [ ] Complete a fresh run, migrate a pre-chapter checkpoint, check both visual modes, capture screenshots and document the playable build and remaining issues.
+- [x] Give an existing NPC a conversation about the night procession. Start the quest only after acceptance. Offer a useful journal clue and keep the secret passage unmarked.
+- [x] Show the event in town. Allow intervention and a second way to get the clue if the player misses the procession, rests or arrives late. Keep NPC routines working after the event.
+- [x] Follow the trail through the cloister, Brother Alden, the hidden stone, the Bone Choir and the Black Nave. Preserve early exploration, A Light for Each Name and direct mill access.
+- [x] Account for a player who already opened the passage, defeated the Prelate or looted the Hollow Chime. Never require a second copy, a boss respawn or a new save.
+- [x] Return to the giver, grant the reward once, and let the rescued villager return home with changed dialogue. Confirm the change survives another night, leaving town and reloading.
+- [x] Complete a fresh run, migrate a pre-chapter checkpoint, check both visual modes, capture screenshots and document the playable build and remaining issues.
+
+## Progress
+
+**v0.27.0 • When the Bell Calls** brings the total to six journal quests. The town, crypt and bell test routes passed. The campaign route now accepts Agnes’s request before visiting the crypt, tests the Prelate’s attacks, sounds the answering bell, returns for payment and reloads. Separate scenarios cover mid-procession saves, restored routines, waking a walker, old wagon endings and previous boss kills. Browser checks in an isolated save showed the procession in Cinematic and the altar in Classic. The night HUD and the altar prompt both needed fixes, now covered by regression checks. Full combat difficulty and playtime remain unmeasured.
+
+**Next** • Expand Candle Farm into a working community on the south road. Connect its inhabitants to the bell mystery through a new regional quest, and keep the existing southern shrine and horseback approach usable.
 
 ## Test and release process
 

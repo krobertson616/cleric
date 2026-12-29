@@ -33,7 +33,9 @@ Tap left mouse or F to strike. With the starting mace, hold for 0.7 seconds unti
 ## Quest journal
 Look for a gold **!** above a nearby villager. Press E to talk, then select **Accept quest** or press E again. Escape leaves the offer open for later. A gold **?** means you can return to that villager and select **Claim reward**. Combat XP and enemy drops are immediate. Quest rewards are paid once, at turn-in.
 
-Press J or tap Quests for directions and progress. You can show one objective as text on the HUD. Use M to check landmarks and roads. Finish any optional quests before taking the wagon out of Lowmere.
+Press J or tap Quests for directions and progress. You can show one objective as text on the HUD. Use M to check landmarks and roads. Celebrate the restoration at the wagon and keep playing. Earlier checkpoints that finished the wagon ending can now resume.
+
+- **When the Bell Calls** — Talk to Agnes in Cathedral Square during the day. Keep watch at the two blue lamps on the right side of the cathedral steps to skip to 10 PM. Face the square and approach a sleepwalker to call their name with E. You can also follow the trail by asking Brother Alden in the priests’ crypt. After the Black Nave, sound the answering bell to the left of the altar cross. The lamps turn gold. Wait there until morning if needed and return to Agnes for 85 XP and 65 gold. A previous victory in the Catacombs counts.
 
 - **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Once you accept her quest, search the grass anywhere in Lowmere and the Marches. There are 96 wild plants, with no assigned districts. Each picked plant grows back at least 30 metres away after 60 seconds of play. Reloading preserves locations, timers and your gathered herbs. Take five to Bluebell Remedies under the blue awning on the south side of Lantern Market. Use the bubbling cauldron on the left as you enter, then confirm to brew two healing potions. Bring Nell the first dose for 50 XP, then take the second dose to Tomas.
 - **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
@@ -102,7 +104,7 @@ Villagers head home around dusk, open their doors and sleep in their own beds. M
 Press E at a free bed to wake at the next 7:30 AM. The upstairs bed in the Lion Inn, south of the fountain, is always available. You can also sleep at Candle Farm. Rest by a hearth to recover without skipping time. Both restore health, Grace and stamina and save your position, including the floor.
 
 ## Drowned Foundry
-Press M or tap Map underground to view the chambers, collected treasures and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. You can revisit the foundry until you take the wagon.
+Press M or tap Map underground to view the chambers, collected treasures and kill total. Go left from the mill entrance for the Cinder Forge or right from the river for the Ash Archives. Each wing has three chests and connects to the north end of the casting hall. E opens a chest. Take both seals to open the Vault of Vows. Dodge the Warden’s red circle or interrupt it with the bell. The foundry remains open after the celebration.
 
 Three.js, Cinzel and DM Sans are distributed with their respective licenses in vendor. The AI-generated cover, actor, material and scenery sheets are in art/. The game samples them into native-resolution sprites and repeating surfaces. Three.js renders the world and the weapon view separately. Web Audio handles the sound effects.
 

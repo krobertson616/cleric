@@ -1,4 +1,4 @@
-init();mode='play';muted=true;S=fresh();S.x=0;S.z=-5.9;S.minutes=1040;time=6;rebuild();
+init();mode='play';muted=true;S=fresh();S.x=1.6;S.z=5.93;S.minutes=1040;time=6;rebuild();
 const tick=()=>{for(let n=0;n<12;n++){time+=.05;advanceDay(worlds[0],S,.05);walkTown(worlds[0],S,.05)}};
 function go(x,z){
  const n=Math.ceil(near(x,z)/.077),a=(x-S.x)/n,b=(z-S.z)/n;
@@ -7,11 +7,13 @@ function go(x,z){
 }
 function key(k){assert.equal(action()?.key?.name||action()?.key?.key||action()?.key,k,'at '+S.x+','+S.z+' '+action()?.label)}
 function reload(){save();S=load();assert(S);rebuild();hud()}
+key('call');use();assert.equal(mode,'request');accept();assert(active(S,'call'));
+go(0,5.93);go(0,-5.9);
 delete S.deepKills;delete S.deepLoot;delete S.passage;delete S.tolled;reload();
 use();tick();go(0,-14.19);go(-3.8,-14.19);go(-3.8,-24.46);key('vigil');
 speakerKey='vigil';resolveRequest();assert(active(S,'vigil'));
 go(-3.8,-28.6);key('crypt');use();assert.equal(S.zone,2);assert(!inBattle());hud();
-go(0,.05);go(-1,-.85);key('Brother Alden');go(0,.05);
+go(0,.05);go(-1,-.85);key('Brother Alden');use();assert(S.heardAlden);go(0,.05);
 for(const [i,p] of priests.entries()){
  const side=Math.sign(p.x);
  go(0,p.z);go(side*3.43,p.z);
@@ -46,4 +48,7 @@ hurtFoe(boss,20);assert(!boss.obj.visible);assert.equal(S.deepKills.length,20);
 go(0,-46.4);chest(5);assert(inventoryPage(S,'knell').includes('Hollow Chime'));assert(useItem(S,'knell').ok);assert.equal(attributes().damage,2);assert.equal(maxGrace(),4);reload();
 assert.equal(S.fieldKills.length+S.kills.length+S.loot.length,0);assert.equal(S.deepLoot.length,6);assert(foes.every(e=>!e.obj.visible));console.log('XP',rank(S).xp,'gold',S.gold);
 go(0,-23);go(1.44,-23);go(1.44,-17);go(0,-17);go(0,16);key('ascend');use();assert.equal(S.zone,2);go(3.45,-11);go(0,-11);go(0,5.41);key('cloister');use();assert.equal(S.zone,0);go(-3.8,-24.46);key('vigil');assert(ready(S,'vigil'));speakerKey='vigil';resolveRequest();assert(done(S,'vigil'));
-go(-3.8,-15.62);go(-1.29,-15.62);go(-1.29,-16.55);key('altar');go(3,-16.55);S.gate=true;key('down');use();assert.equal(S.zone,1);combat(.02);assert(foes.every(e=>e.obj.visible));assert(!S.shell);console.log('All route, inventory, combat and save checks passed');
+go(-3.8,-15.62);go(-1.29,-15.62);go(-1.29,-16.55);key('answer');use();reload();assert(ready(S,'call'));key('altar');
+go(-1.29,-14.19);go(0,-14.19);go(0,-5.9);go(0,5.93);
+go(1.6,5.93);key('call');use();accept();assert(done(S,'call'));reload();assert(done(S,'call'));
+go(0,5.93);go(0,-14.19);go(3,-14.19);go(3,-16.55);S.gate=true;key('down');use();assert.equal(S.zone,1);combat(.02);assert(foes.every(e=>e.obj.visible));assert(!S.shell);console.log('All route, inventory, combat and save checks passed');
