@@ -1,7 +1,7 @@
-import {posts} from './frontier.js?v=0.31.0';
+import {posts} from './frontier.js?v=0.32.0';
 import * as T from './vendor/three.module.min.js';
-import {churchHeight} from './buildings.js?v=0.31.0';
-import {shrines} from './marches.js?v=0.31.0';
+import {churchHeight} from './buildings.js?v=0.32.0';
+import {shrines} from './marches.js?v=0.32.0';
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const terraces=[12,8,4,6];

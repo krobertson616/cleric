@@ -10,6 +10,8 @@ export const spawns=[
  [0,-23,'warden']
 ];
 export const enemies={
+ piker:{hp:8,speed:1.61,damage:19,delay:1.52,size:2.68},
+ tollkeeper:{hp:51,speed:1.54,damage:27,delay:1.13,size:3.88},
  waxbound:{hp:10,speed:1.38,damage:21,delay:1.59,size:2.69,frame:0},
  skeleton:{hp:4,speed:1.65,damage:12,delay:1.55,size:1.95,frame:0},
  husk:{hp:5,speed:2.1,damage:18,delay:1.12,size:1.93},

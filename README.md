@@ -54,6 +54,12 @@ Press **M** and select **Outer roads**. The map opens at that scale by default i
 
 Follow the southeast turn east of Candle Farm through Pilgrim Ford, or branch off the eastern circuit south of Eastwatch and pass through Copper Gate. Both roads lead to **Reedcross**. Sleep upstairs in the Heron Inn and meet Brynn near Warden’s Rest during the day. For **A Light Across the Fen**, defeat the guards by both arches and light the beacons on the south side. Return for 85 XP and 55 gold. Lighting the fires before talking to Brynn also counts.
 
+## The Salt Lock
+
+Find Linn on the village green at Reedcross to start **The Sunken Roll**. You can also explore on your own. From Lowmere, ride east to Eastwatch and dismount. Walk around the shrine to the blue lamp on the tower’s west face and press E.
+
+The brass wheel in Headworks diverts water from one channel into the other. Both lead to the Toll House. The flooded route slows movement unless you wear the Ferryman’s Coat. M shows the current water levels and the central grate. Step sideways to avoid a pikeman’s thrust. Move diagonally out of the Tollkeeper’s cross and watch for a second, rotated strike when he is wounded. Cut the rope under the north bell to open the shortcut back to Landfall. Bring the seal to Linn even if you discovered it before meeting her.
+
 ## Road Wardens
 
 After turning in **A Light Across the Fen**, speak to Brynn again. You can decline and come back later. Taking the oath earns the Watch Pin and access to one supply draw per dawn, shared between both beacons. Check the journal with J for your rank.

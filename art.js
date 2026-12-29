@@ -1,4 +1,4 @@
-import {cinematic} from './look.js?v=0.31.0';
+import {cinematic} from './look.js?v=0.32.0';
 // The sheets are source art. Sample individual frames on a small integer grid
 // and remove the two key colors before passing textures to WebGL.
 import * as T from './vendor/three.module.min.js';
@@ -67,7 +67,13 @@ function frame(source,x,y,w,h,size){
  return tex
 }
 const makeSheet=(image,width)=>Array.from({length:6},(_,i)=>frame(image,i%3*512,Math.floor(i/3)*512,512,512,width));
-const requiem=await sheet('requiem');
+const [requiem,tideSheet]=await Promise.all([sheet('requiem'),sheet('tide')]);
+// Keep the bell weights in the right-hand frame. The left pike ends at x=730.
+const tideFrames=[];
+export function tideArt(boss){
+ const i=Number(boss);
+ return tideFrames[i]??=boss?frame(tideSheet,848,0,926,887,192):frame(tideSheet,0,0,848,887,192)
+}
 const undead=Array.from({length:4},(_,i)=>frame(requiem,(i%2)*627,Math.floor(i/2)*627,627,627,190));
 const [brothers,ornaments]=await Promise.all([sheet('brothers'),sheet('sacred')]);
 const sacred=Array.from({length:4},(_,i)=>frame(ornaments,(i%2)*627,Math.floor(i/2)*627,627,627,172));

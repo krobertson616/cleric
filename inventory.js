@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.31.0';
-import {smiteStats} from './smite.js?v=0.31.0';
-import {itemIcons,shieldIcon} from './art.js?v=0.31.0';
-import {spawns} from './depths.js?v=0.31.0';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.32.0';
+import {smiteStats} from './smite.js?v=0.32.0';
+import {itemIcons,shieldIcon} from './art.js?v=0.32.0';
+import {spawns} from './depths.js?v=0.32.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -21,6 +21,10 @@ export const items={
  wing:{name:'Dawn Helm',icon:18,slot:'Head',detail:'Winged steel adds 15 maximum health and blocks 1 damage per hit.'},
  knell:{name:'Hollow Chime',slot:'Relic',detail:'The Prelate’s cracked bell. Adds 1 melee damage and 1 maximum Grace.'},
  ruby:{name:'Sunheart',icon:19,slot:'Relic',detail:'The ruby returns 5 health per kill. Stacks with the Crown of Mercy.'},
+ sounder:{name:'Sounding Bell',slot:'Bell',detail:'Its long note travels 4 metres farther but takes 0.35 seconds longer to recover.'},
+ tidecoat:{name:'Ferryman’s Coat',slot:'Armor',detail:'Ignore high water in the Salt Lock. Blocks 3 damage and adds 10 health.'},
+ saltglass:{name:'Saltglass Lens',slot:'Relic',detail:'Trade 15 maximum health for 2 extra damage on every weapon strike.'},
+ reedknot:{name:'Widow’s Knot',slot:'Relic',detail:'Restore one Grace on a perfect dodge. Mend heals 8 additional health.'},
  watchpin:{name:'Watch Pin',slot:'Relic',detail:'A successful shield parry restores 8 health and 12 additional stamina. Wear it with the Vigil Shield.'},
  outrider:{name:'Outrider’s Mantle',slot:'Armor',detail:'Blocks 2 damage and raises movement speed on foot by 18%. The stitched lining restores 3 health on each kill.'},
  apron:{name:'Millwright’s Apron',slot:'Armor',detail:'Stiff leather blocks 2 damage. Its sliding shoulder straps cut heavy attack charge time by 0.12 seconds.'},
@@ -39,7 +43,7 @@ const slots=Object.keys(basic);
 const starter=['club','sword','robe','hide','helm','beads'];
 export const prices={sword:24,frost:36,mace:48,hammer:72,hide:18,plate:52,helm:14,wing:38,mail:42,crown:64,red:6,blue:8,beads:18,ruby:32,book:30,bell:28};
 export function bounty(kind='husk'){
- return {waxbound:16,skeleton:7,husk:8,hound:6,wraith:12,warden:48,drowner:25}[kind]||0
+ return {piker:13,tollkeeper:82,waxbound:16,skeleton:7,husk:8,hound:6,wraith:12,warden:48,drowner:25}[kind]||0
 }
 export function owned(s,id){
  if(!Object.hasOwn(items,id))return false;
@@ -80,6 +84,10 @@ export function stats(e,skills=[]){
   guard:(e.Armor==='hide'?2:e.Armor==='plate'?4:0)+(['helm','wing'].includes(e.Head)?1:0),mend:e.Armor==='robe'?42:e.Armor==='plate'?28:34,
   ring:e.Relic==='beads'?1.8:2.3,drain:(e.Head==='crown'?12:0)+(e.Relic==='ruby'?5:0),
   damage:w.damage+Number(e.Relic==='knell'),speed:w.speed,charge:w.charge,reach:w.reach};
+ if(e.Bell==='sounder'){result.range+=4;result.ring+=.35}
+ if(e.Armor==='tidecoat'){result.hp+=10;result.guard+=3}
+ if(e.Relic==='saltglass'){result.hp-=15;result.damage+=2}
+ if(e.Relic==='reedknot')result.mend+=8;
  if(e.Head==='tapers'){result.grace++;result.mend+=6}
  if(e.Armor==='outrider'){result.guard+=2;result.drain+=3}
  if(e.Armor==='apron'){result.guard+=2;result.charge=+(result.charge-.12).toFixed(2)}
@@ -152,7 +160,7 @@ export function useItem(s,id){
 export const itemName=id=>items[id].name;
 
 
-const foundAt={watchpin:'Join the Road Wardens in Reedcross',outrider:'Tobin · The Empty Saddle',apron:'Cooperage · Tithe Press',signet:'Name Vault · Tithe Press',tapers:'Hester · Candle Farm',sunwick:'Runa · Candle Farm',honeycomb:'Odo · Candle Farm',knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
+const foundAt={sounder:'The Scales · Salt Lock',tidecoat:'Ferry Dock · Salt Lock',saltglass:'Toll House · Salt Lock',reedknot:'Linn · Reedcross',watchpin:'Join the Road Wardens in Reedcross',outrider:'Tobin · The Empty Saddle',apron:'Cooperage · Tithe Press',signet:'Name Vault · Tithe Press',tapers:'Hester · Candle Farm',sunwick:'Runa · Candle Farm',honeycomb:'Odo · Candle Farm',knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
 const statLabels={damage:'Strike',speed:'Recovery',reach:'Reach',charge:'Charge',guard:'Damage blocked',hp:'Max health',grace:'Max Grace',range:'Bell radius',mend:'Mend',ring:'Bell cooldown',drain:'Health per kill'};
 const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
 export function comparison(s,id){
@@ -172,6 +180,10 @@ export function comparison(s,id){
 const knellIcon='<svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="Hollow Chime"><g stroke="#ffdc8c" stroke-width="2" fill="#a05a29"><circle cx="32" cy="10" r="5"/><circle cx="32" cy="51" r="6"/><path d="M10 49Q17 42 18 29C20 8 44 8 46 29Q47 42 54 49L54 52H10Z"/><path fill="#32192a" d="M24 16L35 30L30 35L40 50L36 34L41 30L30 15"/><path d="M14 45H50M19 26H28"/></g></svg>';
 const engraving=(name,detail)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>'+name+'</title><g fill="#aa5920" stroke="#ffdf8a" stroke-width="2" stroke-linejoin="round">'+detail+'</g></svg>';
 const seals={knell:knellIcon,
+ sounder:engraving('Sounding Bell','<path fill="#296e73" d="M10 47Q20 39 18 23Q32 4 46 23Q44 39 54 47Z"/><circle cx="32" cy="11" r="5"/><path d="M17 38H47M14 43H50M27 49Q32 60 37 49"/>'),
+ tidecoat:engraving('Ferryman’s Coat','<path fill="#38485c" d="M19 7L32 21L45 7L57 19L53 39L45 32L50 55H14L19 32L11 39L7 19Z"/><path d="M32 21V54M18 33H46M21 22L42 28M42 22L21 28"/>'),
+ saltglass:engraving('Saltglass Lens','<circle cx="29" cy="27" r="21" fill="#196d7a"/><circle cx="29" cy="27" r="16"/><path d="M18 27Q20 17 30 16M41 44L52 58L58 52L45 40" fill="#cf9256"/>'),
+ reedknot:engraving('Widow’s Knot','<path fill="#20614c" d="M32 32C-15 -8 71 4 32 32S7 1 32 32S83 53 32 32S41 83 32 32Z"/><circle cx="32" cy="32" r="6" fill="#7ee3d7"/>'),
  watchpin:engraving('Watch Pin','<circle cx="32" cy="30" r="23" fill="#214956"/><path d="M13 48L50 11M32 11L36 26L52 30L36 34L32 49L28 34L12 30L28 26Z" fill="#f4bd5a"/><circle cx="32" cy="30" r="5" fill="#e7fbfa"/>'),
  outrider:engraving('Outrider’s Mantle','<path fill="#266063" d="M18 16L24 6H40L46 16L57 23L49 34L54 58L32 52L10 58L15 34L7 23Z"/><path d="M18 15Q32 35 46 15M11 25L32 35L53 25M27 33L19 53M37 33L45 53"/><circle cx="32" cy="28" r="6" fill="#ffc356"/>'),
  apron:engraving('Millwright’s Apron','<path fill="#8e4727" d="M15 10L23 5L26 18H38L42 5L50 10L46 32L54 57H10L18 32Z"/><path d="M17 30H47V36H17ZM24 43H40V52H24Z" fill="#603125"/><circle cx="32" cy="33" r="4" fill="#f9c577"/>'),
