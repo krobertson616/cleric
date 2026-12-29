@@ -55,6 +55,12 @@ Ride south from Lowmere to the windmill. Look for Runa west of the village shrin
 - **Against the Wind** • Clear the shrine guards, dismount and use E to carry a flame to the three iron lanterns. Each burns permanently once lit. If you lose the flame, try again from the shrine or any burning lantern. Runa awards Sunwick, 60 XP and 32 gold.
 - **A Borrowed Seal** • Examine the open hive and the mill cart in either order. Take both clues to the shipping book downstairs at the Amber Wick. The shipment varies between games. Odo awards Honeycomb Heart, 65 XP and 28 gold.
 
+## The Tithe Press
+
+Speak to Hester on the east side of Candle Farm for **For Every Living Soul**. Any time you find the marked hatch beside the Barley Mill hearth, press E to descend. The east wing holds the brake that opens the Name Vault. The mill in Lowmere still leads to the Drowned Foundry.
+
+The Waxbound scorches a ring around itself. When the floor turns red, get inside the gold circle, retreat beyond the outer edge or interrupt the cast. At close range watch for a short lunge. Defeat both vault guards and inspect the tablets. You can defer the choice. Once made, it persists. Hester gives the Crown of Tapers, 90 XP and 45 gold even if you explored before you met her. Visit the Wax House to see what she kept.
+
 ## Vigil Shield
 Press I and select the Vigil Shield in the off-hand row. Face the attacker and hold right-click, Q or the touch shield to block. Release to swing and recover stamina. A regular block costs 23 stamina, a wraith bolt costs 15 and the Warden costs 42. If the cost exceeds your stamina, your guard breaks and you take the hit.
 

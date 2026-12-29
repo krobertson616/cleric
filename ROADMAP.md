@@ -46,7 +46,11 @@ Budget 5–7.5 hours for the main story and at least 20 hours including side con
 
 The automated route rides south from the gate, walks through five entrances, carries the flame between all three lamps, checks expiry, chooses a wrong shipment and retries, equips both rewards and checks overnight routines and reloads. All 31 residents passed routine checks. Browser review used an isolated save and test camera positions in both graphics modes. Fixed a clipped shipment, a candle overlapping the book and a tree hiding the sails. The browser retry used preset evidence. Travel and combat times still need measurement.
 
-**Next** • Follow the forged seal beneath Barley Mill. Add a dungeon, an enemy with a distinct counter, a story quest and a useful discovery for explorers who arrive before speaking to Odo.
+**v0.29.0 • The Tithe Press** brings the total to three combat dungeons, five ordinary enemy types, nine journal quests and 22 equipment definitions. Six rooms beneath Barley Mill include a working brake, two approaches to the wheel, four chests, eleven enemies and Hester's two endings. Reuse of the crypt's wall builder keeps doorways, collision and floor plans aligned. The Waxbound alternates a ring with a safe center and a close strike.
+
+The route suite checks both choices, early discovery, old save defaults, both approaches, the closed and open gate, death, return, the safe center, new gear, the Wax House memento and one-time payout. Browser checks covered the hatch, brake, map, ring warning, vault and keeping evidence in Cinematic, then reloading the choice and viewing Wick Chapel in Classic. QA used isolated saves and staged encounters. Balance and total playtime remain unmeasured.
+
+**Next** • Expand the world and spread out the villages. Give riders long stretches of winding road, forks, wilderness discoveries and a readable regional map. Keep the current town, farm, shrine circuit and saved positions intact. Test distant travel and save restoration before placing the next village.
 
 ## Test and release process
 

@@ -1,6 +1,7 @@
-import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.28.0';
-import {prelate} from './catacombs.js?v=0.28.0';
-import {priests} from './vigil.js?v=0.28.0';
+import {pressQuest,answer,outcome,crew,crates,pressGoal} from './press.js?v=0.29.0';
+import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.29.0';
+import {prelate} from './catacombs.js?v=0.29.0';
+import {priests} from './vigil.js?v=0.29.0';
 export const graves=[
  {name:'Osric',plot:[16,-5.4],spawn:[19,-5.9]},
  {name:'Lysa',plot:[22,-5.4],spawn:[21.6,-7.42]},
@@ -14,7 +15,7 @@ export const watchSite=[2.68,-6.95];
 export const silent=s=>s.deepKills?.includes(prelate);
 export const calling=s=>active(s,'call')&&!silent(s);
 export const quests={
- ...candleQuests,
+ ...candleQuests,press:pressQuest,
  call:{name:'When the Bell Calls',giver:'Agnes',role:'Lamplighter',home:'Cathedral Square',xp:85,gold:65,
   offer:'Edric has the fever. This morning I found grave dust on my son’s feet. He swears he never left his bed. Last night I followed him. When the bell sounded under the stones, Sera came too. Will you find out who is calling them?',
   clue:'At the top of the cathedral steps, use the blue light on the right to keep watch until ten. Look back toward the square. Call the walkers by name to wake them. Or take the arch left of the altar and follow the cloister down to Brother Alden in the crypt.',
@@ -47,12 +48,13 @@ export const quests={
   end:'Four flames burn for the priests of Lowmere.'}
 };
 export function newQuests(){
- return {lamps:[],ember:0,comb:false,thread:false,lot:0,detained:false,woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {brake:false,imprint:'',pressKills:[],pressLoot:[],lamps:[],ember:0,comb:false,thread:false,lot:0,detained:false,woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
 function objectiveMet(s,key){
  switch(key){
+  case 'press':return !!s.imprint;
   case 'wick':return s.lamps.length===3;
   case 'wax':return s.detained;
   case 'call':return silent(s)&&s.recalled;
@@ -73,6 +75,10 @@ export function restoreQuests(s,raw=s){
  s.herb=!!(s.nell||(!legacy&&s.herb));
  if(legacy)s.flowers=[];
  delete s.picked;
+ s.pressKills=valid(s.pressKills,crew.length);
+ s.pressLoot=valid(s.pressLoot,crates.length);
+ s.brake=s.brake===true;
+ if(!['cast','ash'].includes(s.imprint))s.imprint='';
  s.lamps=valid(s.lamps,3);
  if(![0,1,2,3].includes(s.lot))s.lot=0;
  if(!Number.isFinite(s.ember)||s.ember<0||s.ember>14)s.ember=0;
@@ -95,11 +101,12 @@ export function restoreQuests(s,raw=s){
  return s
 }
 export function sideXP(s){
- return ['wick','wax','call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
+ return ['press','wick','wax','call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
 }
 export function questGoal(s,key,first){
  const q=quests[key];
  if(ready(s,key))return 'Return to '+q.giver+' · '+q.home;
+ if(key==='press')return s.zone===4?pressGoal(s):'Find the hatch · Barley Mill, Candle Farm';
  if(candleQuests[key])return farmGoal(s,key);
  if(key==='call'){
   if(silent(s))return 'Ring the answering bell at the high altar';
@@ -133,11 +140,11 @@ function clue(s,key){
  return quests[key].clue
 }
 function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')+(q.prize?' · '+q.prize:'')}
-function artFor(key,art,bell){return {wick:bell,wax:art[3],herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
+function artFor(key,art,bell){return {press:art[3],wick:bell,wax:art[3],herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
 export function conversation(s,key,art,bell){
  const q=quests[key],turnIn=ready(s,key),deliver=key==='ferry'&&active(s,key)&&s.post===1;
- const quote=turnIn?q.reply:key==='call'&&silent(s)?'You put an end to the voice below. Now ring the bell at the high altar. Let my boy hear the way home.':deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;
- const detail=turnIn?'':deliver?'Hand Ada the ferryman’s letter.':clue(s,key);
+ const quote=key==='press'&&turnIn?answer(s):key==='press'&&s.imprint?'You found the press? Please, tell me what you did with those names.':turnIn?q.reply:key==='call'&&silent(s)?'You put an end to the voice below. Now ring the bell at the high altar. Let my boy hear the way home.':deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;
+ const detail=turnIn||key==='press'&&s.imprint?'':deliver?'Hand Ada the ferryman’s letter.':clue(s,key);
  const body='<section class="request"><header>'+artFor(key,art,bell)+'<h3>'+q.name+'</h3></header>'+
   '<blockquote>“'+quote+'”</blockquote>'+(detail?'<p>'+detail+'</p>':'')+
   '<footer>'+(turnIn?'Claim':'Reward')+' &nbsp; <b>'+reward(q)+'</b></footer></section>';
@@ -148,7 +155,7 @@ export function journal(s,first,art,bell){
  if(!keys.length)return '<section class="blankJournal"><strong>!</strong><h3>No quests yet</h3><p>Look for a gold exclamation point above a villager. Find Agnes in Cathedral Square or Nell near the well.</p><p>Return to the same villager when a gold question mark appears to collect your reward.</p></section>';
  return '<div class="questList">'+keys.map(key=>{
   const q=quests[key],complete=done(s,key),tracked=s.track===key;
-  const body=complete?q.end:ready(s,key)?'Speak with '+q.giver+' to collect your reward.':clue(s,key);
+  const body=complete&&key==='press'?outcome(s):complete?q.end:ready(s,key)?'Speak with '+q.giver+' to collect your reward.':clue(s,key);
   return '<section class="questEntry'+(tracked?' chosen':'')+(complete?' completed':'')+'">'+
    '<header>'+artFor(key,art,bell)+'<div><small>'+q.giver+' · '+q.home+'</small><h3>'+q.name+'</h3></div></header>'+
    '<b>'+(complete?'✦ Completed':questGoal(s,key,first))+'</b><p>'+body+'</p>'+

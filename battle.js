@@ -1,5 +1,10 @@
 // Attack direction and danger zones are fixed once the tell starts.
+export const waxInner=2.36,waxOuter=6.45;
+export const waxBurns=(a,x,z)=>{
+ const r=Math.hypot(x-a.x,z-a.z);return r>=waxInner&&r<=waxOuter
+};
 const moves={
+ waxbound:{range:6.25,wind:.73,travel:.52,reach:2.12,arc:.24},
  skeleton:{range:2.3,wind:.63,travel:.67,reach:2.05,arc:.25},
  husk:{range:2.45,wind:.55,travel:.72,reach:2.15,arc:.28},
  hound:{range:4.8,wind:.43,travel:4.8,reach:1.17,arc:-.15},
@@ -15,10 +20,15 @@ function prepare(e,c,d,face){
  const {hero,time,tone}=c,{kind,obj}=e,m=moves[kind];
  const enraged=kind==='warden'&&e.hp<=e.stats.hp/2;
  const ranged=kind==='warden'&&d>m.range;
- const wind=(ranged?1.03:m.wind)*(enraged?.78:1);
+ const pulse=kind==='waxbound'&&d>=waxInner;
+ const wind=pulse?1.23:(ranged?1.03:m.wind)*(enraged?.78:1);
  const a=e.intent={start:time,release:time+wind,face,dx:Math.sin(face),dz:Math.cos(face),
   travel:Math.min(m.travel||0,Math.max(0,d-.52)),moved:0};
- if(kind==='warden'){
+ if(pulse){
+  a.pulse=true;a.x=e.x;a.z=e.z;
+  obj.warning.visible=true;obj.warning.position.set(e.x,.114,e.z);
+  tone(175,wind,.27,510,0,'triangle')
+ }else if(kind==='warden'){
   a.radius=ranged?2.25:enraged?3.55:3;
   a.x=ranged?hero.x:e.x;a.z=ranged?hero.z:e.z;
   obj.warning.position.set(a.x,.14,a.z);obj.warning.scale.setScalar(a.radius);
@@ -35,7 +45,11 @@ function execute(e,c){
  const {time,tone,slide,sight,strike,cast}=c,a=e.intent;
  const boss=e.kind==='warden',hound=e.kind==='hound';
  const phase=hound?Math.min(1,(time-a.release)/.21):1;
- if(e.kind==='wraith')cast(e,a.face);
+ if(a.pulse){
+  e.obj.warning.visible=false;
+  strike(e,(x,z)=>waxBurns(a,x,z));
+  tone(232,.43,.37,46,0,'triangle')
+ }else if(e.kind==='wraith')cast(e,a.face);
  else if(boss){
   e.obj.warning.visible=false;
   strike(e,(x,z)=>Math.hypot(x-a.x,z-a.z)<a.radius);
@@ -103,7 +117,7 @@ export function advanceEnemy(e,c){
  // Hit detection still uses the heading stored by prepare().
  obj.rotation.y=face;
  obj.body.material.rotation=(stunned?-.15:0)+impact*.18-wind*.1;
- obj.body.material.color.setHex(impact>.5?0xff7252:stunned?0x92d8ff:a?(wind>.8?0xff3420:0xffb351):0xffffff);
+ obj.body.material.color.setHex(impact>.5?0xff7252:stunned?0x92d8ff:a?.pulse?(wind>.87?0xff6d45:0xffedd3):a?(wind>.8?0xff3420:0xffb351):0xffffff);
  obj.body.scale.set(stats.size*(1+wind*.06),stats.size*(1-.12*wind-.09*impact),1);
  obj.body.position.y=stats.size*(.47-.064*wind-.04*impact)+surge*.38;
  obj.position.set(e.x,.055+(kind==='wraith'?.22:.05)*Math.sin((kind==='wraith'?3:6)*time+e.id)+(kind==='wraith'?.24:0),e.z);
@@ -119,6 +133,7 @@ export function advanceEnemy(e,c){
   obj.tell.scale.x=wind;obj.tell.position.x=(wind-1)*.5;
   obj.flare.visible=true;obj.flare.scale.setScalar(.35+wind*1.55);
   obj.flare.material.opacity=.42+.55*wind;
-  if(obj.warning)obj.warning.fill.scale.setScalar(wind)
+  if(a.pulse)obj.warning.fill.material.opacity=.18+.33*wind;
+  else if(kind==='warden')obj.warning.fill.scale.setScalar(wind)
  }else obj.flare.visible=false
 }

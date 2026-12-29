@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.min.js';
-import {elevation} from './terrain.js?v=0.28.0';
-import {churchHeight,farmhouses,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.28.0';
-import {sprite,walkFrames,sleepers} from './art.js?v=0.28.0';
-import {calling} from './quests.js?v=0.28.0';
-import {vendors} from './market.js?v=0.28.0';
+import {elevation} from './terrain.js?v=0.29.0';
+import {churchHeight,farmhouses,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.29.0';
+import {sprite,walkFrames,sleepers} from './art.js?v=0.29.0';
+import {calling} from './quests.js?v=0.29.0';
+import {vendors} from './market.js?v=0.29.0';
 
 export const sunrise=450,rate=2; // Game minutes per second, wake up at 7:30.
 export function clockLabel(minutes){

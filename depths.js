@@ -10,6 +10,7 @@ export const spawns=[
  [0,-23,'warden']
 ];
 export const enemies={
+ waxbound:{hp:10,speed:1.38,damage:21,delay:1.59,size:2.69,frame:0},
  skeleton:{hp:4,speed:1.65,damage:12,delay:1.55,size:1.95,frame:0},
  husk:{hp:5,speed:2.1,damage:18,delay:1.12,size:1.93},
  hound:{hp:3,speed:3.75,damage:13,delay:1.1,size:1.67,frame:0},
