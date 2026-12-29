@@ -28,4 +28,4 @@ export const signalQuest={name:'A Light Across the Fen',giver:'Brynn',role:'Road
  offer:'Both roads went dark the night a wagon came through with a bell printed on the wax. A girl on the western road heard her mother calling from the mist. Her mother was sitting beside her.',
  clue:'Ride north to Copper Gate and west to Pilgrim Ford. Defeat the creatures near each arch and light its beacon. If you see the old red banners, you are close.',
  reply:'I can see the two fires. The next escort can leave before the fog rolls in. Take my pay. I mean to ride with them.',
- end:'The two roads to Reedcross are lit. Brynn has sent an escort to Lowmere.'};
+ end:'The fires at Pilgrim Ford and Copper Gate guide travelers home to Reedcross.'};

@@ -1,7 +1,7 @@
-import {posts} from './frontier.js?v=0.30.0';
+import {posts} from './frontier.js?v=0.31.0';
 import * as T from './vendor/three.module.min.js';
-import {churchHeight} from './buildings.js?v=0.30.0';
-import {shrines} from './marches.js?v=0.30.0';
+import {churchHeight} from './buildings.js?v=0.31.0';
+import {shrines} from './marches.js?v=0.31.0';
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const terraces=[12,8,4,6];
@@ -31,6 +31,8 @@ function relief(x,z){
   north*(24+Math.cos(x*.029+z*.013)*11)+8*Math.sin(x*.037)*Math.cos(z*.016);
  const verge=smooth(Math.max(Math.abs(x)-700,Math.abs(z)-508)/50);
  const land=Math.max(.35,upland+outer*ridge+verge*(33+10*Math.sin((x+z)*.04)));
+ const hollow=Math.hypot(x-237,z-42);
+ if(hollow<26)return 17+(land-17)*smooth((hollow-10)/16);
  const townEdge=Math.hypot(Math.max(0,Math.abs(x-565)-32),Math.max(0,Math.abs(z-300)-22));
  if(townEdge<40)return 12+(land-12)*smooth(townEdge/40);
  for(const [,a,b,h] of posts){

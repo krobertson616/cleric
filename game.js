@@ -1,30 +1,31 @@
-import {ways,cell,farFromTown,halfWidth,halfDepth,posts,districtAt,reedcross} from './frontier.js?v=0.30.0';
-import {provinceMap} from './marches.js?v=0.30.0';
-import {pressName,crew,crates,pressMap,pressGoal,shopAt,vaultGuards,namesPage,outcome} from './press.js?v=0.30.0';
-import {waxBurns} from './battle.js?v=0.30.0';
-import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.30.0';
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.30.0';
-import {cinematic} from './look.js?v=0.30.0';
-import {cinemaRenderer} from './cinema.js?v=0.30.0';
+import {wreck,merren,landing,carrying,passenger,escortGoal,drawRation,oathPage} from './wardens.js?v=0.31.0';
+import {ways,cell,farFromTown,halfWidth,halfDepth,posts,districtAt,reedcross} from './frontier.js?v=0.31.0';
+import {provinceMap} from './marches.js?v=0.31.0';
+import {pressName,crew,crates,pressMap,pressGoal,shopAt,vaultGuards,namesPage,outcome} from './press.js?v=0.31.0';
+import {waxBurns} from './battle.js?v=0.31.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.31.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.31.0';
+import {cinematic} from './look.js?v=0.31.0';
+import {cinemaRenderer} from './cinema.js?v=0.31.0';
 let film;
-import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.30.0';
-import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.30.0';
-import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.30.0';
-import {elevation} from './terrain.js?v=0.30.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.30.0';
-import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.30.0';
-import {questIcons} from './art.js?v=0.30.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.30.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.30.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.30.0';
-import {createSmite} from './smite.js?v=0.30.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.30.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.30.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.30.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.30.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.30.0';
+import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.31.0';
+import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.31.0';
+import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.31.0';
+import {elevation} from './terrain.js?v=0.31.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.31.0';
+import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.31.0';
+import {questIcons} from './art.js?v=0.31.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.31.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.31.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.31.0';
+import {createSmite} from './smite.js?v=0.31.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.31.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.31.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.31.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.31.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.31.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.30.0';
+import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.31.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -311,6 +312,9 @@ function sync(){
  const [a,b]=worlds;
  a.answerGlow.visible=active(S,'call')&&silent(S)&&!S.recalled;
  a.wickLights.forEach((f,i)=>f.visible=S.lamps.includes(i));
+ a.wardenPennant.visible=S.wardens;
+ a.patient.visible=active(S,'escort')&&!S.rescue;
+ a.innGuest.visible=S.rescue==='home';
  a.roadFires.forEach((flame,i)=>flame.visible=i<4?S.outposts.includes(i):S.signals.includes(i-4));
  a.waxVigil.visible=done(S,'press')&&S.imprint==='ash';
  a.waxCast.visible=done(S,'press')&&S.imprint==='cast';
@@ -574,7 +578,7 @@ function finishBrewing(){
 function panel(type){
  if(cinematic)$('hud').classList.remove('scenic');
  if(type==='map')showRoads=S.zone?0:farFromTown(S.x,S.z)?2:outside(S)||S.riding?1:0;
- $('panel').classList.toggle('requestPanel',type==='request'||type==='brew'||type==='ledger'||type==='names');
+ $('panel').classList.toggle('requestPanel',type==='request'||type==='brew'||type==='ledger'||type==='names'||type==='oath');
  $('panel').classList.toggle('journal',type==='journal');
  $('panel').classList.toggle('atlas',type==='map'&&!S.zone);
  $('panel').classList.toggle('talents',type==='skills');
@@ -586,6 +590,7 @@ function panel(type){
  let [heading,body,ok,back]={
  skills:['Skill Tree',type==='skills'?skillPage(S,selectedSkill,false,icon):'','Resume',null],
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
+ oath:type==='oath'?oathPage():null,
  names:type==='names'?namesPage():null,
  ledger:type==='ledger'?ledger(S):null,
  brew:type==='brew'?brewingPage():null,
@@ -603,6 +608,14 @@ function panel(type){
  $('back').hidden=!back;$('back').textContent=back
 }
 function accept(){
+ if(mode==='oath'){
+  run();
+  if(S.wardens||!done(S,'signals'))return;
+  S.wardens=true;
+  if(!S.gear.includes('watchpin'))S.gear.push('watchpin');
+  blessing();chime(294);
+  return progress('Watch Pin added to your pack. Find Tobin at the east end of Reedcross.','Road Wardens · Waykeeper')
+ }
  if(mode==='ledger'||mode==='names'){run();return}
  if(mode==='brew'){finishBrewing();return}
  if(mode==='request'){resolveRequest();return}
@@ -641,10 +654,12 @@ function defend(e,bolt=null){
  const dx=bolt?bolt.dx:S.x-e.x,dz=bolt?bolt.dz:S.z-e.z;
  if(dx*Math.sin(S.yaw)+dz*Math.cos(S.yaw)<.34*Math.hypot(dx,dz))return false;
  const parry=time-guardAt<=.22;
+ const pin=S.equipment.Relic==='watchpin';
  const cost=e.kind==='warden'?42:bolt?15:23;
  kickTime=time;kick=-.026;
  if(parry){
-  guardAt=-10;stamina=Math.min(100,stamina+12);counterUntil=time+1.85;
+  guardAt=-10;stamina=Math.min(100,stamina+(pin?24:12));counterUntil=time+1.85;
+  if(pin&&S.hp<maxHP()){S.hp=Math.min(maxHP(),S.hp+8);sync()}
   if(e.obj.visible){
    interrupt(e,time+(e.kind==='warden'?.98:1.68));fragments(e,true)
   }
@@ -1021,10 +1036,10 @@ function face(x,z,pitch=-.13){
 let speakerKey='';
 function updateSigns(){
  for(const {key,body,sign,away} of W.givers){
-  if(away){sign.visible=false;continue}
+  if(away||key==='escort'&&!S.wardens){sign.visible=false;continue}
   const d=near(body.position.x,body.position.z);
   const claim=ready(S,key);
-  sign.visible=d<17&&d>.42&&(!S.contracts[key]||claim);
+  sign.visible=d<17&&d>.42&&(!S.contracts[key]||claim||key==='signals'&&done(S,key)&&!S.wardens);
   if(!sign.visible)continue;
   sign.material=claim?W.signs.reward:W.signs.offer;
   const size=clamp(.39+d*.055,.48,1.14);
@@ -1034,6 +1049,11 @@ function updateSigns(){
 }
 function talk(key){
  const q=quests[key];
+ if(key==='signals'&&done(S,key)){
+  if(!S.wardens)return panel('oath');
+  return message(done(S,'escort')?'“The next cart we stop will be the one from Eastwatch. I want to see who holds the reins.”':'“Tobin needs you by Netmaker’s Hall. Take a ration from either beacon on your way out.”','Brynn · Road Wardens',5)
+ }
+ if(key==='escort'&&!S.wardens)return message(done(S,'signals')?'“Ask Brynn about the oath. We could use a rider like you.”':'“Relight the road beacons for Brynn. Then we can talk about my sister.”','Tobin · Netmaker',5);
  if(done(S,key)){
   message(key==='press'?outcome(S):key==='herbs'&&!S.treated?'“Please take the second dose to Tomas in the cathedral.”':q.end,q.giver);
   return
@@ -1141,12 +1161,27 @@ function chooseNames(choice){
  progress((choice==='ash'?'The names scatter as sparks.':'You press a copy into clean wax.')+' Find Hester by the hives at Candle Farm.',quests.press.name)
 }
 function interact(which){
+ if(which==='passenger'){
+  if(!active(S,'escort')||S.rescue)return;
+  if(remaining(6).length)return cue('Defeat the ambushers first',2,true);
+  if(!S.riding)return message(touch?'Tap Ride to bring Rowan alongside her.':'Press H to call Rowan. Ride close and press E to lift her up.','Merren · Wounded',4);
+  S.rescue='riding';S.track='escort';S.strain=0;S.wind=false;
+  blessing();return progress('Ride to the Heron Inn. A steady trot calms her. Gallop in short bursts.','Merren rides behind you')
+ }
+ if(which==='unload'&&carrying(S)&&S.riding){
+  S.rescue='home';S.strain=0;S.wind=false;
+  mount();blessing();
+  return progress('“The wagon rolled uphill on its own. The driver was dead.” Report to Tobin at Netmaker’s Hall.','Merren · The Heron Inn')
+ }
+ if(which==='guest')return message('“Eastwatch. There’s a sluice under the tower. I heard a bell beneath the water.”','Merren · Scout',5);
+ if(which==='wreck')return message('A strip of cloth bears the star of the Road Wardens. Ask Brynn in Reedcross who was on duty.','The red wagon');
  if(which?.postId!==undefined){
   const i=which.postId,[label]=posts[i];
   if(i>=4&&remaining(i).length)return cue('Clear the road guards first',2,true);
   const marks=i<4?S.outposts:S.signals,key=i<4?i:i-4;
   S.hp=maxHP();S.grace=maxGrace();blessing();
-  if(marks.includes(key))return progress('Health and Grace restored.',label);
+  if(carrying(S)){S.strain=0;S.wind=false}
+  if(marks.includes(key))return progress('Health and Grace restored.'+(i>=4?drawRation(S):''),label);
   marks.push(key);
   if(i<4){
    S.potions[i%2?'red':'blue']++;S.gold+=15;
@@ -1399,6 +1434,7 @@ function action(){
   const {merchant:i,x,z,face,kind}=building;
   const high=building.loft&&S.upper===building.title;
   if(building.loft&&feet>.1&&feet<stair.rise-.1)return;
+  if(building.title==='The Heron Inn'&&!high&&S.rescue==='home')at('guest',x+1.95,z-1.58,'Talk to Merren',1.94);
   if(building.title==='Barley Mill'&&!high&&S.z>=105.57)at('millHatch',x,z+1.37,'Lift the marked hatch',1.86);
   if(building.title===inn&&!high&&active(S,'wax')&&!S.detained)at('ledger',x+2.04,z-.33,'Read the shipping book',2.08);
   if(high||(!building.loft&&i===undefined&&kind!=='library')){
@@ -1415,6 +1451,9 @@ function action(){
  }
  if(outside(S)){
 
+  if(carrying(S)&&S.riding&&near(...landing)<3.86)return {key:'unload',input:'E',label:'Help Merren down · Heron Inn'};
+  if(active(S,'escort')&&!S.rescue)at('passenger',...merren,S.riding?'Lift Merren onto Rowan':'Tend to Merren',3.38);
+  else if(!S.rescue)at('wreck',...wreck,'Inspect the torn canvas',3.54);
   posts.forEach(([label,x,z],postId)=>{
    const lit=postId<4?S.outposts.includes(postId):S.signals.includes(postId-4);
    at({postId},x,z+7,(lit?'Rest · ':postId<4?'Read waystone · ':'Light beacon · ')+label,2.99)
@@ -1450,7 +1489,7 @@ function action(){
   if(d>2.6||!sight(S.x+(x-S.x)*t,S.z+(z-S.z)*t))continue;
   if(key==='vigil'&&(S.x-x)*Math.sin(S.yaw)+(S.z-z)*Math.cos(S.yaw)<-.55*d)continue;
   const name=quests[key].giver;
-  const label=ready(S,key)?'Turn in quest · '+name:key==='ferry'&&S.post===1?'Give Ada the letter':'Talk to '+name;
+  const label=key==='signals'&&done(S,key)&&!S.wardens?'Road Wardens · Speak to Brynn':ready(S,key)?'Turn in quest · '+name:key==='ferry'&&S.post===1?'Give Ada the letter':'Talk to '+name;
   at(npc,x,z,label)
  }
  questActions(S,firstGrave,at);
@@ -1681,12 +1720,13 @@ function updateHero(dt){
  if(charge&&!charge.ready&&chargeLevel()===1){
   charge.ready=true;tone(480,.24,.12,720);tone(960,.3,.09,960,.055)
  }
+ const startX=S.x,startZ=S.z;
  const {x,z,len}=movement(),dodging=dodgeStep(dt);
  const burden=burning?.68:guarding?.48:inBattle()?(swing?(heavySwing?.45:.7):charge?.62:1):1;
  const gallop=galloping||dir('ShiftLeft')||dir('ShiftRight')||dir('KeyC');
- const target=outside(S)?(gallop?17:9.4):(gallop?10:7);
+ const target=S.wind&&carrying(S)?5:outside(S)?(gallop?17:9.4):(gallop?10:7);
  rideSpeed+=((S.riding&&len>.05?target:0)-rideSpeed)*(1-Math.exp(-dt*6));
- const speed=(S.riding?rideSpeed:dir('KeyC')?6.4:3.92)*burden*dt/Math.max(len,1);
+ const speed=(S.riding?rideSpeed:(dir('KeyC')?6.4:3.92)*(S.equipment.Armor==='outrider'?1.18:1))*burden*dt/Math.max(len,1);
  if(!dodging&&len>.05){
   const sx=S.x,sz=S.z;
   const n=Math.max(1,Math.ceil(speed*len/.18));
@@ -1701,6 +1741,9 @@ function updateHero(dt){
   if(grounded)moveTime+=speed*len*2.44;
   if(grounded&&time>step){step=time+(speed/dt>5?.29:.43);tone(98,.124,.125,34,0,'triangle')}
   }
+ }
+ if(!S.zone&&passenger(S,dt,Math.hypot(S.x-startX,S.z-startZ))){
+  tone(112,.58,.21,52);cue('Merren needs a moment · Slowing down',2.1,true)
  }
  updateJump(dt);updateCamera(!dodging&&grounded&&len>.05)
 }
@@ -1825,6 +1868,7 @@ function nightTask(text,building){
  if(S.zone||building)return text;
  const wanted=S.track||(!S.nell?'herbs':'');
  if(!wanted||!W.givers.some(g=>g.key===wanted&&g.away))return text;
+ if(wanted==='escort'&&ready(S,wanted))return 'Tobin returns at dawn · Sleep at the Heron Inn';
  if(wanted==='signals'&&ready(S,wanted))return 'Sleep at the Heron Inn until morning';
  if(['wick','wax','press'].includes(wanted)&&ready(S,wanted))return 'Sleep upstairs at the Amber Wick until morning';
  if(wanted==='call'&&ready(S,'call'))return 'Wait at the lamps on the steps until morning';
@@ -1852,7 +1896,7 @@ function hud(){
   text=!S.contracts.wick||!S.contracts.wax?'Meet Runa and Odo on the green by day':'The Amber Wick · Beds upstairs';
  text=nightTask(text,building);
  if(!building&&!S.zone&&farFromTown(S.x,S.z)&&!active(S,S.track)){
-  text=reedcross(S.x,S.z)?done(S,'signals')?'Roads clear · Guest bed at the Heron Inn':'Brynn patrols the west end by day':'Outer roads · '+(touch?'Map':'M for map');
+  text=reedcross(S.x,S.z)?done(S,'signals')?(!S.wardens?'Road Wardens · Speak to Brynn':!S.contracts.escort?'Tobin · Netmaker’s Hall':'Roads clear · Guest bed at the Heron Inn'):'Brynn patrols the west end by day':'Outer roads · '+(touch?'Map':'M for map');
  }
  const room=S.zone===1&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
@@ -1866,6 +1910,13 @@ function hud(){
  }else if(S.zone===1&&S.z>6&&Math.abs(S.x)>2.1)text='Pass through the outer arch';
  if(!S.zone&&inCathedral(S.x,S.z)&&S.z< -19&&!active(S,'vigil')&&S.track!=='call'){
   text=S.x< -2?'Crypt ahead to the north · Nave to the south':S.z< -24.5?'Rest at a bed or speak to Brother Lucan':'Read the Book of Names'
+ }
+ const passengerBox=$('passenger');
+ passengerBox.hidden=!!S.zone||!carrying(S);
+ if(!passengerBox.hidden){
+  passengerBox.querySelector('meter').value=S.strain;
+  passengerBox.firstElementChild.textContent='Merren · '+(S.wind?'Catching her breath':S.strain>76?'Ease off the gallop':'Strain '+Math.round(S.strain)+'%');
+  if(!building)text=escortGoal(S)
  }
  const t=$('task');if(t.textContent!==text)t.textContent=text;
  const closeFight=inBattle()&&foes.some(e=>e.obj.visible&&e.aggro&&near(e.x,e.z)<6&&sight(e.x,e.z));
@@ -1930,7 +1981,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat&&(e.code==='KeyO'||e.code==='Escape'))returnTown();
   return
  }
- if(mode==='request'||mode==='brew'||mode==='ledger'||mode==='names'){
+ if(mode==='request'||mode==='oath'||mode==='brew'||mode==='ledger'||mode==='names'){
   if(e.code==='Escape'){speakerKey='';run()}
   else if(!e.repeat&&e.code==='KeyE')accept();
   return
@@ -2045,7 +2096,7 @@ $('audio').onclick=()=>{
 $('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 if(!document.fullscreenEnabled)$('fullBtn').hidden=true;
 $('begin').onclick=()=>begin();$('guide').onclick=()=>panel('guide');$('fresh').onclick=()=>panel('restart');
-$('ok').onclick=accept;$('back').onclick=()=>{if(mode==='request'||mode==='brew'){speakerKey='';run()}else title()};
+$('ok').onclick=accept;$('back').onclick=()=>{if(mode==='request'||mode==='brew'||mode==='oath'){speakerKey='';run()}else title()};
 $('chart').onclick=()=>panel('map');$('prompt').onclick=use;$('mend').onclick=mend;$('stop').onclick=()=>panel('pause');$('mount').onclick=mount;
 $('dodge').onpointerdown=e=>{
  if(!S.riding)return dodge();

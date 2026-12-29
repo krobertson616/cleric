@@ -1,7 +1,7 @@
-import {ways,posts,relays} from './frontier.js?v=0.30.0';
-import {graves} from './quests.js?v=0.30.0';
+import {ways,posts,relays} from './frontier.js?v=0.31.0';
+import {graves} from './quests.js?v=0.31.0';
 // World coordinates are shared by the roads, map, shrines and their defenders.
-import {beyond} from './buildings.js?v=0.30.0';
+import {beyond} from './buildings.js?v=0.31.0';
 export const outside=({x,z})=>beyond(x,z);
 export const shrines=[
  {name:'Briar Abbey',x:-8,z:-86,guard:[[1,9,'husk'],[-4,4,'wraith'],[4,1,'husk']]},
@@ -17,6 +17,8 @@ relays.forEach(([,x,z],i)=>{
  for(const [dx,dz,kind] of [[-8,-2,'hound'],[5,6,i?'wraith':'husk'],[7,-5,i?'husk':'wraith']])
   defenders.push([x+dx,z+dz,kind,4+i])
 });
+// Append the wreck guard after the beacon patrols to preserve saved kill IDs.
+defenders.push([231,47,'hound',6],[244,41,'wraith',6],[233,40,'husk',6]);
 export const roads=[
  [[-8,-32],[-8,-37],[-14,-49],[-14,-62],[-8,-77],[-8,-86]],
  [[44,3],[59,1],[73,-6],[92,-6],[112,0],[123,0]],

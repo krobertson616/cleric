@@ -54,6 +54,12 @@ Press **M** and select **Outer roads**. The map opens at that scale by default i
 
 Follow the southeast turn east of Candle Farm through Pilgrim Ford, or branch off the eastern circuit south of Eastwatch and pass through Copper Gate. Both roads lead to **Reedcross**. Sleep upstairs in the Heron Inn and meet Brynn near Warden’s Rest during the day. For **A Light Across the Fen**, defeat the guards by both arches and light the beacons on the south side. Return for 85 XP and 55 gold. Lighting the fires before talking to Brynn also counts.
 
+## Road Wardens
+
+After turning in **A Light Across the Fen**, speak to Brynn again. You can decline and come back later. Taking the oath earns the Watch Pin and access to one supply draw per dawn, shared between both beacons. Check the journal with J for your rank.
+
+Talk to Tobin at Netmaker’s Hall in eastern Reedcross for **The Empty Saddle**. Find the red wagon west of Copper Gate, clear the ambush and ride close to Merren. Press E to help her onto Rowan. Gallop in short bursts and ease off when her strain rises. She stays with Rowan through dismounts and saves. Ride to the front of the Heron Inn, press E and report to Tobin for the Outrider’s Mantle and a promotion. Visit Merren inside for a clue about Eastwatch.
+
 ## Candle Farm
 
 Ride south from Lowmere to the windmill. Look for Runa west of the village shrine and Odo by the east path in daylight. The Amber Wick has a guest bed upstairs.

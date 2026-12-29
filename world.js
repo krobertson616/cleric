@@ -1,22 +1,23 @@
-import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.30.0';
-import {reedHomes} from './buildings.js?v=0.30.0';
-import {crew,crates,workshops} from './press.js?v=0.30.0';
-import {waxInner,waxOuter} from './battle.js?v=0.30.0';
-import {drawWaxbound} from './waxbound.js?v=0.30.0';
-import {lanterns,handcart,hive,inn} from './candle.js?v=0.30.0';
-import {halls,buried,caches} from './catacombs.js?v=0.30.0';
-import {priests} from './vigil.js?v=0.30.0';
-import {cathedral,rise} from './cathedral.js?v=0.30.0';
-import {cinematic} from './look.js?v=0.30.0';
-import {surface,basinWater} from './cinema.js?v=0.30.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.30.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.30.0';
-import {population,cauldron} from './forage.js?v=0.30.0';
-import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.30.0';
-import {roads,shrines,defenders} from './marches.js?v=0.30.0';
-import {populate} from './lowmere.js?v=0.30.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.30.0';
-import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.30.0';
+import {wreck,merren} from './wardens.js?v=0.31.0';
+import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.31.0';
+import {reedHomes} from './buildings.js?v=0.31.0';
+import {crew,crates,workshops} from './press.js?v=0.31.0';
+import {waxInner,waxOuter} from './battle.js?v=0.31.0';
+import {drawWaxbound} from './waxbound.js?v=0.31.0';
+import {lanterns,handcart,hive,inn} from './candle.js?v=0.31.0';
+import {halls,buried,caches} from './catacombs.js?v=0.31.0';
+import {priests} from './vigil.js?v=0.31.0';
+import {cathedral,rise} from './cathedral.js?v=0.31.0';
+import {cinematic} from './look.js?v=0.31.0';
+import {surface,basinWater} from './cinema.js?v=0.31.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.31.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.31.0';
+import {population,cauldron} from './forage.js?v=0.31.0';
+import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.31.0';
+import {roads,shrines,defenders} from './marches.js?v=0.31.0';
+import {populate} from './lowmere.js?v=0.31.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.31.0';
+import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.31.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -650,6 +651,11 @@ function townHouse(W,b){
    }
    picture(room,8,2.74,.78,1.94,1.5,1.51,-PI/2)
   }
+ }
+ if(title==='The Heron Inn'){
+  const guest=W.innGuest=group(room,-1.95,.02,1.58);
+  sprite(guest,'folk',20,0,.89,0,1.91,1.91);
+  shade(guest,0,0,1.25,.76)
  }
  if(title==='Wax House'){
   const vigil=W.waxVigil=group(room,1.39,.89,-2.32);
@@ -1505,6 +1511,7 @@ function countryside(W){
    }
  }
  function reserved(x,z){
+  if((x-wreck[0])**2+(z-wreck[1])**2<13**2)return true;
   if(reedcross(x,z)||posts.some(([,a,b])=>(x-a)**2+(z-b)**2<19**2))return true;
   if(Math.abs(x)<49&&Math.abs(z-6)<43)return true;
   if(((x-68)/24)**2+((z-40)/18)**2<1)return true;
@@ -1543,7 +1550,7 @@ function countryside(W){
  }
  W.canopy=[sprite(scene,'prop',0,0,0,0,1,1,0x98b2a1),sprite(scene,'autumn',1,0,0,0,1),sprite(scene,'autumn',0,0,0,0,1)].map(s=>{s.visible=false;return s.material});
  seed=oldSeed;
- roadCountry(W);
+ wreckSite(W);roadCountry(W);
  W.beacons=shrines.map(({x,z},i)=>{
   if(i===0){
    sprite(g,'travel',3,x,7,z-6.5,16,14.3,0xffffff,true);
@@ -2460,4 +2467,87 @@ function roadCountry(W){
   }
   return flame
  })
+}
+
+// The wagon is deliberately off the road. Its torn red hood can be seen
+// from both directions, while the patient lies clear of the wheel collision.
+function wreckSite(W){
+ const [x,z]=wreck;
+ const g=group(W.base,x,0,z),body=group(g,0,.78,0);
+ body.rotation.z=.156;body.rotation.x=.12;
+ W.wall(x,z,2.15,3.78,0);
+ shade(g,0,0,5.58,6.21);
+ // A line of pines and a verge of foxgloves silhouette the torn canopy.
+ for(let i=0;i<8;i++){
+  const a=.44+i*.334,h=7+4*sin(i*1.91)**2;
+  const tx=cos(a)*9,tz=-sin(a)*9;
+  sprite(g,'prop',0,tx,h*.45,tz,.83*h,h,0xa3b49d);
+  shade(g,tx,tz,4.5);
+ }
+ for(let i=0;i<22;i++){
+  const a=i*.219-.61,r=4.9+sin(i*4.3)*1.55;
+  sprite(g,'prop',1,cos(a)*r,.34,-sin(a)*r,1.79,1.12,i%3?0xc2be7a:0xffb684)
+ }
+ box(body,0,0,0,2.06,.19,3.52,oak);
+ const paint=tiled(3,3,boards,0xb43528),canvas=tiled(3,3,limewash,0xc42a22);
+ for(const s of [-1,1]){
+  for(let i=0;i<4;i++)box(body,s*.95,.17+i*.174,0,.114,.148,3.45,paint);
+  for(const t of [-1,1]){
+   box(body,s*1.04,.42,t*1.48,.128,1,.163,oak);
+   for(let j=0;j<2;j++)gem(body,s*1.119,.19+j*.48,t*1.48,.048,.058,.061,gold)
+  }
+  box(body,s*.59,-.11,2.66,.128,.141,2.42,oak).rotation.x=.14;
+  const wheel=group(body,1.13*s,-.13,-1.09);wheel.rotation.y=Math.PI/2;
+  hoop(wheel,0,0,0,.69,.085,oak);hoop(wheel,0,0,0,.77,.038,iron);
+  for(let j=0;j<6;j++)box(wheel,0,0,0,1.34,.061,.07,oak,j*PI/6);
+  cyl(wheel,0,0,0,.18,.18,.4,iron).rotation.x=PI/2
+ }
+ for(const t of [-1.54,-.15,1.35]){
+  for(const s of [-1,1])box(body,s*.96,1.1,t,.066,1.31,.063,oak);
+  for(let j=-4;j<=4;j++){
+   const a=j*.34;
+   box(body,.97*sin(a),1.63+.97*cos(a),t,.4,.07,.073,oak,-a)
+  }
+ }
+ for(let j=-5;j<=5;j++){
+  const a=j*.301,len=2.6+.45*cos(11*j);
+  box(body,1.012*sin(a),1.61+1.012*cos(a),len/2-1.65,.33,.066,len,canvas,-a)
+ }
+ const linen=tiled(2,2,limewash,0xe0b97a),cord=0x643219;
+ function parcel(parent,x,y,z,w,h,d,angle){
+  const p=group(parent,x,y,z);p.rotation.y=angle;
+  box(p,0,0,0,w,h,d,linen);
+  box(p,0,0,0,.038,h+.012,d+.011,cord);
+  box(p,0,0,0,w+.012,h+.014,.033,cord);
+  box(p,0,0,0,w+.014,.033,d+.014,cord);
+  cyl(p,0,h/2+.012,0,.07,.077,.034,0x8b1813);
+  if(h>.25)cyl(p,0,0,d/2+.012,.074,.08,.032,0x8b1813).rotation.x=PI/2
+ }
+ for(let i=0;i<6;i++)parcel(body,(i%3-1)*.49,.42,i>2?.34:-.54,.44,.66,.66,0);
+ const fallen=group(g,-1.76,.11,2.14);
+ fallen.rotation.x=PI/2;
+ hoop(fallen,0,0,0,.71,.09,oak);
+ for(let j=0;j<5;j++)box(fallen,0,0,0,1.35,.064,.08,oak,j*PI/5);
+ for(let i=0;i<4;i++){
+  const a=-1.97+i*.43+sin(i*2.5)*.68,b=3.75+i*.58;
+  shade(g,a,b,1.1);parcel(g,a,.08,b,.34,.15,.51,i*.71)
+ }
+ W.lamp(x-1.26,1.68,z+1.76,true);
+ const victim=W.patient=group(W.scene,merren[0],elevation(...merren),merren[1]);
+ box(victim,0,.07,0,.91,.13,2.23,tiled(1,2,boards));
+ shade(victim,0,0,2.3,4.1);
+ box(victim,0,.162,.33,.82,.18,1.52,tiled(2,3,limewash,0x276576));
+ for(let s of [-1,1])box(victim,s*.36,.258,.33,.032,.02,1.47,gold);
+ box(victim,0,.17,-.73,.806,.18,.64,cream);
+ const head=sprite(victim,'sleep',1,0,.29,-.686,.74,.74,0xffffff,true);
+ head.rotation.x=-1.34;
+ halo(victim,0,.4,-.7,1.96,0x8bddff,.48);
+ const light=W.wardenPennant=group(W.scene,550.2,elevation(550.2,302),302);
+ box(light,0,2.68,0,.16,5.4,.15,oak);
+ box(light,0,4.97,0,1.66,.095,.1,gold);
+ for(const s of [-1,1]){
+  box(light,0,3.91,.1*s,1.36,2.05,.04,tiled(1,2,limewash,0x175c69));
+  for(const angle of [0,Math.PI/4])box(light,0,4.04,.129*s,.58,.58,.044,gold,angle);
+  gem(light,0,4.04,.17*s,.175,.216,.082,fire)
+ }
 }

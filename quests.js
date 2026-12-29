@@ -1,8 +1,9 @@
-import {signalQuest} from './frontier.js?v=0.30.0';
-import {pressQuest,answer,outcome,crew,crates,pressGoal} from './press.js?v=0.30.0';
-import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.30.0';
-import {prelate} from './catacombs.js?v=0.30.0';
-import {priests} from './vigil.js?v=0.30.0';
+import {escortQuest,escortGoal,escortClue,serviceRecord} from './wardens.js?v=0.31.0';
+import {signalQuest} from './frontier.js?v=0.31.0';
+import {pressQuest,answer,outcome,crew,crates,pressGoal} from './press.js?v=0.31.0';
+import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.31.0';
+import {prelate} from './catacombs.js?v=0.31.0';
+import {priests} from './vigil.js?v=0.31.0';
 export const graves=[
  {name:'Osric',plot:[16,-5.4],spawn:[19,-5.9]},
  {name:'Lysa',plot:[22,-5.4],spawn:[21.6,-7.42]},
@@ -16,7 +17,7 @@ export const watchSite=[2.68,-6.95];
 export const silent=s=>s.deepKills?.includes(prelate);
 export const calling=s=>active(s,'call')&&!silent(s);
 export const quests={
- ...candleQuests,signals:signalQuest,press:pressQuest,
+ ...candleQuests,signals:signalQuest,escort:escortQuest,press:pressQuest,
  call:{name:'When the Bell Calls',giver:'Agnes',role:'Lamplighter',home:'Cathedral Square',xp:85,gold:65,
   offer:'Edric has the fever. This morning I found grave dust on my son’s feet. He swears he never left his bed. Last night I followed him. When the bell sounded under the stones, Sera came too. Will you find out who is calling them?',
   clue:'At the top of the cathedral steps, use the blue light on the right to keep watch until ten. Look back toward the square. Call the walkers by name to wake them. Or take the arch left of the altar and follow the cloister down to Brother Alden in the crypt.',
@@ -49,12 +50,13 @@ export const quests={
   end:'Four flames burn for the priests of Lowmere.'}
 };
 export function newQuests(){
- return {signals:[],outposts:[],brake:false,imprint:'',pressKills:[],pressLoot:[],lamps:[],ember:0,comb:false,thread:false,lot:0,detained:false,woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {wardens:false,rationDay:null,rescue:'',strain:0,wind:false,signals:[],outposts:[],brake:false,imprint:'',pressKills:[],pressLoot:[],lamps:[],ember:0,comb:false,thread:false,lot:0,detained:false,woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
 function objectiveMet(s,key){
  switch(key){
+  case 'escort':return s.rescue==='home';
   case 'signals':return s.signals.length===2;
   case 'press':return !!s.imprint;
   case 'wick':return s.lamps.length===3;
@@ -77,6 +79,11 @@ export function restoreQuests(s,raw=s){
  s.herb=!!(s.nell||(!legacy&&s.herb));
  if(legacy)s.flowers=[];
  delete s.picked;
+ s.wardens=s.wardens===true&&raw.contracts?.signals==='paid';
+ if(!Number.isSafeInteger(s.rationDay))s.rationDay=null;
+ if(!s.wardens||!raw.contracts?.escort||!['riding','home'].includes(s.rescue))s.rescue='';
+ if(s.rescue!=='riding'||!Number.isFinite(s.strain)||s.strain<0||s.strain>100)s.strain=0;
+ s.wind=s.wind===true&&s.strain>45;
  s.signals=valid(s.signals,2);s.outposts=valid(s.outposts,4);
  s.pressKills=valid(s.pressKills,crew.length);
  s.pressLoot=valid(s.pressLoot,crates.length);
@@ -95,6 +102,7 @@ export function restoreQuests(s,raw=s){
  const started={herbs:s.met||s.feverwort||s.herb,graves:s.buried.length,ferry:s.post,song:s.peal};
  s.contracts={};
  for(const key of Object.keys(quests)){
+  if(key==='escort'&&!s.wardens)continue;
   const paid=key==='herbs'?s.nell:objectiveMet(s,key)&&(!previous||previous[key]==='paid');
   if(paid)s.contracts[key]='paid';
   else if(started[key]||previous?.[key]==='active')s.contracts[key]='active'
@@ -104,11 +112,12 @@ export function restoreQuests(s,raw=s){
  return s
 }
 export function sideXP(s){
- return ['signals','press','wick','wax','call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
+ return ['signals','escort','press','wick','wax','call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
 }
 export function questGoal(s,key,first){
  const q=quests[key];
  if(ready(s,key))return 'Return to '+q.giver+' · '+q.home;
+ if(key==='escort')return escortGoal(s);
  if(key==='signals')return !s.signals.length?'Light both road beacons · 0/2':s.signals.includes(0)?'Pilgrim Ford · West of Reedcross':'Copper Gate · North of Reedcross';
  if(key==='press')return s.zone===4?pressGoal(s):'Find the hatch · Barley Mill, Candle Farm';
  if(candleQuests[key])return farmGoal(s,key);
@@ -130,6 +139,7 @@ export function questGoal(s,key,first){
  return 'Briar Abbey · '+s.peal+'/3 notes'
 }
 function clue(s,key){
+ if(key==='escort')return escortClue(s);
  if(key==='wax'&&active(s,key))return waxNote(s);
  if(key==='call'){
   if(silent(s))return 'The Hollow Prelate is dead. Return to the altar beneath the great rose window in Lowmere. Sound the answering bell there to call the sleepers home. Any off hand works.';
@@ -144,7 +154,7 @@ function clue(s,key){
  return quests[key].clue
 }
 function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')+(q.prize?' · '+q.prize:'')}
-function artFor(key,art,bell){return {signals:bell,press:art[3],wick:bell,wax:art[3],herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
+function artFor(key,art,bell){return {escort:art[3],signals:bell,press:art[3],wick:bell,wax:art[3],herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
 export function conversation(s,key,art,bell){
  const q=quests[key],turnIn=ready(s,key),deliver=key==='ferry'&&active(s,key)&&s.post===1;
  const quote=key==='press'&&turnIn?answer(s):key==='press'&&s.imprint?'You found the press? Please, tell me what you did with those names.':turnIn?q.reply:key==='call'&&silent(s)?'You put an end to the voice below. Now ring the bell at the high altar. Let my boy hear the way home.':deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;
@@ -157,7 +167,7 @@ export function conversation(s,key,art,bell){
 export function journal(s,first,art,bell){
  const keys=Object.keys(quests).filter(k=>active(s,k)||done(s,k)).sort((a,b)=>Number(done(s,a))-Number(done(s,b)));
  if(!keys.length)return '<section class="blankJournal"><strong>!</strong><h3>No quests yet</h3><p>Look for a gold exclamation point above a villager. Find Agnes in Cathedral Square or Nell near the well.</p><p>Return to the same villager when a gold question mark appears to collect your reward.</p></section>';
- return '<div class="questList">'+keys.map(key=>{
+ return serviceRecord(s)+'<div class="questList">'+keys.map(key=>{
   const q=quests[key],complete=done(s,key),tracked=s.track===key;
   const body=complete&&key==='press'?outcome(s):complete?q.end:ready(s,key)?'Speak with '+q.giver+' to collect your reward.':clue(s,key);
   return '<section class="questEntry'+(tracked?' chosen':'')+(complete?' completed':'')+'">'+

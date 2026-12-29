@@ -1,6 +1,6 @@
 # The Mercy Bell • first campaign
 
-**Active goal** • Build a complete, compact open-world Gothic RPG out of the existing Three.js game. A bell sounds over Lowmere. The sick leave their beds and walk toward the tombs. Let players follow a victim, question the living or investigate the crypt on their own. Healing someone should change what happens next.
+**Active goal** • Build a sprawling open-world Gothic RPG out of the existing Three.js game. A bell sounds over Lowmere. The sick leave their beds and walk toward the tombs. Let players follow a victim, question the living or investigate the crypt on their own. Healing someone should change what happens next.
 
 ## Starting point
 
@@ -54,7 +54,11 @@ The route suite checks both choices, early discovery, old save defaults, both ap
 
 The southern ride from Candle Farm to Reedcross measured 688.6 m and 40.7 simulated seconds at full gallop, using actual horse movement at 60 simulation steps per second with perfect steering and no fights. The ten outer routes all passed collision checks. Also checked 34 resident routines, entrances, saving while riding, tower and orchard supplies, six guards, both beacons and quest payout. Ground rendering uses 96 m tiles. The test capped visible tree sprite allocation below 1,600 on sampled routes. Browser checks in an isolated preview used staged viewpoints and included the regional map, riding, talking to Brynn, quest acceptance, the journal and reloading at Reedcross. The first Cinematic frame was slow on the test browser. Hardware frame rate, campaign duration and overall balance remain unmeasured. Most land off the main routes is wilderness.
 
-**Next** • Develop the first faction at Reedcross, connect the Eastwatch evidence to an escort mystery and a new dungeon, and test old choices on new routes. Continue filling the landscape with purposeful discoveries and checking frame pacing.
+**v0.31.0 • Road Wardens** adds an optional oath, a first rank and a promotion. The Empty Saddle has a roadside ambush, a wounded passenger whose strain changes with riding speed, and a permanent survivor at the Heron Inn. The Watch Pin rewards parries. The Outrider’s Mantle supports a faster melee build. The two road beacons share one supply allowance per dawn. The first region now has one major town, two villages, three combat dungeons, five ordinary enemy types, two bosses, eleven journal quests, one joinable faction and 24 equipment definitions.
+
+The route suite covered a pre-faction save, refusal and return, journal changes, daily supplies, combat bonuses, passenger pickup, sustained gallop with forced recovery, a mid-ride save and reload, delivery and one-time payment. The browser test staged the quest locations and cleared ambushers in isolation. It exercised the oath, quest, pickup, delivery and reward in Cinematic, then resumed in Classic to verify the rank and journal. Removed a stale invitation after joining and visually checked the wagon in both modes. The full ride used simulated inputs. Combat difficulty and end-to-end human timing remain open.
+
+**Next** • Connect the Eastwatch evidence to an independently explorable dungeon. Let the Tithe Press decision and Merren’s rescue change clues without requiring an oath. Check frame pacing, save size and countryside density as the routes grow.
 
 ## Test and release process
 

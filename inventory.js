@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.30.0';
-import {smiteStats} from './smite.js?v=0.30.0';
-import {itemIcons,shieldIcon} from './art.js?v=0.30.0';
-import {spawns} from './depths.js?v=0.30.0';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.31.0';
+import {smiteStats} from './smite.js?v=0.31.0';
+import {itemIcons,shieldIcon} from './art.js?v=0.31.0';
+import {spawns} from './depths.js?v=0.31.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -21,6 +21,8 @@ export const items={
  wing:{name:'Dawn Helm',icon:18,slot:'Head',detail:'Winged steel adds 15 maximum health and blocks 1 damage per hit.'},
  knell:{name:'Hollow Chime',slot:'Relic',detail:'The Prelate’s cracked bell. Adds 1 melee damage and 1 maximum Grace.'},
  ruby:{name:'Sunheart',icon:19,slot:'Relic',detail:'The ruby returns 5 health per kill. Stacks with the Crown of Mercy.'},
+ watchpin:{name:'Watch Pin',slot:'Relic',detail:'A successful shield parry restores 8 health and 12 additional stamina. Wear it with the Vigil Shield.'},
+ outrider:{name:'Outrider’s Mantle',slot:'Armor',detail:'Blocks 2 damage and raises movement speed on foot by 18%. The stitched lining restores 3 health on each kill.'},
  apron:{name:'Millwright’s Apron',slot:'Armor',detail:'Stiff leather blocks 2 damage. Its sliding shoulder straps cut heavy attack charge time by 0.12 seconds.'},
  tapers:{name:'Crown of Tapers',slot:'Head',detail:'Adds 1 maximum Grace and 6 healing to Mend.'},
  signet:{name:'Seal of the Living',slot:'Relic',detail:'Gain 25 maximum health and 2 guard. The seal takes a tithe of 8 healing from each Mend.'},
@@ -79,6 +81,7 @@ export function stats(e,skills=[]){
   ring:e.Relic==='beads'?1.8:2.3,drain:(e.Head==='crown'?12:0)+(e.Relic==='ruby'?5:0),
   damage:w.damage+Number(e.Relic==='knell'),speed:w.speed,charge:w.charge,reach:w.reach};
  if(e.Head==='tapers'){result.grace++;result.mend+=6}
+ if(e.Armor==='outrider'){result.guard+=2;result.drain+=3}
  if(e.Armor==='apron'){result.guard+=2;result.charge=+(result.charge-.12).toFixed(2)}
  if(e.Relic==='signet'){result.hp+=25;result.guard+=2;result.mend-=8}
  if(e.Bell==='sunwick')result.ring=+(result.ring-.4).toFixed(2);
@@ -149,7 +152,7 @@ export function useItem(s,id){
 export const itemName=id=>items[id].name;
 
 
-const foundAt={apron:'Cooperage · Tithe Press',signet:'Name Vault · Tithe Press',tapers:'Hester · Candle Farm',sunwick:'Runa · Candle Farm',honeycomb:'Odo · Candle Farm',knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
+const foundAt={watchpin:'Join the Road Wardens in Reedcross',outrider:'Tobin · The Empty Saddle',apron:'Cooperage · Tithe Press',signet:'Name Vault · Tithe Press',tapers:'Hester · Candle Farm',sunwick:'Runa · Candle Farm',honeycomb:'Odo · Candle Farm',knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
 const statLabels={damage:'Strike',speed:'Recovery',reach:'Reach',charge:'Charge',guard:'Damage blocked',hp:'Max health',grace:'Max Grace',range:'Bell radius',mend:'Mend',ring:'Bell cooldown',drain:'Health per kill'};
 const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
 export function comparison(s,id){
@@ -169,6 +172,8 @@ export function comparison(s,id){
 const knellIcon='<svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="Hollow Chime"><g stroke="#ffdc8c" stroke-width="2" fill="#a05a29"><circle cx="32" cy="10" r="5"/><circle cx="32" cy="51" r="6"/><path d="M10 49Q17 42 18 29C20 8 44 8 46 29Q47 42 54 49L54 52H10Z"/><path fill="#32192a" d="M24 16L35 30L30 35L40 50L36 34L41 30L30 15"/><path d="M14 45H50M19 26H28"/></g></svg>';
 const engraving=(name,detail)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>'+name+'</title><g fill="#aa5920" stroke="#ffdf8a" stroke-width="2" stroke-linejoin="round">'+detail+'</g></svg>';
 const seals={knell:knellIcon,
+ watchpin:engraving('Watch Pin','<circle cx="32" cy="30" r="23" fill="#214956"/><path d="M13 48L50 11M32 11L36 26L52 30L36 34L32 49L28 34L12 30L28 26Z" fill="#f4bd5a"/><circle cx="32" cy="30" r="5" fill="#e7fbfa"/>'),
+ outrider:engraving('Outrider’s Mantle','<path fill="#266063" d="M18 16L24 6H40L46 16L57 23L49 34L54 58L32 52L10 58L15 34L7 23Z"/><path d="M18 15Q32 35 46 15M11 25L32 35L53 25M27 33L19 53M37 33L45 53"/><circle cx="32" cy="28" r="6" fill="#ffc356"/>'),
  apron:engraving('Millwright’s Apron','<path fill="#8e4727" d="M15 10L23 5L26 18H38L42 5L50 10L46 32L54 57H10L18 32Z"/><path d="M17 30H47V36H17ZM24 43H40V52H24Z" fill="#603125"/><circle cx="32" cy="33" r="4" fill="#f9c577"/>'),
  tapers:engraving('Crown of Tapers','<path fill="#fcca63" d="M7 25L21 37L32 18L43 37L57 25L52 52H12Z"/><path d="M12 46H52M32 32L38 39L32 46L26 39Z"/><path fill="#fff4bb" d="M32 2Q20 17 32 17Q42 17 32 2 M9 9Q0 21 9 21Q18 21 9 9 M55 9Q46 21 55 21Q64 21 55 9"/>'),
  signet:engraving('Seal of the Living','<circle cx="32" cy="37" r="21" fill="none" stroke-width="7"/><path fill="#992939" d="M16 7H48L54 22L42 31H22L10 22Z"/><path fill="#ffca67" d="M32 9L39 18L32 27L25 18Z"/>'),
