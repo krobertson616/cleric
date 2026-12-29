@@ -48,6 +48,13 @@ Press H outdoors to call and ride Rowan, or press E near the horse on the starti
 
 Press M to switch between the town plan and countryside map. The four gates lead north to Briar Abbey, east to Eastwatch, south to Candle Farm and west to Ashen Graves. Follow the lanterns to ride the circuit. Clear each shrine’s defenders, then press E near the flame to restore health and Grace and claim 35 gold. You can return to a lit shrine to rest.
 
+## Candle Farm
+
+Ride south from Lowmere to the windmill. Look for Runa west of the village shrine and Odo by the east path in daylight. The Amber Wick has a guest bed upstairs.
+
+- **Against the Wind** • Clear the shrine guards, dismount and use E to carry a flame to the three iron lanterns. Each burns permanently once lit. If you lose the flame, try again from the shrine or any burning lantern. Runa awards Sunwick, 60 XP and 32 gold.
+- **A Borrowed Seal** • Examine the open hive and the mill cart in either order. Take both clues to the shipping book downstairs at the Amber Wick. The shipment varies between games. Odo awards Honeycomb Heart, 65 XP and 28 gold.
+
 ## Vigil Shield
 Press I and select the Vigil Shield in the off-hand row. Face the attacker and hold right-click, Q or the touch shield to block. Release to swing and recover stamina. A regular block costs 23 stamina, a wraith bolt costs 15 and the Warden costs 42. If the cost exceeds your stamina, your guard breaks and you take the hit.
 

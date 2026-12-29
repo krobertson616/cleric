@@ -42,7 +42,11 @@ Budget 5–7.5 hours for the main story and at least 20 hours including side con
 
 **v0.27.0 • When the Bell Calls** brings the total to six journal quests. The town, crypt and bell test routes passed. The campaign route now accepts Agnes’s request before visiting the crypt, tests the Prelate’s attacks, sounds the answering bell, returns for payment and reloads. Separate scenarios cover mid-procession saves, restored routines, waking a walker, old wagon endings and previous boss kills. Browser checks in an isolated save showed the procession in Cinematic and the altar in Classic. The night HUD and the altar prompt both needed fixes, now covered by regression checks. Full combat difficulty and playtime remain unmeasured.
 
-**Next** • Expand Candle Farm into a working community on the south road. Connect its inhabitants to the bell mystery through a new regional quest, and keep the existing southern shrine and horseback approach usable.
+**v0.28.0 • Candle Farm** adds the first village, four residents, five enterable buildings, an apiary, a working windmill and the Amber Wick. Against the Wind opens a lantern route. A Borrowed Seal ties a shipment of candles to the foundry. Current totals are 1 of 5 villages, 8 of 38 quests, 19 of 63 equipment definitions and 2 of 15 combat dungeons.
+
+The automated route rides south from the gate, walks through five entrances, carries the flame between all three lamps, checks expiry, chooses a wrong shipment and retries, equips both rewards and checks overnight routines and reloads. All 31 residents passed routine checks. Browser review used an isolated save and test camera positions in both graphics modes. Fixed a clipped shipment, a candle overlapping the book and a tree hiding the sails. The browser retry used preset evidence. Travel and combat times still need measurement.
+
+**Next** • Follow the forged seal beneath Barley Mill. Add a dungeon, an enemy with a distinct counter, a story quest and a useful discovery for explorers who arrive before speaking to Odo.
 
 ## Test and release process
 

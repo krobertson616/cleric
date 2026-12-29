@@ -1,25 +1,26 @@
-import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.27.0';
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.27.0';
-import {cinematic} from './look.js?v=0.27.0';
-import {cinemaRenderer} from './cinema.js?v=0.27.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.28.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.28.0';
+import {cinematic} from './look.js?v=0.28.0';
+import {cinemaRenderer} from './cinema.js?v=0.28.0';
 let film;
-import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.27.0';
-import {dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.27.0';
-import {elevation} from './terrain.js?v=0.27.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.27.0';
-import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.27.0';
-import {questIcons} from './art.js?v=0.27.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.27.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.27.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.27.0';
-import {createSmite} from './smite.js?v=0.27.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.27.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.27.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.27.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.27.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.27.0';
+import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.28.0';
+import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.28.0';
+import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.28.0';
+import {elevation} from './terrain.js?v=0.28.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.28.0';
+import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.28.0';
+import {questIcons} from './art.js?v=0.28.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.28.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.28.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.28.0';
+import {createSmite} from './smite.js?v=0.28.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.28.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.28.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.28.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.28.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.28.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.27.0';
+import {village,dungeon,crypt,catacombs,hands,foe,animateLight,halo} from './world.js?v=0.28.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
@@ -305,6 +306,7 @@ function sync(){
  view.right.material.map=S.mainFire?view.offhands.fire:view.weapons[S.equipment.Weapon];
  const [a,b]=worlds;
  a.answerGlow.visible=active(S,'call')&&silent(S)&&!S.recalled;
+ a.wickLights.forEach((f,i)=>f.visible=S.lamps.includes(i));
  a.watch.visible=!!S.contracts.call;
  for(const {glow} of a.lampsOfMercy)glow.material.color.setHex(S.recalled?0xffa72e:0x58dcff);
  a.horse.visible=!S.riding;a.horse.position.set(S.horse.x,elevation(S.horse.x,S.horse.z),S.horse.z);
@@ -349,7 +351,7 @@ function progress(text,speaker=''){
  sync();save();if(text)message(text,speaker)
 }
 function travel(zone,x,z,yaw,txt){
- S.zone=zone;S.x=x;S.z=z;S.yaw=yaw;S.pitch=0;
+ S.ember=0;S.zone=zone;S.x=x;S.z=z;S.yaw=yaw;S.pitch=0;
  rebuild();save();flash('#0a1424',1);message(txt,zone===3?'Catacombs':zone===2?cryptName:zone?'The Drowned Foundry':'Lowmere',3.7)
 }
 const near=(x,z)=>Math.hypot(x-S.x,z-S.z);
@@ -489,6 +491,7 @@ const dualTip='Hold '+(touch?'either flame button':'either mouse button, F or Q'
 $('copy').onclick=e=>{
  const b=e.target.closest('button');
  if(!b)return;
+ if(mode==='ledger'&&b.dataset.lot!==undefined)return holdLot(Number(b.dataset.lot));
  if(mode==='map'&&b.hasAttribute('data-map')){showRoads=!showRoads;drawMap();return}
  if(mode==='skills')return skillClick(b);
  if(mode==='shop')return shopClick(b);
@@ -554,7 +557,7 @@ function finishBrewing(){
 function panel(type){
  if(cinematic)$('hud').classList.remove('scenic');
  if(type==='map')showRoads=!S.zone&&(outside(S)||S.riding);
- $('panel').classList.toggle('requestPanel',type==='request'||type==='brew');
+ $('panel').classList.toggle('requestPanel',type==='request'||type==='brew'||type==='ledger');
  $('panel').classList.toggle('journal',type==='journal');
  $('panel').classList.toggle('atlas',type==='map'&&!S.zone);
  $('panel').classList.toggle('talents',type==='skills');
@@ -566,6 +569,7 @@ function panel(type){
  let [heading,body,ok,back]={
  skills:['Skill Tree',type==='skills'?skillPage(S,selectedSkill,false,icon):'','Resume',null],
  shop:['Lantern Market',type==='shop'?marketPage(S,shop):'','Leave shop',null],
+ ledger:type==='ledger'?ledger(S):null,
  brew:type==='brew'?brewingPage():null,
  request:type==='request'?conversation(S,speakerKey,questIcons,icon('bell')):null,
  journal:['Quest Journal',type==='journal'?journal(S,firstGrave,questIcons,icon('bell')):'','Resume',null],
@@ -581,6 +585,7 @@ function panel(type){
  $('back').hidden=!back;$('back').textContent=back
 }
 function accept(){
+ if(mode==='ledger'){run();return}
  if(mode==='brew'){finishBrewing();return}
  if(mode==='request'){resolveRequest();return}
  if(mode==='guide')title();
@@ -1015,12 +1020,14 @@ function resolveRequest(){
  if(!active(S,key)){
   S.contracts[key]='active';S.track=key;
   if(key==='herbs')S.met=true;
+  if(key==='wax')S.lot=Math.floor(Math.random()*lots.length);
   tone(392,.32);tone(586,.45,.14,586,.13);
   progress(q.name,'Quest accepted')
  }else if(ready(S,key)){
   S.contracts[key]='paid';
   if(key==='herbs')S.nell=true;
   if(S.track===key)S.track='';
+  if(q.gear&&!S.gear.includes(q.gear))S.gear.push(q.gear);
   if(q.gold)payout(S.x,S.z,q.gold);
   blessing();progress(key==='herbs'?'Take the second dose to Tomas in the cathedral.':q.end,q.name+' · Complete')
  }else if(key==='ferry'&&S.post===1){
@@ -1087,7 +1094,30 @@ function nightBell(){
  for(let i=1;i<=2;i++){tone(98,3,.42,94,i*1.65);tone(297,2,.13,294,i*1.65)}
  message('A bell answers under your feet. Footsteps cross the square.','Ten o’clock · The summons',5)
 }
+function holdLot(i){
+ if(!active(S,'wax')||!S.comb||!S.thread||S.detained||!lots[i])return;
+ if(i!==S.lot){
+  tone(132,.34);
+  $('verdict').textContent=lots[i][1]!==lots[S.lot][1]?'The wax smells wrong. Check the open comb.':'The binding thread is the wrong colour.';
+  return
+ }
+ S.detained=true;run();chime(466);
+ progress('The seal cracks. Under the cathedral stamp is a bell with no rope. Bring the impression to Odo.','Shipment held · '+lots[i][0])
+}
+function carryFlame(){
+ S.ember=14;S.track='wick';tone(523,.48,.22,780);flash('#ffb84d',.16)
+}
 function interact(which){
+ if(which?.lamp!==undefined){
+  const i=which.lamp;
+  if(!active(S,'wick')||ready(S,'wick'))return;
+  if(S.riding)return cue('Dismount first',1.5);
+  if(S.lamps.includes(i)){carryFlame();return progress('The wick catches again.','Candle Farm')}
+  if(!S.ember)return message('Take a flame from the shrine or a lit lantern.','Empty lantern');
+  S.lamps.push(i);
+  if(S.lamps.length===3){S.ember=0;blessing();return progress('The road is lit. Return to Runa.','Against the Wind')}
+  carryFlame();progress('The lamp catches. Carry its flame to the next one.',S.lamps.length+' / 3 lights');return
+ }
  if(which?.walker){
   const r=which.walker;
   if(r.state!=='called')return;
@@ -1132,6 +1162,13 @@ function interact(which){
  if(typeof which==='object'&&which.body){
   which.wait=3.7;
   const p=which.body.position;face(p.x,p.z,-.09);
+  if(which.name==='Pip'){
+   const day=Math.floor(S.minutes/1440);
+   if(S.breadDay===day)return message('“Let the dough rise. There’ll be more tomorrow.”','Pip · Miller');
+   S.breadDay=day;S.potions.red++;tone(440,.32);
+   return progress('“I trade my flour for remedies. Take one for the road.” · Health Potion +1','Pip · Miller')
+  }
+  if(which.name==='Hester')return message('“The innkeeper keeps the shipping book on the table downstairs. Check the scent and the thread. A perfect seal proves nothing.”','Hester · Waxworker',5);
   const thanks={Edric:'Mother still takes my boots away at night. I let her. It helps her sleep.',Sera:'I slept right through the night. My sister says the blue light has gone.'};
   if(S.recalled&&thanks[which.name])return message('“'+thanks[which.name]+'”',which.name,5);
   message('“'+(S.cured?'Clean water at last. Bless you, cleric.':which.line)+'”',which.name,3.7);return
@@ -1170,6 +1207,7 @@ function interact(which){
  case 'occupied':message('Someone is sleeping here. A bed is always free at the Lion Inn, south of the fountain.','Quiet hours');break;
  case 'closed':message('The merchants return in the morning. The Lion Inn has a free bed south of the fountain.','Shop closed');break;
  case 'bed':{
+  S.ember=0;
   const elapsed=untilMorning(W,S);
   growField(S,W,elapsed);
   S.hp=maxHP();S.grace=maxGrace();stamina=100;
@@ -1193,12 +1231,26 @@ function interact(which){
   S.page=((S.page??-1)+1)%hints.length;
   tone(349,.32);save();message(hints[S.page],'Parish records · '+(S.page+1)+' of 4',6);break
  }
+ case 'waxHive':
+  S.comb=true;S.track='wax';tone(141,.76,.14,184);
+  progress('A frame has been scraped clean. The stolen wax smells of '+lots[S.lot][1]+'.','The open hive');break;
+ case 'waxCart':
+  S.thread=true;S.track='wax';tone(320,.24);
+  progress('A flake of black sealing wax holds a length of '+lots[S.lot][2]+' thread.','The mill cart');break;
+ case 'ledger':
+  if(!S.comb||!S.thread)return message('Compare the wax at the open hive with the binding on the mill cart.','Missing evidence');
+  panel('ledger');break;
  case 'shrine':{
   const p=nearestShrine(S),i=shrines.indexOf(p);
   if(remaining(i).length)return message('Defeat the remaining guardians first.',p.name,1.8);
   const lit=S.shrines.includes(i);
   if(!lit){S.shrines.push(i);payout(p.x,p.z,35)}
   S.hp=maxHP();S.grace=maxGrace();blessing();flash('#ffd56f',.33);
+  if(i===2&&active(S,'wick')&&!ready(S,'wick')){
+   if(!S.riding)carryFlame();
+   progress(S.riding?'Dismount and draw the flame on foot.':'Carry the flame to any of the three iron lanterns.','Candle Farm');
+   break
+  }
   progress(lit?'Health and Grace restored.':S.shrines.length===4?'All four flames burn again. The Marches are free.':'The shrine burns again. Health and Grace restored.',p.name);
   break
  }
@@ -1284,6 +1336,7 @@ function action(){
   const {merchant:i,x,z,face,kind}=building;
   const high=building.loft&&S.upper===building.title;
   if(building.loft&&feet>.1&&feet<stair.rise-.1)return;
+  if(building.title===inn&&!high&&active(S,'wax')&&!S.detained)at('ledger',x+2.04,z-.33,'Read the shipping book',2.08);
   if(high||(!building.loft&&i===undefined&&kind!=='library')){
    const resident=W.beds.get(building.title)?.owner;
    const taken=resident?.state==='sleeping';
@@ -1298,7 +1351,15 @@ function action(){
  }
  if(outside(S)){
   const p=nearestShrine(S),i=shrines.indexOf(p);
-  at('shrine',p.x,p.z,S.shrines.includes(i)?'Rest at the shrine':'Light the shrine',3.1)
+  const carry=i===2&&active(S,'wick')&&!ready(S,'wick')&&S.shrines.includes(i);
+  at('shrine',p.x,p.z,carry?'Draw flame · Rest':S.shrines.includes(i)?'Rest at the shrine':'Light the shrine',3.1);
+  if(active(S,'wick')&&!ready(S,'wick'))lanterns.forEach(([x,z],lamp)=>{
+   at({lamp},x,z,S.lamps.includes(lamp)?'Renew flame':'Light lantern',2.45)
+  });
+  if(active(S,'wax')&&!S.detained){
+   at('waxHive',...hive,'Inspect open hive',2.56);
+   at('waxCart',...handcart,'Search the mill cart',2.61)
+  }
  }
  if(active(S,'call')&&S.z> -7.6&&!S.riding&&!rite){
   if(calling(S)&&S.woken.length<2&&!W.residents.some(r=>r.state==='called'||r.folk?.mist&&r.state==='homeward'&&inCathedral(r.body.position.x,r.body.position.z)))
@@ -1636,6 +1697,11 @@ function combat(dt){
 }
 function overworld(dt){
  walkTown(W,S,dt);updateSigns();
+ if(!reduce)W.sails.rotation.z+=dt*(S.shrines.includes(2)?.42:.12);
+ if(S.ember){
+  S.ember=S.riding?0:Math.max(0,S.ember-dt);
+  if(!S.ember){cue('Flame lost · Take another from a lit lamp or shrine',2.4);save()}
+ }
  const age=time-answeredAt;
  W.answerBell.rotation.z=reduce||age>=4?0:Math.sin(age*10)*Math.exp(-age)*1.04;
  if(W.watch.visible)for(const {flame} of W.lampsOfMercy)flame.scale.y=1+.09*Math.sin(time*11+flame.position.x*5);
@@ -1680,6 +1746,7 @@ function nightTask(text,building){
  if(S.zone||building)return text;
  const wanted=S.track||(!S.nell?'herbs':'');
  if(!wanted||!W.givers.some(g=>g.key===wanted&&g.away))return text;
+ if(['wick','wax'].includes(wanted)&&ready(S,wanted))return 'Sleep upstairs at the Amber Wick until morning';
  if(wanted==='call'&&ready(S,'call'))return 'Wait at the lamps on the steps until morning';
  if(!S.contracts[wanted]||ready(S,wanted))return quests[wanted].giver+' returns in the morning · Rest at the Lion Inn';
  return text
@@ -1699,10 +1766,13 @@ function hud(){
   else if(building.loft)text=S.upper?'Bedroom · Rest at the bed':'Hearth ahead · Stairs to the right';
   else text=building.merchant!==undefined?'Visit the counter':building.kind==='library'?'Read the parish records':'Rest at the bed'
  }
+ if(building?.title===inn&&!S.upper&&active(S,'wax')&&!S.detained)text='Shipping book · Table on the left';
+ if(!building&&!S.zone&&candleFarm(S.x,S.z)&&!S.track&&S.shrines.includes(2))
+  text=!S.contracts.wick||!S.contracts.wax?'Meet Runa and Odo on the green by day':'The Amber Wick · Beds upstairs';
  text=nightTask(text,building);
  const room=S.zone===1&&roomAt(S.x,S.z);
  const fightingWarden=room?.id==='crown'&&foes.some(e=>e.kind==='warden'&&e.obj.visible);
- const district=S.zone===3?hallAt(S.x,S.z)?.name||'Catacombs':S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
+ const district=S.zone===3?hallAt(S.x,S.z)?.name||'Catacombs':S.zone===2?cryptName:S.zone?room?.name||(S.z>6?'Drowned Foundry':'Casting Hall'):building?building.title+(S.upper?' · Upstairs':''):outside(S)?candleFarm(S.x,S.z)?'Candle Farm':near(68,40)<25?'Mirror Tarn':nearestShrine(S).name:neighbourhood(S);
  if($('region').textContent!==district)$('region').textContent=district;
  if(room){
   if(!has(room.id))text=fightingWarden?'Defeat the Vault Warden':'Search for treasure';
@@ -1775,7 +1845,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat&&(e.code==='KeyO'||e.code==='Escape'))returnTown();
   return
  }
- if(mode==='request'||mode==='brew'){
+ if(mode==='request'||mode==='brew'||mode==='ledger'){
   if(e.code==='Escape'){speakerKey='';run()}
   else if(!e.repeat&&e.code==='KeyE')accept();
   return

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {churchHeight} from './buildings.js?v=0.27.0';
-import {shrines} from './marches.js?v=0.27.0';
+import {churchHeight} from './buildings.js?v=0.28.0';
+import {shrines} from './marches.js?v=0.28.0';
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const terraces=[12,8,4,6];
@@ -14,6 +14,13 @@ function relief(x,z){
  // Preserve the local footprints of buildings, plots, and shrines.
  for(let i=0;i<shrines.length;i++){
   const d=Math.hypot(x-shrines[i].x,z-shrines[i].z);
+  if(i===2){
+   // Level the village green and the cottage foundations. Feather the same
+   // terrace back into the hills before reaching the ring road.
+   const edge=Math.hypot(Math.max(0,Math.abs(x-8)-25),Math.max(0,Math.abs(z-102)-20));
+   if(edge<16)return terraces[i]+(upland*rise-terraces[i])*smooth(edge/16);
+   continue
+  }
   if(d<43)return terraces[i]+(upland*rise-terraces[i])*smooth((d-17)/26)
  }
  return Math.max(.15,upland)*rise

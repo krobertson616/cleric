@@ -1,5 +1,6 @@
-import {prelate} from './catacombs.js?v=0.27.0';
-import {priests} from './vigil.js?v=0.27.0';
+import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.28.0';
+import {prelate} from './catacombs.js?v=0.28.0';
+import {priests} from './vigil.js?v=0.28.0';
 export const graves=[
  {name:'Osric',plot:[16,-5.4],spawn:[19,-5.9]},
  {name:'Lysa',plot:[22,-5.4],spawn:[21.6,-7.42]},
@@ -13,6 +14,7 @@ export const watchSite=[2.68,-6.95];
 export const silent=s=>s.deepKills?.includes(prelate);
 export const calling=s=>active(s,'call')&&!silent(s);
 export const quests={
+ ...candleQuests,
  call:{name:'When the Bell Calls',giver:'Agnes',role:'Lamplighter',home:'Cathedral Square',xp:85,gold:65,
   offer:'Edric has the fever. This morning I found grave dust on my son’s feet. He swears he never left his bed. Last night I followed him. When the bell sounded under the stones, Sera came too. Will you find out who is calling them?',
   clue:'At the top of the cathedral steps, use the blue light on the right to keep watch until ten. Look back toward the square. Call the walkers by name to wake them. Or take the arch left of the altar and follow the cloister down to Brother Alden in the crypt.',
@@ -45,12 +47,14 @@ export const quests={
   end:'Four flames burn for the priests of Lowmere.'}
 };
 export function newQuests(){
- return {woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
+ return {lamps:[],ember:0,comb:false,thread:false,lot:0,detained:false,woken:[],recalled:false,callNight:-1,votives:[],flowers:[],feverwort:0,herb:false,buried:[],peal:0,post:0,track:'',contracts:{}}
 }
 export const active=(s,key)=>s.contracts?.[key]==='active';
 export const done=(s,key)=>s.contracts?.[key]==='paid';
 function objectiveMet(s,key){
  switch(key){
+  case 'wick':return s.lamps.length===3;
+  case 'wax':return s.detained;
   case 'call':return silent(s)&&s.recalled;
   case 'vigil':return s.votives?.length===priests.length;
   case 'herbs':return !!s.herb;
@@ -69,6 +73,9 @@ export function restoreQuests(s,raw=s){
  s.herb=!!(s.nell||(!legacy&&s.herb));
  if(legacy)s.flowers=[];
  delete s.picked;
+ s.lamps=valid(s.lamps,3);
+ if(![0,1,2,3].includes(s.lot))s.lot=0;
+ if(!Number.isFinite(s.ember)||s.ember<0||s.ember>14)s.ember=0;
  s.woken=['Edric','Sera'].filter(name=>Array.isArray(s.woken)&&s.woken.includes(name));
  s.recalled=!!(silent(s)&&s.recalled&&raw.contracts?.call);
  s.votives=valid(s.votives,priests.length);
@@ -88,11 +95,12 @@ export function restoreQuests(s,raw=s){
  return s
 }
 export function sideXP(s){
- return ['call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
+ return ['wick','wax','call','graves','ferry','song','vigil'].reduce((xp,k)=>xp+(done(s,k)?quests[k].xp:0),0)
 }
 export function questGoal(s,key,first){
  const q=quests[key];
  if(ready(s,key))return 'Return to '+q.giver+' · '+q.home;
+ if(candleQuests[key])return farmGoal(s,key);
  if(key==='call'){
   if(silent(s))return 'Ring the answering bell at the high altar';
   if(s.tolled)return 'Defeat the Hollow Prelate in the Black Nave';
@@ -111,6 +119,7 @@ export function questGoal(s,key,first){
  return 'Briar Abbey · '+s.peal+'/3 notes'
 }
 function clue(s,key){
+ if(key==='wax'&&active(s,key))return waxNote(s);
  if(key==='call'){
   if(silent(s))return 'The Hollow Prelate is dead. Return to the altar beneath the great rose window in Lowmere. Sound the answering bell there to call the sleepers home. Any off hand works.';
   if(s.tolled)return 'The north gate is open. The Prelate strikes twice when wounded. Dodge again when his echo finds you.';
@@ -123,8 +132,8 @@ function clue(s,key){
  if(key==='herbs'&&s.feverwort>=5)return 'Go west from the well to Lantern Market. Enter the shop with the blue awning on the south side. Use the bubbling cauldron on your left to brew two healing potions.';
  return quests[key].clue
 }
-function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')}
-function artFor(key,art,bell){return {herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
+function reward(q){return q.xp+' XP'+(q.gold?' · '+q.gold+' gold':'')+(q.prize?' · '+q.prize:'')}
+function artFor(key,art,bell){return {wick:bell,wax:art[3],herbs:art[2],graves:art[0],ferry:art[3],song:bell,call:bell,vigil:art[0]}[key]}
 export function conversation(s,key,art,bell){
  const q=quests[key],turnIn=ready(s,key),deliver=key==='ferry'&&active(s,key)&&s.post===1;
  const quote=turnIn?q.reply:key==='call'&&silent(s)?'You put an end to the voice below. Now ring the bell at the high altar. Let my boy hear the way home.':deliver?'That’s his handwriting… Would you ring the south bell once for him?':active(s,key)?'Have you found your way, cleric?':q.offer;

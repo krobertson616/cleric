@@ -1,9 +1,14 @@
 import * as T from './vendor/three.module.min.js';
-import {breadth,churchHeight,buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.27.0';
-import {sprite,walkFrames} from './art.js?v=0.27.0';
+import {breadth,buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.28.0';
+import {elevation} from './terrain.js?v=0.28.0';
+import {sprite,walkFrames} from './art.js?v=0.28.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
+ ['Runa',3,.74,[[1,100],[4,100.5,3],[-2.5,100,2]],'We ship our candles to the cathedral by the hundred.'],
+ ['Odo',2,1,[[14,100],[21,100,2],[23,99.8,1],[18,100]],'Bees hear the bells long before we do.'],
+ ['Pip',0,.98,[[-11,100],[-6.5,100,3],[-8,100.7]],'A loaf and a little honey will see you over the ridge.'],
+ ['Hester',1,1.05,[[26,100],[29,100,2],[29,94],[27.5,94,3],[29,100]],'The seals in the Amber Wick are made from our wax. Our best wax smells like roses.'],
  ['Bram',0,1.24,[[-4,3],[-12,3],[-12,-.05,3],[-10,1.35],[-7,2.9],[1,2.9,1]],'The hatch under the wheel is open. The smiths kept a good mace in the forge.'],
  ['Agnes',3,1.05,[[1.6,4.9],[7,5.25],[14,4.1,2],[14,2.6],[6,2],[1,2.3],[-6,4.92,2]],'Nell looks pale. A potion of blue feverwort might bring her fever down.'],
  ['Edric',2,.81,[[.93,-3.7],[.9,-6.5,3],[1.25,.55],[1.15,6.9,1],[-.7,6],[-.75,-5.4]],'I used to hear a bell at dusk. Now I hear it whenever I draw water.'],
@@ -36,7 +41,7 @@ export function populate(W,shade){
   art.material=art.material.clone();
   art.material.color.setHex([0xffffff,0xffd6b8,0xc7e2ff,0xdeb4eb][Math.floor(index/4)%4]);
   shade(body,0,0,1.34,.84);
-  body.position.set(path[0][0],churchHeight(...path[0]),path[0][1]);
+  body.position.set(path[0][0],elevation(path[0][0],path[0][1]),path[0][1]);
   return {name,type,speed,path,line,body,art,target:1,wait:0,phase:0,side:1,view:0}
  })
 }
@@ -71,7 +76,7 @@ export function walkTown(W,player,dt){
   f.art.scale.x=f.art.scale.y*(f.view===0?f.side:walking&&f.phase>=.5?-1:1);
   f.body.rotation.y=Math.atan2(ax,az);
   f.body.visible=range>.4;
-  f.body.position.y=churchHeight(p.x,p.z)+(walking?.029*Math.abs(Math.sin(f.phase*2*Math.PI)):0)
+  f.body.position.y=elevation(p.x,p.z)+(walking?.029*Math.abs(Math.sin(f.phase*2*Math.PI)):0)
  }
 }
 

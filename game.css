@@ -452,3 +452,10 @@ kbd{border-radius:0;box-shadow:inset 0 -2px #64492b;background:#15121c}
 
 .plan.deep rect{stroke-width:.22}
 .plan.deep rect.here{stroke-width:.42}
+#copy .lots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:0;align-items:stretch}
+.lots button{width:100%;margin:0;display:block;white-space:normal;min-width:0;padding:12px 4px;background:#37252a;border:1px solid #bc9457;color:#ffde9b;text-transform:none;letter-spacing:0}
+.lots button:hover,.lots button:focus-visible{border-color:#fff8d9;background:#5a382a}
+.lots b{font:18px var(--royal)}
+.lots span{display:block;margin-top:5px;color:#f3e3cc;font:14px DM}
+#verdict{color:#edc679}
+@media(max-width:420px){.lots b{font-size:15px}.lots span{font-size:12px}#copy .lots{gap:6px}}

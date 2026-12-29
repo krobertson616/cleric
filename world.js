@@ -1,16 +1,17 @@
-import {halls,buried,caches} from './catacombs.js?v=0.27.0';
-import {priests} from './vigil.js?v=0.27.0';
-import {cathedral,rise} from './cathedral.js?v=0.27.0';
-import {cinematic} from './look.js?v=0.27.0';
-import {surface,basinWater} from './cinema.js?v=0.27.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.27.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.27.0';
-import {population,cauldron} from './forage.js?v=0.27.0';
-import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.27.0';
-import {roads,shrines,defenders} from './marches.js?v=0.27.0';
-import {populate} from './lowmere.js?v=0.27.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.27.0';
-import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.27.0';
+import {lanterns,handcart,hive,inn} from './candle.js?v=0.28.0';
+import {halls,buried,caches} from './catacombs.js?v=0.28.0';
+import {priests} from './vigil.js?v=0.28.0';
+import {cathedral,rise} from './cathedral.js?v=0.28.0';
+import {cinematic} from './look.js?v=0.28.0';
+import {surface,basinWater} from './cinema.js?v=0.28.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.28.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.28.0';
+import {population,cauldron} from './forage.js?v=0.28.0';
+import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.28.0';
+import {roads,shrines,defenders} from './marches.js?v=0.28.0';
+import {populate} from './lowmere.js?v=0.28.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.28.0';
+import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.28.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -554,7 +555,7 @@ function townHouse(W,b){
   picture(room,1,a,y+2.31,-2.84,1.57,1.76);
   box(room,-.81,y+.4,-2.38,.58,.77,.72,oak);block(-.81,-2.38,.58,.72,y?1:0);
   candle(-.81,y+.8,-2.38);
-  if(b.z<90)sleepingBed(W,b,y)
+  sleepingBed(W,b,y+elevation(b.x,b.z))
  }
  if(b.loft){stairs();bed(stair.rise)}
  else if(!publicHouse)bed(0);
@@ -629,7 +630,7 @@ function townHouse(W,b){
     bench(room,-2.04,-1.04,1.35);block(-2.04,-1.04,1.35,.66,0);
     cyl(room,-2.04,.86,.33,.7,.7,.11,oak,16);
     cyl(room,-2.04,.44,.33,.16,.22,.88,oak);
-    candle(-2.04,.92,.33);block(-2.04,.33,1.4,1.4,0)
+    candle(-2.04,.92,title===inn?-.19:.33);block(-2.04,.33,1.4,1.4,0)
    }
    picture(room,kind==='mill'?4:8,-2.81,.75,1.88,1.39,1.44,PI/2)
   }else{
@@ -644,6 +645,21 @@ function townHouse(W,b){
    }
    picture(room,8,2.74,.78,1.94,1.5,1.51,-PI/2)
   }
+ }
+ if(title===inn){
+  // Shipping desk on the left of the stair opening.
+  const openBook=group(room,-1.96,.92,.45);openBook.rotation.y=PI/2;
+  box(openBook,0,.028,0,.75,.056,.59,tiled(1,1,boards,0x9c4935));
+  for(const side of [-1,1]){
+   box(openBook,side*.172,.082,0,.338,.056,.53,tiled(.5,.7,limewash,0xbca788));
+   for(let j=0;j<9;j++){
+    if(side>0&&j>4)break;
+    const length=.204+.047*Math.sin(j*3.1+side*2.8);
+    box(openBook,side*.172,.114,j*.046-.202,length,.006,.012,0x44251a)
+   }
+  }
+  cyl(openBook,.165,.119,.14,.063,.068,.022,0x991f22,12);
+  fixed(room,4,-2.05,2.08,-2.72,1.38,1.4)
  }
  batch(room);
  if(merchant===1){
@@ -1285,6 +1301,107 @@ export function animateLight(W,p,time,minutes=1320,cured=false){
 export {halo,seal,group};
 
 // The Marches share the village scene, so riding through a gate is seamless.
+function farmGreen(W){
+ const {base:g,scene}=W;
+ const goldLeaf=tiled(1,1,bronze),straw=tiled(2,1,boards,0xffd274);
+ const canvas=tiled(1,3,limewash,0xffe9bf);
+ const level=elevation(8,98);
+ box(g,8,-.019,99.98,44,.13,3.28,tiled(44,3,setts));
+ box(g,8,-.015,106.91,3.74,.13,10.85,tiled(4,11,paving));
+ for(const x of [-11,25]){
+  box(g,x,-.022,92.8,3.43,.13,11.35,tiled(3,11,paving));
+  sprite(g,'autumn',1,x+(x<0?-3.3:5.2),4.15,87,9.6,9.14);
+  shade(g,x,88,8,4)
+ }
+ // Windmill sails are the first landmark visible from the southern pass.
+ const rotor=W.sails=group(scene,-11,level+8.52,101.47);
+ cyl(g,-11,8.52,102.37,.34,.34,2.07,oak,10).rotation.x=PI/2;
+ for(let i=0;i<4;i++){
+  const blade=group(rotor);blade.rotation.z=i*PI/2;
+  box(blade,0,2.21,0,.17,4.51,.18,oak);
+  box(blade,.53,2.94,.02,.98,2.97,.046,canvas);
+  box(blade,1.02,2.91,0,.068,3.04,.089,oak);
+  for(let j=0;j<=5;j++)box(blade,.5,1.43+j*.6,-.04,1.17,.066,.068,oak);
+  for(const y of [1.62,4.24])box(blade,.52,y,-.02,.92,.19,.04,0x9f3d31)
+ }
+ cyl(rotor,0,0,-.115,.32,.36,.25,goldLeaf,12).rotation.x=PI/2;
+ batch(rotor);
+ // Roadside apiary. One unroofed skep reveals the comb and its wax.
+ for(let i=-2;i<=2;i++){
+  const x=hive[0]+i*1.53,z=hive[1]-Math.abs(i)*.71;
+  const hiveBox=group(g,x,0,z);
+  W.wall(x,z,1.14,1.12,0);
+  for(const side of [-1,1])box(hiveBox,side*.39,.31,0,.115,.64,.85,oak);
+  box(hiveBox,0,.64,0,1.3,.13,1.14,oak);
+  for(let j=0;j<(i?8:4);j++){
+   const r=.54-.007*j*j;
+   cyl(hiveBox,0,.761+j*.115,0,r-.019,r,.125,straw,12)
+  }
+  if(!i){
+   box(hiveBox,0,1.37,0,.68,.64,.087,goldLeaf);
+   for(const k of [-1,1])box(hiveBox,k*.364,1.34,0,.08,.72,.12,oak);
+   box(hiveBox,0,1.7,0,.89,.076,.14,oak)
+  }
+  box(hiveBox,0,.81,.526,.29,.105,.047,iron)
+ }
+ const cart=group(g,handcart[0],0,handcart[1]);W.wall(...handcart,1.48,1.91,0);
+ box(cart,0,.59,0,1.2,.13,1.84,oak);
+ for(const side of [-1,1]){
+  const wheel=group(cart,.694*side,.55,0);
+  wheel.rotation.y=PI/2;hoop(wheel,0,0,0,.5,.065,oak,16);
+  for(let i=0;i<4;i++)box(wheel,0,0,0,1,.063,.063,oak,i*PI/4);
+  box(cart,.53*side,.75,.61,.12,.16,3.12,oak).rotation.x=-.14;
+  box(cart,.57*side,.83,0,.06,.48,1.82,oak)
+ }
+ for(let i=0;i<6;i++)cyl(cart,(i%3-1)*.33,.98,-.5+Math.floor(i/3)*.7,.135,.153,.74,cream);
+ // The wayside lanterns stay lit once rekindled, even after a reload.
+ W.wickLights=lanterns.map(([x,z])=>{
+  const base=group(g,x,0,z);W.wall(x,z,.66,.66,0);
+  cyl(base,0,.24,0,.31,.49,.48,steel);
+  cyl(base,0,.87,0,.091,.19,.94,iron);
+  for(const side of [-1,1]){
+   cyl(base,0,1.72+side*.43,0,.395,.405,.08,goldLeaf);
+   for(const k of [-1,1])box(base,side*.24,1.72,k*.24,.044,.88,.044,iron)
+  }
+  cyl(base,0,2.35,0,.05,.46,.34,iron);gem(base,0,2.61,0,.09,.17,.09,gold);
+  const flame=group(scene,x,level+1.72,z);
+  gem(flame,0,0,0,.14,.34,.14,fire,1);halo(flame,0,0,0,3.23,0xffa449,.94);
+  return flame
+ });
+ // Gold and oxblood bunting between the cottages frames the inn court.
+ for(const z of [102.4,109.3]){
+  for(const k of [-1,1])box(g,8+3.1*k,2.42,z,.13,4.84,.13,oak);
+  for(let i=-6;i<=6;i++){
+   const y=3.81+.022*i*i;
+   box(g,8+i*.482,y+.19,z,.52,.032,.04,oak,.09*i);
+   box(g,8+i*.482,y,z,.29,.29,.055,i%2?0xa3382b:goldLeaf,PI/4)
+  }
+ }
+ // Low fencing with open gaps onto both sides of the ring road.
+ for(const side of [-1,1]){
+  const x=8+side*23;
+  for(const z of [92,108]){
+   for(let j=-1;j<=1;j++){
+    box(g,x,.53,z+j*2.5,.15,1.16,.15,oak);
+    sprite(g,'prop',1,x-side*.45,.36,z+j*2.5,1.86,1.15,0xffd185)
+   }
+   for(const y of [.39,.83])box(g,x,y,z,.09,.12,5.08,oak);
+   W.wall(x,z,.18,5.1,0,undefined,1.07)
+  }
+  for(const z of [99,112]){
+   const x=8+side*25;
+   sprite(g,'autumn',1,x,4.6,z,10.24,10.1);shade(g,x,z,6.8,5.11);
+   W.wall(x,z,.72,.72,0)
+  }
+ }
+ const sign=group(g,13.5,0,85.5);sign.rotation.y=PI;
+ for(const k of [-1,1]){
+  box(sign,k*1.29,1.41,0,.14,2.82,.17,oak);
+  W.wall(13.5+k*1.29,85.5,.14,.17,0)
+ }
+ box(sign,0,2.13,0,3.79,.84,.16,oak);
+ mesh(sign,new T.PlaneGeometry(3.54,.69),nameBoard('Candle Farm'),0,2.13,.09);
+}
 function countryside(W){
  const {scene,base:g,wall,lamp}=W;
  const horse=W.horse=group(scene);
@@ -1345,6 +1462,7 @@ function countryside(W){
   if(Math.abs(x)<49&&Math.abs(z-6)<43)return true;
   if(((x-68)/24)**2+((z-40)/18)**2<1)return true;
   if(shrines.some(s=>Math.hypot(x-s.x,z-s.z)<16))return true;
+  if(Math.abs(x-8)<25&&z>82&&z<122)return true;
   return segments.some(p=>{
    const u=T.MathUtils.clamp(((x-p.x)*p.dx+(z-p.z)*p.dz)/p.len**2,0,1);
    return Math.hypot(x-p.x-p.dx*u,z-p.z-p.dz*u)<4.4
@@ -1402,9 +1520,9 @@ function countryside(W){
     townHouse(W,b);
     // Exterior roots are lifted with the terrain below. Interiors live in the scene.
     W.interiors.at(-1).position.y=elevation(b.x,b.z);
-    box(g,b.x,-.018,101,2.36,.13,3.82,tiled(2,4,paving));
+    if(b.title!==inn)box(g,b.x,-.018,101.5,2.36,.13,3.22,tiled(2,3,paving));
    }
-   box(g,7.5,-.025,99.68,15.36,.11,2.12,tiled(15,2,paving));
+   farmGreen(W);
    for(let s of [-1,1])for(let j=0;j<7;j++){
     const a=x+s*(6+j*1.33);
     box(g,a,.09,z-6,1,.18,11,tiled(1,11,boards,0x99705f));

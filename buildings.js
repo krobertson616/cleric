@@ -61,7 +61,11 @@ export const moves=[
  const b=buildings.find(h=>h.title===title),old={x:b.x,z:b.z,building:b};
  Object.assign(b,{x,z});return old
 });
+export const candleFarm=(x,z)=>Math.abs(x-8)<25&&z>82&&z<121;
 export const farmhouses=[
+ {title:'Barley Mill',x:-11,z:106,face:-1,color:0x923f32,kind:'mill',loft:true},
+ {title:'Wax House',x:26,z:106,face:-1,color:0x975423,kind:'home'},
+ {title:'The Amber Wick',x:8,z:115,face:-1,color:0x873535,kind:'inn',loft:true},
  {title:'Candle Farmhouse',x:1,z:106,face:-1,color:0x9e6634,kind:'home'},
  {title:'Crofter’s Cottage',x:14,z:106,face:-1,color:0x436046,kind:'study'}
 ];
@@ -77,7 +81,7 @@ export function churchHeight(x,z){
  return Math.abs(x)<=half&&z<foot&&z>=-7.57?Math.min(dais,(foot-z)*riser/tread):0
 }
 export function buildingAt(x,z,pad=0){
- if(z>102-pad&&z<110+pad)return farmhouses.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
+ if(z>102-pad&&z<119+pad)return farmhouses.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
  if(z< -32-pad||z>44+pad||Math.abs(x)>38+pad)return;
  return buildings.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad)
 }

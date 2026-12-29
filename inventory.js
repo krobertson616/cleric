@@ -1,7 +1,7 @@
-import {fireStats,fireInterval,dualFire} from './fire.js?v=0.27.0';
-import {smiteStats} from './smite.js?v=0.27.0';
-import {itemIcons,shieldIcon} from './art.js?v=0.27.0';
-import {spawns} from './depths.js?v=0.27.0';
+import {fireStats,fireInterval,dualFire} from './fire.js?v=0.28.0';
+import {smiteStats} from './smite.js?v=0.28.0';
+import {itemIcons,shieldIcon} from './art.js?v=0.28.0';
+import {spawns} from './depths.js?v=0.28.0';
 
 export const items={
  club:{name:'Chapel Mace',icon:0,slot:'Weapon',damage:1,speed:.45,reach:3,charge:.7,detail:'A balanced iron mace issued to every cleric of Lowmere.'},
@@ -21,6 +21,8 @@ export const items={
  wing:{name:'Dawn Helm',icon:18,slot:'Head',detail:'Winged steel adds 15 maximum health and blocks 1 damage per hit.'},
  knell:{name:'Hollow Chime',slot:'Relic',detail:'The Prelate’s cracked bell. Adds 1 melee damage and 1 maximum Grace.'},
  ruby:{name:'Sunheart',icon:19,slot:'Relic',detail:'The ruby returns 5 health per kill. Stacks with the Crown of Mercy.'},
+ sunwick:{name:'Sunwick',slot:'Bell',detail:'A waxed braid that cuts the Mercy Bell cooldown by 0.4 seconds. Stacks with Prayer Beads.'},
+ honeycomb:{name:'Honeycomb Heart',slot:'Relic',detail:'A sliver of gold in amber. Mend heals 12 more health and incoming blows deal 1 less damage.'},
  red:{name:'Health Potion',icon:12,slot:'Potion',key:1,detail:'Restores up to 50 health. Press 1 during play to drink.'},
  blue:{name:'Grace Potion',icon:13,slot:'Potion',key:2,detail:'Restores up to 2 Grace. Press 2 during play to drink.'},
  sun:{name:'Sun Seal',icon:14,slot:'Key',detail:'The western key. Collect the Moon Seal to open the Vault of Vows.'},
@@ -73,6 +75,8 @@ export function stats(e,skills=[]){
   guard:(e.Armor==='hide'?2:e.Armor==='plate'?4:0)+(['helm','wing'].includes(e.Head)?1:0),mend:e.Armor==='robe'?42:e.Armor==='plate'?28:34,
   ring:e.Relic==='beads'?1.8:2.3,drain:(e.Head==='crown'?12:0)+(e.Relic==='ruby'?5:0),
   damage:w.damage+Number(e.Relic==='knell'),speed:w.speed,charge:w.charge,reach:w.reach};
+ if(e.Bell==='sunwick')result.ring=+(result.ring-.4).toFixed(2);
+ if(e.Relic==='honeycomb'){result.mend+=12;result.guard++}
  if(skills.includes('mend'))result.mend+=16;
  if(skills.includes('guard'))result.guard+=3;
  if(skills.includes('grace'))result.grace++;
@@ -139,7 +143,7 @@ export function useItem(s,id){
 export const itemName=id=>items[id].name;
 
 
-const foundAt={knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
+const foundAt={sunwick:'Runa · Candle Farm',honeycomb:'Odo · Candle Farm',knell:'Black Nave beneath the cathedral',mace:'Cinder Forge',mail:'Hall of Chains',sun:'Sun Reliquary',book:'Ash Archives',bell:'Flooded Cloister',moon:'Moon Crypt',crown:'Vault of Vows',hammer:'Vault of Vows'};
 const statLabels={damage:'Strike',speed:'Recovery',reach:'Reach',charge:'Charge',guard:'Damage blocked',hp:'Max health',grace:'Max Grace',range:'Bell radius',mend:'Mend',ring:'Bell cooldown',drain:'Health per kill'};
 const units={speed:' s',reach:' m',charge:' s',range:' m',ring:' s'};
 export function comparison(s,id){
@@ -157,7 +161,12 @@ export function comparison(s,id){
  }).join('')
 }
 const knellIcon='<svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="Hollow Chime"><g stroke="#ffdc8c" stroke-width="2" fill="#a05a29"><circle cx="32" cy="10" r="5"/><circle cx="32" cy="51" r="6"/><path d="M10 49Q17 42 18 29C20 8 44 8 46 29Q47 42 54 49L54 52H10Z"/><path fill="#32192a" d="M24 16L35 30L30 35L40 50L36 34L41 30L30 15"/><path d="M14 45H50M19 26H28"/></g></svg>';
-export const icon=id=>id==='knell'?'<img alt="" draggable="false" src="data:image/svg+xml,'+encodeURIComponent(knellIcon)+'">':'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
+const engraving=(name,detail)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>'+name+'</title><g fill="#aa5920" stroke="#ffdf8a" stroke-width="2" stroke-linejoin="round">'+detail+'</g></svg>';
+const seals={knell:knellIcon,
+ sunwick:engraving('Sunwick','<path d="M26 59V31H38V59Z M33 31Q12 27 33 3Q33 13 42 17Q48 33 33 31Z" fill="#efa73c"/><path d="M24 37L40 42L24 47L40 52M20 59H44" stroke="#ffe2a3"/><circle cx="32" cy="21" r="4" fill="ivory"/>'),
+ honeycomb:engraving('Honeycomb Heart','<circle cx="32" cy="11" r="7"/><path d="M32 14L54 26V48L32 61L10 48V26Z"/><path fill="#e9a637" d="M32 21L48 30V45L32 54L16 45V30Z"/><path d="M32 28L41 33V42L32 47L23 42V33Z"/><path d="M16 30L23 33M41 33L48 30M32 47V54"/>')
+};
+export const icon=id=>seals[id]?'<img alt="" draggable="false" src="data:image/svg+xml,'+encodeURIComponent(seals[id])+'">':'<img alt="" draggable="false" src="'+itemIcons[items[id].icon]+'">';
 const flameIcon='<svg class="fireIcon" aria-hidden="true"><use href="#holyFlame"/></svg>';
 function handChoices(s,st,smite){
  const active=s.offhand==='smite',spell=fireStats(s),dual=dualFire(s);
