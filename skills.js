@@ -1,9 +1,9 @@
-import {tideGuard} from './salt.js?v=0.32.0';
-import {crew} from './press.js?v=0.32.0';
-import {deepXP} from './catacombs.js?v=0.32.0';
-import {sideXP} from './quests.js?v=0.32.0';
-import {defenders} from './marches.js?v=0.32.0';
-import {spawns} from './depths.js?v=0.32.0';
+import {tideGuard} from './salt.js?v=0.33.0';
+import {crew} from './press.js?v=0.33.0';
+import {deepXP} from './catacombs.js?v=0.33.0';
+import {sideXP} from './quests.js?v=0.33.0';
+import {defenders} from './marches.js?v=0.33.0';
+import {spawns} from './depths.js?v=0.33.0';
 
 // XP is derived from permanent milestones, including pre-skill checkpoints.
 const thresholds=[0,50,110,180,260,350,450,560,680,800];

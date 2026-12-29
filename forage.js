@@ -1,5 +1,5 @@
-import {cell,halfWidth,halfDepth} from './frontier.js?v=0.32.0';
-import {buildingAt,beyond,inCathedral} from './buildings.js?v=0.32.0';
+import {cell,halfWidth,halfDepth} from './frontier.js?v=0.33.0';
+import {buildingAt,beyond,inCathedral} from './buildings.js?v=0.33.0';
 
 export const population=320,regrowth=60;
 export const cauldron={a:-1.95,c:1.22}; // Local coordinates inside Bluebell Remedies.

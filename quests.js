@@ -1,10 +1,10 @@
-import {lockQuest,lockGoal,lockClue,tideGuard,salvage,keeper} from './salt.js?v=0.32.0';
-import {escortQuest,escortGoal,escortClue,serviceRecord} from './wardens.js?v=0.32.0';
-import {signalQuest} from './frontier.js?v=0.32.0';
-import {pressQuest,answer,outcome,crew,crates,pressGoal} from './press.js?v=0.32.0';
-import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.32.0';
-import {prelate} from './catacombs.js?v=0.32.0';
-import {priests} from './vigil.js?v=0.32.0';
+import {lockQuest,lockGoal,lockClue,tideGuard,salvage,keeper} from './salt.js?v=0.33.0';
+import {escortQuest,escortGoal,escortClue,serviceRecord} from './wardens.js?v=0.33.0';
+import {signalQuest} from './frontier.js?v=0.33.0';
+import {pressQuest,answer,outcome,crew,crates,pressGoal} from './press.js?v=0.33.0';
+import {candleQuests,waxNote,farmGoal} from './candle.js?v=0.33.0';
+import {prelate} from './catacombs.js?v=0.33.0';
+import {priests} from './vigil.js?v=0.33.0';
 export const graves=[
  {name:'Osric',plot:[16,-5.4],spawn:[19,-5.9]},
  {name:'Lysa',plot:[22,-5.4],spawn:[21.6,-7.42]},

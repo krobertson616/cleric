@@ -1,5 +1,6 @@
-import {merchants} from './art.js?v=0.32.0';
-import {items,prices,owned,comparison,icon} from './inventory.js?v=0.32.0';
+import {carried,pocketsPage} from './belongings.js?v=0.33.0';
+import {merchants} from './art.js?v=0.33.0';
+import {items,prices,owned,comparison,icon} from './inventory.js?v=0.33.0';
 
 export const vendors=[
  {name:'Garrick',role:'Weaponsmith',stock:['frost','sword','mace','hammer'],line:'A quick blade or a heavy blow? Try the balance.'},
@@ -55,5 +56,5 @@ export function marketPage(s,{index,selling,id},note=''){
  '<section class="wares"><section class="modes"><button data-side="buy" aria-pressed="'+!selling+'">Buy</button><button data-side="sell" aria-pressed="'+selling+'">Sell</button></section>'+list+'</section>'+
  '<section class="inspect"><figure>'+icon(id)+'</figure><small>'+item.slot+' · '+price+' gold</small><h3>'+item.name+'</h3><p>'+item.detail+'</p>'+
  '<section class="diff">'+comparison(s,id)+'</section><button data-trade="'+id+'" '+(error?'disabled':'')+'>'+(error||verb+' · '+price+' gold')+'</button></section></section>'+
- '<p class="packNote" role="status">'+(note||tip)+'</p>'
+ '<p class="packNote" role="status">'+(note||tip)+'</p>'+(selling&&carried(s).length?'<h3>Belongings</h3>'+pocketsPage(s,'',index):'')
 }

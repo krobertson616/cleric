@@ -106,6 +106,13 @@ Press K or tap Skills. Select a skill to see its effect and requirements, then c
 
 Treating Nell, treating Tomas and freeing Tomas each grant 50 XP. Hounds grant 20, husks 25, wraiths 35, the Drowner’s shell 75 and the Vault Warden 100. Each reward counts once. Level 2 takes 50 XP. Level 10 is the cap at 800 XP and grants nine total skill points.
 
+## Loose items and theft
+Look down just ahead of your starting point in Cathedral Square for a coin purse. On foot, aim at a loose item and press E or tap the prompt. **Take** is free. **Steal** marks the item with its original household. If the prompt names a witness, taking it costs up to five gold. Sleeping villagers cannot catch you.
+
+Open **I → Belongings** to use or drop a particular object. **G** drops the latest find on clear ground. Items stay where you leave them across saves and travel. Recovering one you dropped keeps its ownership and never triggers another fine. Equipment and quest items are separate.
+
+Merchants list loose goods under **Sell**. Oswin at the Gilded Helm buys stolen goods at half value rounded up, except those from his own shop.
+
 ## Inventory
 Open Inventory with I or the on-screen button. Time pauses while you compare and swap weapons, armor, headgear, relics and bell fittings. Select a dim item for its location. Collected gear and potion counts save with your journey. Chest gear equips automatically, and you can switch back at any time. The vault chest also unlocks Oathkeeper.
 

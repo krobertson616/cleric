@@ -1,37 +1,38 @@
-import {lockName,tideGuard,salvage,keeper,basinAt,lockGoal,lockMap,wet,lowSide} from './salt.js?v=0.32.0';
-import {inLanes} from './battle.js?v=0.32.0';
-import {wreck,merren,landing,carrying,passenger,escortGoal,drawRation,oathPage} from './wardens.js?v=0.32.0';
-import {ways,cell,farFromTown,halfWidth,halfDepth,posts,districtAt,reedcross} from './frontier.js?v=0.32.0';
-import {provinceMap} from './marches.js?v=0.32.0';
-import {pressName,crew,crates,pressMap,pressGoal,shopAt,vaultGuards,namesPage,outcome} from './press.js?v=0.32.0';
-import {waxBurns} from './battle.js?v=0.32.0';
-import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.32.0';
-import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.32.0';
-import {cinematic} from './look.js?v=0.32.0';
-import {cinemaRenderer} from './cinema.js?v=0.32.0';
+import {goods,carried,pocketsPage,salePrice} from './belongings.js?v=0.33.0';
+import {lockName,tideGuard,salvage,keeper,basinAt,lockGoal,lockMap,wet,lowSide} from './salt.js?v=0.33.0';
+import {inLanes} from './battle.js?v=0.33.0';
+import {wreck,merren,landing,carrying,passenger,escortGoal,drawRation,oathPage} from './wardens.js?v=0.33.0';
+import {ways,cell,farFromTown,halfWidth,halfDepth,posts,districtAt,reedcross} from './frontier.js?v=0.33.0';
+import {provinceMap} from './marches.js?v=0.33.0';
+import {pressName,crew,crates,pressMap,pressGoal,shopAt,vaultGuards,namesPage,outcome} from './press.js?v=0.33.0';
+import {waxBurns} from './battle.js?v=0.33.0';
+import {buried,hallAt,prelate,choirAlive,caches,deepMap} from './catacombs.js?v=0.33.0';
+import {priests,cryptStair,cryptName,cryptMap} from './vigil.js?v=0.33.0';
+import {cinematic} from './look.js?v=0.33.0';
+import {cinemaRenderer} from './cinema.js?v=0.33.0';
 let film;
-import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.32.0';
-import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.32.0';
-import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.32.0';
-import {elevation} from './terrain.js?v=0.32.0';
-import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.32.0';
-import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.32.0';
-import {questIcons} from './art.js?v=0.32.0';
-import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.32.0';
-import {advanceEnemy,interrupt} from './battle.js?v=0.32.0';
-import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.32.0';
-import {createSmite} from './smite.js?v=0.32.0';
-import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.32.0';
-import {vendors,trade,browse,marketPage} from './market.js?v=0.32.0';
-import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.32.0';
-import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.32.0';
-import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.32.0';
+import {waitForBell,sendHome,advanceDay,startDay,saveRoutines,doorAction,toggleDoor,untilMorning,clockLabel} from './daily.js?v=0.33.0';
+import {lanterns,handcart,hive,inn,ledger,lots} from './candle.js?v=0.33.0';
+import {candleFarm,dais,moves,inCathedral,buildingAt,doorwayAt,levelAt,stair} from './buildings.js?v=0.33.0';
+import {elevation} from './terrain.js?v=0.33.0';
+import {seedField,growField,gather,recipe,brew,cauldron} from './forage.js?v=0.33.0';
+import {calling,silent,watchSite,graves,inYard,bells,song,quests,newQuests,restoreQuests,done,journal,questGoal,questActions,active,ready,conversation} from './quests.js?v=0.33.0';
+import {questIcons} from './art.js?v=0.33.0';
+import {firstGrave,outside,shrines,defenders,nearestShrine,trailMap} from './marches.js?v=0.33.0';
+import {advanceEnemy,interrupt} from './battle.js?v=0.33.0';
+import {createFire,fireStats,dualFire,fireInterval,fireHits} from './fire.js?v=0.33.0';
+import {createSmite} from './smite.js?v=0.33.0';
+import {rank,restoreSkills,learn,skillPage} from './skills.js?v=0.33.0';
+import {vendors,trade,browse,marketPage} from './market.js?v=0.33.0';
+import {icon,bounty,kit,restoreKit,stats,storeTreasure,inventoryPage,useItem,itemName} from './inventory.js?v=0.33.0';
+import {walkTown,neighbourhood,townMap} from './lowmere.js?v=0.33.0';
+import {spawns,enemies,rooms,roomAt,mapPage} from './depths.js?v=0.33.0';
 import * as T from './vendor/three.module.min.js';
-import {village,dungeon,crypt,catacombs,saltLock,hands,foe,animateLight,halo} from './world.js?v=0.32.0';
+import {portableModel,village,dungeon,crypt,catacombs,saltLock,hands,foe,animateLight,halo} from './world.js?v=0.33.0';
 const $=id=>document.getElementById(id),canvas=$('game'),PI=Math.PI,clamp=T.MathUtils.clamp;
 const touch=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name='mercy.lowmere.1';
-const fresh=()=>({wideNave:true,autumn:true,minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:840,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:13,yaw:0,pitch:.28});
+const fresh=()=>({pockets:{},wideNave:true,autumn:true,minster:true,passage:false,tolled:false,deepKills:[],deepLoot:[],minutes:840,openDoors:[],...kit(),...newQuests(),horse:{x:2.1,z:9.7},riding:false,fieldKills:[],shrines:[],skills:[],hp:100,grace:3,kills:[],loot:[],zone:0,x:0,z:13,yaw:0,pitch:.28});
 let S,holy,fire,renderer,cam,view,worlds,W,shadow,tether,player,echo,foes=[],time=0,mode='title',last=0;
 let autoFace=null;
 let feet=0,verticalSpeed=0,grounded=true;
@@ -204,7 +205,8 @@ function scatteredGold(){
 function shopClick(button){
  const data=button.dataset;
  let note='';
- if(data.side)shop=browse(S,shop.index,data.side==='sell');
+ if(data.sell)note=manageObject(data.sell,'sell');
+ else if(data.side)shop=browse(S,shop.index,data.side==='sell');
  else if(data.goods)shop.id=data.goods;
  else if(data.trade===shop.id){
   const result=trade(S,vendors[shop.index],shop.id,shop.selling);
@@ -267,7 +269,7 @@ function rebuild(){
  }
  // Loading or changing areas always places the player on a solid surface.
  feet=floorAt(S.x,S.z);verticalSpeed=0;grounded=true;
- resetEnemies();sync();updateCamera(false);
+ showGoods();resetEnemies();sync();updateCamera(false);
 }
 let lastRank,xpUntil=0,levelUntil=0,recentXP=0,selectedSkill='mend';
 function updateRank(){
@@ -486,7 +488,7 @@ function title(){
 }
 const guide=touch?
  '<div>Move <b>Left stick</b></div><div>Look <b>Drag the scene</b></div><div>Interact <b>Tap the prompt</b></div><div>Attack, off hand, heal <b>Sword, off hand, +</b></div><div>Dodge<b>Double arrow</b></div><div>Heavy strike<b>Hold the sword</b></div><div>Items<b>Tap Inventory</b></div><div>Quest journal<b>Tap Quests</b></div><div>Skill tree<b>Tap Skills</b></div>':
- '<div>Mount / dismount<b>H outdoors</b></div><div>Gallop<b>Hold Shift</b></div><div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Off hand<b>Q / Right-click</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory<b>I</b></div><div>Quest journal<b>J</b></div><div>Skill tree<b>K</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
+ '<div>Mount / dismount<b>H outdoors</b></div><div>Gallop<b>Hold Shift</b></div><div>Move / run<b>WASD / C</b></div><div>Look<b>Mouse, drag or arrows</b></div><div>Restore mouse look<b>L</b></div><div>Interact<b>E</b></div><div>Off hand<b>Q / Right-click</b></div><div>Jump<b>Space</b></div><div>Dodge / backstep<b>Shift</b></div><div>Strike / charge<b>Tap or hold click / F</b></div><div>Mend / pause<b>R / Esc</b></div><div>Inventory / drop latest<b>I / G</b></div><div>Quest journal<b>J</b></div><div>Skill tree<b>K</b></div><div>Health / Grace potions<b>1 / 2</b></div>';
 let selectedItem='club';
 function openSkills(){
  if(mode==='play')panel('skills')
@@ -532,6 +534,10 @@ $('copy').onclick=e=>{
   S.track=S.track===b.dataset.track?'':b.dataset.track;save();run();return
  }
  if(mode!=='inventory')return;
+ if(b.dataset.bag||b.dataset.drop||b.dataset.consume){
+  const note=b.dataset.drop?manageObject(b.dataset.drop,'drop'):b.dataset.consume?manageObject(b.dataset.consume,'consume'):'';
+  $('copy').innerHTML=b.dataset.bag==='kit'?inventoryPage(S,selectedItem):pocketsPage(S,note);return
+ }
  if(b.dataset.mainhand){
   const id=b.dataset.mainhand;
   if(!['weapon','fire'].includes(id))return;
@@ -612,7 +618,7 @@ function panel(type){
  journal:['Quest Journal',type==='journal'?journal(S,firstGrave,questIcons,icon('bell')):'','Resume',null],
  inventory:['Inventory',type==='inventory'?inventoryPage(S,selectedItem):'','Resume',null],
  map:[type==='map'?mapTitle():'',type==='map'?mapBody():'','Resume',null],
- guide:['How to Play',guide+'<p>Press O in town for a view over Cathedral Square. Press O again to return. A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
+ guide:['How to Play',guide+'<p>Aim at loose items to take them. Red prompts mean theft. Witnesses can fine you up to 5 gold. Open Inventory → Belongings to use or drop items. Merchants buy finds under Sell. Oswin also buys stolen goods at half value, except his own.</p><p>Press O in town for a view over Cathedral Square. Press O again to return. A light strike hits one target. Release a gold charge to sweep up to three. Watch the green stamina bar. Dodge as an enemy flashes red for a +2 counter. Equip Holy Fire in either hand and hold its attack to channel. Equip it in both hands for a stronger stream with either button. Hold block to stop frontal hits. Raise it as the reticle turns red to parry and stagger. Ride through the gates to reclaim four shrines. Heal villagers and defeat enemies for XP. '+(touch?'Tap Quests':'Press J')+' to read accepted quests. Look for ! to take a quest and ? to claim its reward. '+(touch?'Tap Map':'Press M')+' to find the mill or explore the foundry. Use E at a door to open or close it. At night, sleep upstairs at the Lion Inn to wake at 7:30 AM. Rest at a shrine to refill Grace.</p>','Back',null],
  pause:['Journey Paused',guide+(cinematic&&!touch?'<p>V · Hide or show the HUD</p>':'')+'<p>Progress saves in this browser.</p>','Resume','Title Screen'],
  restart:['New Journey','Replace your saved journey and return to the village gate?','Start Over','Cancel'],
  death:['You have fallen',S?.zone===5?'Wake on the landing beneath Eastwatch. Your loot and changes to the channels are safe.':S?.zone===4?'Wake beneath the mill hatch. Your treasure, the gate and fallen enemies stay as you left them.':S?.zone===3?'The bell calls you back to the catacomb entrance. Defeated enemies stay down and your treasure is safe.':'The cathedral bell calls you back. Your completed rites and defeated enemies are preserved.','Awaken',null],
@@ -1190,6 +1196,7 @@ function chooseNames(choice){
  progress((choice==='ash'?'The names scatter as sparks.':'You press a copy into clean wax.')+' Find Hester by the hives at Candle Farm.',quests.press.name)
 }
 function interact(which){
+ if(which?.pickup)return takeObject(which.pickup);
  if(which==='passenger'){
   if(!active(S,'escort')||S.rescue)return;
   if(remaining(6).length)return cue('Defeat the ambushers first',2,true);
@@ -1419,7 +1426,141 @@ function interact(which){
  case 'wagon':S.won=true;save();blessing();panel('win');break
  }
 }
+// The catalogue holds the original locations. The save contains only moved,
+// carried or spent IDs. Re-entering a zone reconstructs the same objects.
+function showGoods(){
+ if(!W.objects){
+  W.objects=new Map();
+  W.itemsLayer=new T.Group();W.scene.add(W.itemsLayer)
+ }
+ W.itemsLayer.clear();W.objects.clear();
+ for(const item of goods.values()){
+  const p=S.pockets[item.id]??item;
+  if(p.zone===S.zone)placeObject(item,p)
+ }
+}
+function placeObject(item,p){
+ const model=portableModel(item.type);
+ model.position.set(p.x,ground(p.x,p.z)+p.y,p.z);
+ model.rotation.y=p.angle;
+ W.itemsLayer.add(model);
+ W.objects.set(item.id,{item,model,where:p})
+}
+function clearReach(x,z,table=false){
+ const d=near(x,z),steps=Math.ceil(d/.12);
+ for(let i=1;i<=steps;i++){
+  if(table&&d*(1-i/steps)<.69)break;
+  const a=S.x+(x-S.x)*i/steps,b=S.z+(z-S.z)*i/steps;
+  if(!open(a,b,.035,feet+.1))return false
+ }
+ return true
+}
+function aimedObject(){
+ if(S.riding||!W.objects)return;
+ const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);
+ const eye=ground(S.x,S.z)+feet+1.65;
+ let best=.15,target;
+ for(const entry of W.objects.values()){
+  const {item,model,where:p}=entry,dx=p.x-S.x,dz=p.z-S.z;
+  const flat=dx*dx+dz*dz;
+  if(flat>6.25)continue;
+  const dy=model.position.y+item.height*.5-eye;
+  const depth=-(dx*sy+dz*cy)*cp+dy*sp;
+  if(depth<=0||depth>2.95)continue;
+  const error=Math.sqrt(Math.max(0,flat+dy*dy-depth*depth))/depth;
+  if(error>=best||p===item&&item.owner&&error>.105)continue;
+  if(!S.zone){
+   const room=buildingAt(p.x,p.z);
+   if(buildingAt(S.x,S.z)!==room||inCathedral(p.x,p.z)!==inCathedral(S.x,S.z))continue;
+   if(room?.loft&&Math.abs(feet-(p.y>=stair.rise?stair.rise:0))>.48)continue
+  }
+  if(!clearReach(p.x,p.z,p===item&&!!item.owner))continue;
+  best=error;target=entry
+ }
+ return target
+}
+function witness(item){
+ const room=buildingAt(S.x,S.z);
+ if(!room||room.title!==item.owner||feet>.5&&feet<stair.rise-.5)return;
+ if(room.merchant!==undefined&&W.traders[room.merchant].visible)return vendors[room.merchant].name;
+ if(W.innGuest?.visible&&room.title==='The Heron Inn'&&feet<.5&&S.rescue==='home')return 'Merren';
+ for(const r of W.residents){
+  if(r.state==='sleeping'||!r.body.visible)continue;
+  const {x,y,z}=r.body.position;
+  if(near(x,z)<5&&Math.abs(y-ground(S.x,S.z)-feet)<1&&buildingAt(x,z)===room&&clearReach(x,z))return r.name
+ }
+}
+function goodsAction(){
+ const entry=aimedObject();
+ if(!entry)return;
+ const {item,where}=entry,steal=where===item&&!!item.owner;
+ const seen=steal&&witness(item);
+ const label=(steal?'Steal':item.owner?'Recover':'Take')+' · '+item.name+(seen?' · Seen by '+seen:'');
+ return {key:{pickup:item.id},input:'E',label,steal}
+}
+function takeObject(id){
+ const entry=aimedObject();
+ if(!entry||entry.item.id!==id)return;
+ const {item,model,where}=entry,steal=where===item&&!!item.owner;
+ const seen=steal&&witness(item),fine=seen?Math.min(S.gold,5):0;
+ S.gold-=fine;
+ delete S.pockets[id];S.pockets[id]={held:true};
+ model.removeFromParent();W.objects.delete(id);
+ sync();save();
+ if(seen)tone(185,.46,.16,82);
+ else tone(545,.16,.11,790);
+ const tip=seen?seen+' caught you.'+(fine?' Paid '+fine+' gold.':''):(touch?'Inventory':'I')+' · Belongings'+(touch?'':'  /  G · Drop');
+ message(tip,(steal?'Stole':item.owner?'Recovered':'Took')+' · '+item.name,2.65)
+}
+function dropSpot(){
+ if(!grounded||S.riding||S.zone===5&&wet(S,S.x,S.z))return;
+ const room=!S.zone&&buildingAt(S.x,S.z);
+ for(const a of [0,.37,-.37,.75,-.75,1.22,-1.22])for(const d of [1.55,1.03,2.04,.65]){
+  const x=S.x-d*Math.sin(S.yaw+a),z=S.z-d*Math.cos(S.yaw+a);
+  const y=floorAt(x,z,.17);
+  if(!S.zone&&(room!==buildingAt(x,z)||inCathedral(x,z)!==inCathedral(S.x,S.z)))continue;
+  if(S.zone===5&&wet(S,x,z))continue;
+  if(!S.zone&&!room&&Math.abs(x)<4.72&&z< -3.12&&z> -7.55)continue;
+  if(Math.abs(feet-y)>.12||Math.abs(ground(x,z)-ground(S.x,S.z))>.42||
+   !open(x,z,.25,y)||!clearReach(x,z))continue;
+  if(!room&&S.zone!==2&&y>0)continue;
+  if(room?.loft&&Math.min(Math.abs(y-stair.rise),Math.abs(y))>.01)continue;
+  if(!S.zone&&W.doors.some(door=>Math.hypot(door.x-x,door.z-z)<1.12))continue;
+  if([...W.objects.values()].some(({where:p})=>Math.abs(p.y-y)<.6&&Math.hypot(p.x-x,p.z-z)<.51))continue;
+  return {zone:S.zone,x,z,y:y+(room?.loft&&y>1?.05:room?.06:.033),angle:S.yaw+.22}
+ }
+}
+function manageObject(id,action){
+ const item=goods.get(id);
+ if(!item||!S.pockets[id]?.held)return 'No loose items in your pack.';
+ let note;
+ if(action==='drop'){
+  const p=dropSpot();
+  if(!p)return 'Find clear ground and stand on foot to drop an item.';
+  S.pockets[id]=p;placeObject(item,p);note='Dropped '+item.name+'.'
+ }else{
+  if(action==='sell'){
+   if(mode!=='shop'||!shop.selling)return;
+   const price=salePrice(item,shop.index);
+   if(!price)return 'This merchant refuses stolen goods.';
+   S.gold+=price;note='Sold '+item.name+' for '+price+' gold.'
+  }else if(item.verb==='Open'){
+   S.gold+=item.effect;note='Found '+item.effect+' gold.'
+  }else if(item.verb){
+   const grace=item.effect==='Grace',key=grace?'grace':'hp',cap=grace?maxGrace():maxHP();
+   if(S[key]>=cap)return grace?'Grace is full.':'Health is full.';
+   const gain=Math.min(cap-S[key],grace?1:item.effect);
+   S[key]+=gain;note='Restored '+gain+(grace?' Grace.':' HP.')
+  }else return;
+  S.pockets[id]={spent:true}
+ }
+ sync();save();
+ if(action==='sell'||action==='consume'&&item.verb==='Open')coinSound();
+ else tone(330,.16,.08,185);
+ return note
+}
 function action(){
+ const loose=goodsAction();if(loose)return loose;
  let actions=[];
  function at(key,x,z,label,d=2.65,input='E'){
  const r=near(x,z);if(r<=d)actions.push({key,label,r,input})
@@ -1978,6 +2119,7 @@ function hud(){
  const closeFight=inBattle()&&foes.some(e=>e.obj.visible&&e.aggro&&near(e.x,e.z)<6&&sight(e.x,e.z));
  $('hud').classList.toggle('fighting',!!closeFight);
  const a=action(),p=$('prompt');p.hidden=!a;
+ p.classList.toggle('steal',!!a?.steal);
  if(a&&p.dataset.action!==a.label){p.dataset.action=a.label;p.innerHTML='<kbd>'+(touch?'Tap':a.input)+'</kbd> '+a.label}
  $('aim').style.background=time<hit?'#ff5745':'#ffefda';
  if(time>noticeUntil)$('dialog').hidden=true
@@ -1992,6 +2134,7 @@ function render(){
  W.dust.position.y=Math.sin(.46*time)*.3;
  W.dust.position.x=Math.cos(time*.2)+(S.zone>=3?S.x:0);
  if(S.zone>=3)W.dust.position.z=S.z;
+ for(const {model,where:p} of W.objects.values())model.visible=(p.x-S.x)**2+(p.z-S.z)**2<24*24;
  animateLight(W,player,time,S.minutes,S.cured);
  fire.draw(cam,time,spellOpen,S.zone,reduce,W.lantern);
  const age=time-ringTime;echo.visible=age<1.3;
@@ -2067,6 +2210,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
  if(cinematic&&e.code==='KeyV')$('hud').classList.toggle('scenic');
+ if(e.code==='KeyG'&&!e.ctrlKey&&!e.metaKey){message(manageObject(carried(S)[0],'drop'),'Belongings',1.9);return}
  if(e.code==='KeyH')mount();if(e.code==='KeyE')use();if(e.code==='KeyQ')useOffhand();if(e.code==='Space')jump();if(e.code==='KeyF')startStrike('key');if(e.code==='KeyR')mend();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();
  if(e.code==='KeyP')panel('pause');

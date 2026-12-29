@@ -1,25 +1,25 @@
-import {basins,tideGuard,salvage} from './salt.js?v=0.32.0';
-import {laneWidth,laneLength} from './battle.js?v=0.32.0';
-import {wreck,merren} from './wardens.js?v=0.32.0';
-import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.32.0';
-import {reedHomes} from './buildings.js?v=0.32.0';
-import {crew,crates,workshops} from './press.js?v=0.32.0';
-import {waxInner,waxOuter} from './battle.js?v=0.32.0';
-import {drawWaxbound} from './waxbound.js?v=0.32.0';
-import {lanterns,handcart,hive,inn} from './candle.js?v=0.32.0';
-import {halls,buried,caches} from './catacombs.js?v=0.32.0';
-import {priests} from './vigil.js?v=0.32.0';
-import {cathedral,rise} from './cathedral.js?v=0.32.0';
-import {cinematic} from './look.js?v=0.32.0';
-import {surface,basinWater} from './cinema.js?v=0.32.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.32.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.32.0';
-import {population,cauldron} from './forage.js?v=0.32.0';
-import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.32.0';
-import {roads,shrines,defenders} from './marches.js?v=0.32.0';
-import {populate} from './lowmere.js?v=0.32.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.32.0';
-import {tideArt,bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.32.0';
+import {basins,tideGuard,salvage} from './salt.js?v=0.33.0';
+import {laneWidth,laneLength} from './battle.js?v=0.33.0';
+import {wreck,merren} from './wardens.js?v=0.33.0';
+import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.33.0';
+import {reedHomes} from './buildings.js?v=0.33.0';
+import {crew,crates,workshops} from './press.js?v=0.33.0';
+import {waxInner,waxOuter} from './battle.js?v=0.33.0';
+import {drawWaxbound} from './waxbound.js?v=0.33.0';
+import {lanterns,handcart,hive,inn} from './candle.js?v=0.33.0';
+import {halls,buried,caches} from './catacombs.js?v=0.33.0';
+import {priests} from './vigil.js?v=0.33.0';
+import {cathedral,rise} from './cathedral.js?v=0.33.0';
+import {cinematic} from './look.js?v=0.33.0';
+import {surface,basinWater} from './cinema.js?v=0.33.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.33.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.33.0';
+import {population,cauldron} from './forage.js?v=0.33.0';
+import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.33.0';
+import {roads,shrines,defenders} from './marches.js?v=0.33.0';
+import {populate} from './lowmere.js?v=0.33.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.33.0';
+import {tideArt,bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.33.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -2686,4 +2686,60 @@ function buildLock(W){
  cyl(W.cord,0,1.71,0,.055,.055,2.68,copper);
  hoop(W.cord,0,.67,0,.27,.048,gold);halo(W.cord,0,.74,.09,2.85,0x6ddfff,.82);
  wall(0,-24.1,1.75,1.05,0)
+}
+
+// Shared models, independent transforms. Keep portable objects out of the
+// building batches so removal never leaves a painted copy behind.
+const portableModels=new Map();
+export function portableModel(type){
+ if(!portableModels.has(type)){
+  const g=new T.Group(),brass=0xffc45e,ruby=0xcc2341;
+  const turn=(y,a,b,h,color)=>cyl(g,0,y,0,a,b,h,color,16);
+  const ring=(y,r,t,col)=>hoop(g,0,y,0,r,t,col,18).rotation.x=PI/2;
+  shade(g,0,0,.7,.57);
+  if(type==='book'){
+   for(const y of [.012,.094])box(g,0,y,0,.34,.022,.426,0x802032);
+   box(g,0,.051,0,.315,.073,.4,cream);
+   box(g,-.158,.055,0,.034,.098,.423,0x511722);
+   for(const z of [-.183,.183])box(g,0,.108,z,.31,.01,.018,brass);
+   for(const x of [-.126,.126])box(g,x,.108,0,.015,.012,.366,gold);
+   box(g,0,.109,0,.031,.016,.254,brass);box(g,0,.111,-.045,.16,.016,.029,brass);
+   gem(g,0,.126,-.045,.037,.025,.036,ruby)
+  }else if(type==='loaf'){
+   gem(g,0,.081,0,.25,.123,.16,0xda8031,2);
+   for(const x of [-.11,0,.11])gem(g,x,.186-.19*Math.abs(x),0,.026,.022,.096,0xffce80,1).rotation.y=.35
+  }else if(type==='apple'){
+   for(const x of [-.048,.048])gem(g,x,.126,0,.109,.126,.134,0xe43827,2);
+   cyl(g,0,.248,0,.012,.013,.083,0x58351f).rotation.z=-.32;
+   gem(g,-.058,.279,0,.084,.022,.046,0x93ba37,1).rotation.z=-.36
+  }else if(type==='cup'||type==='silver'){
+   const gilt=type==='cup',metal=gilt?0xd19136:0xb3c6d4,h=gilt?.415:.298;
+   turn(.025,.081,.134,.047,metal);ring(.026,.114,.01,brass);
+   if(gilt){turn(.127,.029,.033,.19,gold);gem(g,0,.116,0,.059,.046,.059,brass,1)}
+   turn(gilt?.311:.161,.143,gilt?.042:.108,gilt?.2:.263,metal);
+   turn(h-.001,.132,.132,.009,0x432514);ring(h,.143,.013,brass);ring(h-.054,.127,.008,brass);
+   for(let i=0;i<8;i++)gem(g,.131*sin(i*PI/4),h-.052,.131*cos(i*PI/4),.019,.028,.019,gilt?ruby:0x477594)
+  }else if(type==='purse'){
+   gem(g,0,.128,0,.181,.138,.143,0x68301d,2);
+   turn(.261,.113,.053,.105,0x763c1f);ring(.229,.102,.017,brass);ring(.25,.098,.011,0x44201a);
+   for(let i=0;i<6;i++)gem(g,.071*sin(i*PI/3),.286,.071*cos(i*PI/3),.05,.059,.053,0x79351e,1);
+   for(const dir of [-1,1]){
+    for(let j=-3;j<=3;j++){
+     const a=j*.28;
+     box(g,.174*sin(a),.088,.138*dir*cos(a),.021,.006,.007,0xd79951,0,dir*a)
+    }
+    box(g,0,.191,.118*dir,.013,.12,.012,brass).rotation.x=-dir*.54;
+    cyl(g,0,.124,.147*dir,.054,.054,.017,brass,12).rotation.x=PI/2;
+    gem(g,0,.124,.158*dir,.024,.036,.013,0xb97622)
+   }
+  }else{
+   const color=type==='vial'?0xc11f43:0x1497b3;
+   gem(g,0,.135,0,.141,.139,.141,color,2);
+   turn(.265,.055,.067,.127,color);turn(.333,.045,.04,.074,0xb37942);
+   for(const [y,r] of [[.038,.105],[.137,.142],[.297,.069]])ring(y,r,.014,brass);
+   for(const z of [-.144,.144])gem(g,0,.137,z,.043,.072,.02,bright(0xffefa8))
+  }
+  batch(g);portableModels.set(type,g)
+ }
+ return portableModels.get(type).clone()
 }
