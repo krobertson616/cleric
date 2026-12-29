@@ -1,0 +1,47 @@
+# The Mercy Bell • first campaign
+
+**Active goal** • Build a complete, compact open-world Gothic RPG out of the existing Three.js game. A bell sounds over Lowmere. The sick leave their beds and walk toward the tombs. Let players follow a victim, question the living or investigate the crypt on their own. Healing someone should change what happens next.
+
+## Starting point
+
+Source review at [v0.26.0](https://github.com/krobertson616/cleric/commit/5068b67514d661c2662ae953f4736e3ec11e3206). These are campaign totals. Existing content counts once it works from the player's perspective.
+
+| Feature | Baseline | Target |
+| --- | --- | --- |
+| Regions | Lowmere and its Marches form the first region | 2 |
+| Major town and smaller villages | Lowmere, no separate villages | 1 town and 5 villages |
+| Combat dungeons | Drowned Foundry and Catacombs | 15 |
+| Ordinary enemy types | Husk, hound, skeleton, wraith | 13 |
+| Bosses | Vault Warden and Hollow Prelate | 6 |
+| NPC contracts | Five for the Fever, Earth to Earth, The Last Crossing, The Abbey Peal, A Light for Each Name | 38 quests including story quests |
+| Joinable factions | None | 2 |
+| Classes | Cleric with shield, bell, smite and fire options | 1 with several viable builds |
+| Equipment | 17 gear definitions, excluding potions and keys | 63 obtainable, equippable items |
+
+The priests' crypt connects to the Catacombs. Count it as an approach. The Drowner ritual is a story encounter. The old restoration storyline is separate from the five journal contracts above. Audit reachability and unique mechanics as each area gets tested.
+
+Budget 5–7.5 hours for the main story and at least 20 hours including side content. No duration has been measured yet. Time representative routes and record play style, optional stops and retries. Keep measured times separate from forecasts. Exclude idle time, artificial waits and repeated grinding.
+
+## Milestones in order
+
+1. **When the Bell Calls** • Connect the existing sickness, cathedral and Catacombs in a playable Lowmere chapter. Use the acceptance checks below.
+2. **The Marches** • Expand the first region with two inhabited villages, distinct routes by foot and horse, faction introductions and independent dungeon stories. Give each settlement a useful service, a recognizable landmark and a local conflict. Check travel time, frame pacing and save size before expanding further.
+3. **Beyond the Marches** • Open a second region with three villages and a different landscape, encounter patterns and economy. Let loyalties change who offers help. Build toward the campaign totals with distinct encounters, loot and quests.
+4. **The last toll** • Resolve the bell mystery. Show the consequences in both regions and allow continued exploration. Verify counts, progression, performance and playtime. Rebalance weak builds and repetitive stretches before release.
+
+## Chapter one • next playable build
+
+- [ ] Give an existing NPC a conversation about the night procession. Start the quest only after acceptance. Offer a useful journal clue and keep the secret passage unmarked.
+- [ ] Show the event in town. Allow intervention and a second way to get the clue if the player misses the procession, rests or arrives late. Keep NPC routines working after the event.
+- [ ] Follow the trail through the cloister, Brother Alden, the hidden stone, the Bone Choir and the Black Nave. Preserve early exploration, A Light for Each Name and direct mill access.
+- [ ] Account for a player who already opened the passage, defeated the Prelate or looted the Hollow Chime. Never require a second copy, a boss respawn or a new save.
+- [ ] Return to the giver, grant the reward once, and let the rescued villager return home with changed dialogue. Confirm the change survives another night, leaving town and reloading.
+- [ ] Complete a fresh run, migrate a pre-chapter checkpoint, check both visual modes, capture screenshots and document the playable build and remaining issues.
+
+## Test and release process
+
+Run `node tools/test.mjs` from the repository with Node 24. It uses in-memory browser stubs and exercises the real game logic. The town route checks entrances, daily routines, cemetery objectives, cathedral access and migration. The crypt route checks tombs, the secret passage, boss attacks, treasure, equipment, saving and the return trip. Both passed against the starting build. They simulate damage and skip some travel. They do not establish combat balance, graphics quality or campaign duration.
+
+For every increment, add a regression case for the changed behavior. Run the game in a browser with an isolated save. Check walking, input after menus, combat and visual quality from player height. Inspect screenshots in Classic and Cinematic, including night scenes. Fix failures and repeat. Preserve existing save IDs, original Gothic art direction, discoverable secrets and the working private build. Leave public release and paid services to the owner.
+
+Record each verified milestone here with its revision, tests, unresolved issues and next task. Avoid counting color variants, empty rooms, repeated quest steps or decorative gear as additional content.
