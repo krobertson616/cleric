@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.min.js';
-import {elevation} from './terrain.js?v=0.29.0';
-import {churchHeight,farmhouses,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.29.0';
-import {sprite,walkFrames,sleepers} from './art.js?v=0.29.0';
-import {calling} from './quests.js?v=0.29.0';
-import {vendors} from './market.js?v=0.29.0';
+import {elevation} from './terrain.js?v=0.30.0';
+import {churchHeight,farmhouses,reedHomes,buildings,buildingAt,stair,inCathedral} from './buildings.js?v=0.30.0';
+import {sprite,walkFrames,sleepers} from './art.js?v=0.30.0';
+import {calling} from './quests.js?v=0.30.0';
+import {vendors} from './market.js?v=0.30.0';
 
 export const sunrise=450,rate=2; // Game minutes per second, wake up at 7:30.
 export function clockLabel(minutes){
@@ -80,7 +80,8 @@ function homePath(b){
 function commute(w,r,toBed){
  const inside=homePath(r.home);
  const start=r.shop?local(r.shop,0,4.75):toBed?[r.body.position.x,r.body.position.z]:r.start;
- const street=r.home.z>95?[[start[0],100],[r.home.x,100]]:streetRoute(w,start,inside[0]);
+ const lane=r.home.z-6;
+ const street=r.home.z>95?[[start[0],lane],[r.home.x,lane]]:streetRoute(w,start,inside[0]);
  const counter=r.shop?[local(r.shop,0,-2.14),local(r.shop,2.25,-2.14),local(r.shop,2.25,.01),local(r.shop,0,.01),start]:[];
  const route=[...counter,...street,...inside];
  for(const p of street)p[2]=elevation(...p);
@@ -115,11 +116,11 @@ const homes={
  Bess:'Tallow House',Ansel:'Holly House',Eda:'Foxglove',Walt:'The Granary',
  Greta:'The Bindery',Jakob:'Candle Cottage',Nell:'Old Mill',Ada:'Bellwarden Hall',
  Garrick:'Rowan House',Linnea:'Mallow House',Oswin:'Willow House',
- Runa:'Candle Farmhouse',Odo:'Crofter’s Cottage',Pip:'Barley Mill',Hester:'Wax House'
+ Runa:'Candle Farmhouse',Odo:'Crofter’s Cottage',Pip:'Barley Mill',Hester:'Wax House',Brynn:'Warden’s Rest',Linn:'Reed Cottage',Tobin:'Netmaker’s Hall'
 };
 function residents(w){
  return Object.entries(homes).map(([name,title],i)=>{
-  const home=[...buildings,...farmhouses].find(b=>b.title===title),bed=w.beds.get(title);
+  const home=[...buildings,...farmhouses,...reedHomes].find(b=>b.title===title),bed=w.beds.get(title);
   const folk=w.folk.find(f=>f.name===name),shop=buildings.find(b=>vendors[b.merchant]?.name===name);
   const giver=w.givers.find(g=>folk?g.folk===folk:g.key===(name==='Nell'?'herbs':name==='Ada'?'ferry':''));
   const station=shop?w.traders[shop.merchant]:giver?.body;

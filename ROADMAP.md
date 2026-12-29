@@ -50,7 +50,11 @@ The automated route rides south from the gate, walks through five entrances, car
 
 The route suite checks both choices, early discovery, old save defaults, both approaches, the closed and open gate, death, return, the safe center, new gear, the Wax House memento and one-time payout. Browser checks covered the hatch, brake, map, ring warning, vault and keeping evidence in Cinematic, then reloading the choice and viewing Wick Chapel in Classic. QA used isolated saves and staged encounters. Balance and total playtime remain unmeasured.
 
-**Next** • Expand the world and spread out the villages. Give riders long stretches of winding road, forks, wilderness discoveries and a readable regional map. Keep the current town, farm, shrine circuit and saved positions intact. Test distant travel and save restoration before placing the next village.
+**v0.30.0 • The Outer Roads** expands the playable bounds from 308 × 234 to 1,488 × 1,104 metres. Distances between settlements now matter. Keep future villages at least a long ride apart, with useful stops and distinct routes. The central Marches, Candle Farm and old dungeon entrances keep their locations. Reedcross adds four buildings, three residents and a quest for two road beacons. Current totals are one major town, two villages, three combat dungeons, five ordinary enemy types, two bosses, ten journal quests, no joinable factions and 22 equipment definitions.
+
+The southern ride from Candle Farm to Reedcross measured 688.6 m and 40.7 simulated seconds at full gallop, using actual horse movement at 60 simulation steps per second with perfect steering and no fights. The ten outer routes all passed collision checks. Also checked 34 resident routines, entrances, saving while riding, tower and orchard supplies, six guards, both beacons and quest payout. Ground rendering uses 96 m tiles. The test capped visible tree sprite allocation below 1,600 on sampled routes. Browser checks in an isolated preview used staged viewpoints and included the regional map, riding, talking to Brynn, quest acceptance, the journal and reloading at Reedcross. The first Cinematic frame was slow on the test browser. Hardware frame rate, campaign duration and overall balance remain unmeasured. Most land off the main routes is wilderness.
+
+**Next** • Develop the first faction at Reedcross, connect the Eastwatch evidence to an escort mystery and a new dungeon, and test old choices on new routes. Continue filling the landscape with purposeful discoveries and checking frame pacing.
 
 ## Test and release process
 

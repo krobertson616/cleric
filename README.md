@@ -37,7 +37,7 @@ Press J or tap Quests for directions and progress. You can show one objective as
 
 - **When the Bell Calls** — Talk to Agnes in Cathedral Square during the day. Keep watch at the two blue lamps on the right side of the cathedral steps to skip to 10 PM. Face the square and approach a sleepwalker to call their name with E. You can also follow the trail by asking Brother Alden in the priests’ crypt. After the Black Nave, sound the answering bell to the left of the altar cross. The lamps turn gold. Wait there until morning if needed and return to Agnes for 85 XP and 65 gold. A previous victory in the Catacombs counts.
 
-- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Once you accept her quest, search the grass anywhere in Lowmere and the Marches. There are 96 wild plants, with no assigned districts. Each picked plant grows back at least 30 metres away after 60 seconds of play. Reloading preserves locations, timers and your gathered herbs. Take five to Bluebell Remedies under the blue awning on the south side of Lantern Market. Use the bubbling cauldron on the left as you enter, then confirm to brew two healing potions. Bring Nell the first dose for 50 XP, then take the second dose to Tomas.
+- **Five for the Fever** — Nell on High Street needs five blue feverwort blooms. Once you accept her quest, search the grass anywhere in Lowmere and the Marches. There are 320 wild plants. The original 96 draw random locations in the central Marches. Another 224 draw from the full map. Each picked plant grows back at least 30 metres away after 60 seconds of play. Reloading preserves locations, timers and your gathered herbs. Take five to Bluebell Remedies under the blue awning on the south side of Lantern Market. Use the bubbling cauldron on the left as you enter, then confirm to brew two healing potions. Bring Nell the first dose for 50 XP, then take the second dose to Tomas.
 - **Earth to Earth** — Silas in Lion Square needs help in Parish Yard. Bury three sets of bones and return for 45 XP and 30 gold. Each skeleton earns 20 XP and 7 gold separately.
 - **The Last Crossing** — Ada by the south belfry asks about Mirror Tarn. Bring her the letter, ring the south bell and talk to her again for 35 XP and 25 gold.
 - **The Abbey Peal** — Ivo at the cathedral steps knows the riddle of Briar Abbey. Clear the guardians and sound the old peal. Return for 60 XP and 40 gold.
@@ -47,6 +47,12 @@ Press J or tap Quests for directions and progress. You can show one objective as
 Press H outdoors to call and ride Rowan, or press E near the horse on the starting road. Move with WASD, look with the mouse and hold Shift to gallop. Press H again to dismount. On touch screens tap Ride and hold the double arrow to gallop. You can fight from horseback. Dismount before entering the cathedral or walking into a building. Outside town, the roads climb to terraces at Candle Farm, Ashen Graves, Eastwatch and Briar Abbey. The Foundry entrances automatically dismount you.
 
 Press M to switch between the town plan and countryside map. The four gates lead north to Briar Abbey, east to Eastwatch, south to Candle Farm and west to Ashen Graves. Follow the lanterns to ride the circuit. Clear each shrine’s defenders, then press E near the flame to restore health and Grace and claim 35 gold. You can return to a lit shrine to rest.
+
+## The Outer Roads
+
+Press **M** and select **Outer roads**. The map opens at that scale by default in the backcountry. Ride Rowan with **H** and hold **Shift** to gallop. The playable bounds span 1,488 metres east to west and 1,104 metres north to south. Landmarks and the time of day help with navigation. Four outer waystones restore health and Grace and offer supplies on first discovery.
+
+Follow the southeast turn east of Candle Farm through Pilgrim Ford, or branch off the eastern circuit south of Eastwatch and pass through Copper Gate. Both roads lead to **Reedcross**. Sleep upstairs in the Heron Inn and meet Brynn near Warden’s Rest during the day. For **A Light Across the Fen**, defeat the guards by both arches and light the beacons on the south side. Return for 85 XP and 55 gold. Lighting the fires before talking to Brynn also counts.
 
 ## Candle Farm
 

@@ -43,7 +43,7 @@ for(let i=0;i<3;i++){
 console.log('checked routines for',W.residents.length,'locals and all town checks passed')
 start(18.7,.72);key('graves');speakerKey='graves';resolveRequest();
 go(19,.72);go(19,-4);
-for(const e of foes.slice(firstGrave)){assert(open(e.x,e.z),[e.x,e.z].join());assert(inYard(e));hurtFoe(e,99)}
+for(const e of foes.slice(firstGrave,firstGrave+graves.length)){assert(open(e.x,e.z),[e.x,e.z].join());assert(inYard(e));hurtFoe(e,99)}
 for(const [i,g] of graves.entries()){
  go(19,g.plot[1]);go(g.plot[0]+(i===1?-1.6:1.6),g.plot[1]);assert.equal(action()?.key?.i,i);use();go(19,g.plot[1])
 }

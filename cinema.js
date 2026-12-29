@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {buildingAt,inCathedral} from './buildings.js?v=0.29.0';
+import {buildingAt,inCathedral} from './buildings.js?v=0.30.0';
 
 // The mirror is flat only on Lowmere's level streets. Use the actual view
 // from below the flagstones so lights stay fixed when the player turns.

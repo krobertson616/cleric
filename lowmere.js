@@ -1,13 +1,16 @@
 import * as T from './vendor/three.module.min.js';
-import {breadth,buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.29.0';
-import {elevation} from './terrain.js?v=0.29.0';
-import {sprite,walkFrames} from './art.js?v=0.29.0';
+import {breadth,buildings,beyond,streets,streetZ,inCathedral} from './buildings.js?v=0.30.0';
+import {elevation} from './terrain.js?v=0.30.0';
+import {sprite,walkFrames} from './art.js?v=0.30.0';
 
 // A stop is [x, z, seconds to linger]. Keep moving people clear of the quest prompts.
 const neighbours=[
  ['Runa',3,.74,[[1,100],[4,100.5,3],[-2.5,100,2]],'We ship our candles to the cathedral by the hundred.'],
  ['Odo',2,1,[[14,100],[21,100,2],[23,99.8,1],[18,100]],'Bees hear the bells long before we do.'],
  ['Pip',0,.98,[[-11,100],[-6.5,100,3],[-8,100.7]],'A loaf and a little honey will see you over the ridge.'],
+ ['Brynn',1,.86,[[553,300],[558,300,2],[550,300,1]],'A beacon on each road. It was my mother who built them.'],
+ ['Linn',3,1.02,[[564,300],[564,295,2],[558,295],[558,300,3]],'We used to send our reeds to the mill. Take the western road past the ford.'],
+ ['Tobin',0,1.12,[[587,300],[574,300,2],[574,295],[587,295,2]],'The Heron keeps a spare bed upstairs. North takes you to Copper Gate.'],
  ['Hester',1,1.05,[[26,100],[29,100,2],[29,94],[27.5,94,3],[29,100]],'The seals in the Amber Wick are made from our wax. Our best wax smells like roses.'],
  ['Bram',0,1.24,[[-4,3],[-12,3],[-12,-.05,3],[-10,1.35],[-7,2.9],[1,2.9,1]],'The hatch under the wheel is open. The smiths kept a good mace in the forge.'],
  ['Agnes',3,1.05,[[1.6,4.9],[7,5.25],[14,4.1,2],[14,2.6],[6,2],[1,2.3],[-6,4.92,2]],'Nell looks pale. A potion of blue feverwort might bring her fever down.'],

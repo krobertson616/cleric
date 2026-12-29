@@ -16,7 +16,7 @@ function talkTo(k){
 start(8,40,PI);mount();assert(S.riding);go(8,49);go(15,61);go(15,76);go(8,90);go(8,96);
 mount();assert(!S.riding);key('shrine');use();assert(!S.shrines.includes(2));
 for(const e of remaining(2))hurtFoe(e,100);
-for(const b of W.doors.filter(d=>d.z>95)){
+for(const b of W.doors.filter(d=>d.z>95&&d.z<130)){
  start(b.x,b.z-1.63,PI);
  assert.equal(action()?.key?.door?.title,b.title,b.title+' entrance '+action()?.label);
  use();tick();go(b.x,b.z+1.64);assert.equal(buildingAt(S.x,S.z).title,b.title);
@@ -47,6 +47,6 @@ assert.equal(attributes().mend,before.mend+12);assert.equal(attributes().guard,b
 assert(inventoryPage(S,'sunwick').includes('Honeycomb Heart'));
 start(8,96);tick(8400);assert(W.residents.filter(r=>r.home.z>95).every(r=>r.state==='sleeping'&&r.bed.room.visible&&r.bed.room.position.y>=4));
 untilMorning(W,S);reload();
-for(const r of W.residents.filter(r=>r.home.z>95))assert.equal(r.body.position.y,4);
+for(const r of W.residents.filter(r=>r.home.z>95))assert.equal(r.body.position.y,elevation(r.home.x,r.home.z));
 assert.equal(S.lamps.length,3);assert(S.detained);
 console.log('Candle Farm • horseback route, five entrances, two contracts, lamps, shipping book, gear and beds passed');

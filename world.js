@@ -1,20 +1,22 @@
-import {crew,crates,workshops} from './press.js?v=0.29.0';
-import {waxInner,waxOuter} from './battle.js?v=0.29.0';
-import {drawWaxbound} from './waxbound.js?v=0.29.0';
-import {lanterns,handcart,hive,inn} from './candle.js?v=0.29.0';
-import {halls,buried,caches} from './catacombs.js?v=0.29.0';
-import {priests} from './vigil.js?v=0.29.0';
-import {cathedral,rise} from './cathedral.js?v=0.29.0';
-import {cinematic} from './look.js?v=0.29.0';
-import {surface,basinWater} from './cinema.js?v=0.29.0';
-import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.29.0';
-import {landscape,roadStrip,elevation} from './terrain.js?v=0.29.0';
-import {population,cauldron} from './forage.js?v=0.29.0';
-import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.29.0';
-import {roads,shrines,defenders} from './marches.js?v=0.29.0';
-import {populate} from './lowmere.js?v=0.29.0';
-import {spawns,enemies,rooms} from './depths.js?v=0.29.0';
-import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.29.0';
+import {farFromTown,halfWidth,halfDepth,posts,reedcross} from './frontier.js?v=0.30.0';
+import {reedHomes} from './buildings.js?v=0.30.0';
+import {crew,crates,workshops} from './press.js?v=0.30.0';
+import {waxInner,waxOuter} from './battle.js?v=0.30.0';
+import {drawWaxbound} from './waxbound.js?v=0.30.0';
+import {lanterns,handcart,hive,inn} from './candle.js?v=0.30.0';
+import {halls,buried,caches} from './catacombs.js?v=0.30.0';
+import {priests} from './vigil.js?v=0.30.0';
+import {cathedral,rise} from './cathedral.js?v=0.30.0';
+import {cinematic} from './look.js?v=0.30.0';
+import {surface,basinWater} from './cinema.js?v=0.30.0';
+import {beyond,forecourt,dais,breadth,buildings,farmhouses,buildingAt,streetZ,streets,limits,stair} from './buildings.js?v=0.30.0';
+import {landscape,roadStrip,elevation} from './terrain.js?v=0.30.0';
+import {population,cauldron} from './forage.js?v=0.30.0';
+import {watchSite,graves,letter,widow,bells,quests} from './quests.js?v=0.30.0';
+import {roads,shrines,defenders} from './marches.js?v=0.30.0';
+import {populate} from './lowmere.js?v=0.30.0';
+import {spawns,enemies,rooms} from './depths.js?v=0.30.0';
+import {bronze,limestone,scrollwork,foliageBand,shingles,plaster as limewash,setts,ashlar,stone,paving,boards,grass,carved,sprite,weaponLayer,villageSky} from './art.js?v=0.30.0';
 import * as T from './vendor/three.module.min.js';
 const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos;
 let seed=427;
@@ -696,7 +698,7 @@ function outerLowmere(W){
  W.interiors=[];W.beds=new Map();W.doors=[];W.traders=[];
  buildings.forEach(b=>townHouse(W,b));
  const {base:g,wall,lamp}=W;
- mesh(g,landscape(),tiled(360,288,grass,0x93b29c),0,0,0);
+ landscape((geo,x,z,size)=>mesh(g,geo,tiled(size,size,grass,z< -216?0x849ba3:0x93b29c),x,0,z));
  // Gate arches and facing streets share the same centrelines.
  for(const side of [-1,1]){
   const zGate=side<0?limits.north:limits.south;
@@ -901,7 +903,7 @@ export function village(){
   const [l,r,n,s]=bounds;
   for(let i=Math.floor((l-1)/8);i<=Math.floor((r+1)/8);i++)
    for(let j=Math.floor((n-1)/8);j<=Math.floor((s+1)/8);j++){
-    const key=i*100+j;
+    const key=i*1024+j;
     if(!W.blocks.has(key))W.blocks.set(key,[]);
     W.blocks.get(key).push(bounds)
    }
@@ -1313,6 +1315,7 @@ function sunLight(W,p,time,minutes,cured){
  return cinematic?1.6-.86*daylight:1-.68*daylight
 }
 export function animateLight(W,p,time,minutes=1320,cured=false){
+ if(W.thickets)showForest(W,p.x,p.z);
  if(W.interiors)for(const room of W.interiors){
   room.visible=Math.hypot(room.position.x-p.x,room.position.z-p.z)<13
  }
@@ -1449,12 +1452,22 @@ function countryside(W){
   let total=0;
   for(let i=1;i<road.length;i++){
    const [x,z]=road[i-1],[u,v]=road[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
-   segments.push({x,z,dx,dz,len});
-   const count=Math.ceil(len/1.45);
+   segments.push({x,z,dx,dz,len,left:Math.min(x,u)-4.5,right:Math.max(x,u)+4.5,top:Math.min(z,v)-4.5,bottom:Math.max(z,v)+4.5});
+   const count=Math.ceil(len/(n>4?.72:1.45));
    for(let j=0;j<=count;j++){
     for(let side of [-1,1]){
-     const w=side*((n===4?1.82:2.18)+.34*rnd());
-     pts.push(x+dx*j/count+w*dz/len,.019+n*.001,z+dz*j/count-w*dx/len);
+     const w=side*((n>4?2.42:n===4?1.82:2.18)+.34*rnd());
+     // Share the same normal at either end of a bend to avoid pinched UVs.
+     const prev=road[i-2],next=road[i+1];
+     const join=n>4&&(!j&&prev||j===count&&next);
+     let a=dz/len,b=-dx/len;
+     if(join){
+      const X=j?join[0]-u:x-join[0],Z=j?join[1]-v:z-join[1],d=Math.hypot(X,Z);
+      const f=Math.max(.62,1+a*Z/d-b*X/d);
+      a=(a+Z/d)/f;b=(b-X/d)/f
+     }
+     if(n>4&&!j&&prev)continue;
+     pts.push(x+dx*j/count+w*a,.019+n*.001,z+dz*j/count+w*b);
      uv.push(side*.5,(total+j*len/count)/4)
     }
    }
@@ -1482,23 +1495,25 @@ function countryside(W){
   const tint=type?0xffffff:pick([0xb8d6ce,0x839cbc,0x94b9d5]);
   const deciduous=rnd()<.46||type;
   sprite(g,deciduous?'autumn':'prop',deciduous&&x*z>0?1:0,x,h*.46,z,h*(deciduous?1:.79),h,deciduous?0xffffff:tint);
-  if(Math.abs(x)>155||Math.abs(z-5)>118)return;
+  if(Math.abs(x)>halfWidth||Math.abs(z)>halfDepth)return;
   shade(g,x,z,h*.7);
   for(let a=Math.floor((x-1)/8);a<=Math.floor((x+1)/8);a++)
    for(let b=Math.floor((z-1)/8);b<=Math.floor((z+1)/8);b++){
-    const key=a*100+b;
+    const key=a*1024+b;
     if(!W.groves.has(key))W.groves.set(key,[]);
     W.groves.get(key).push([x,z])
    }
  }
  function reserved(x,z){
+  if(reedcross(x,z)||posts.some(([,a,b])=>(x-a)**2+(z-b)**2<19**2))return true;
   if(Math.abs(x)<49&&Math.abs(z-6)<43)return true;
   if(((x-68)/24)**2+((z-40)/18)**2<1)return true;
   if(shrines.some(s=>Math.hypot(x-s.x,z-s.z)<16))return true;
   if(Math.abs(x-8)<25&&z>82&&z<122)return true;
   return segments.some(p=>{
+   if(x<p.left||x>p.right||z<p.top||z>p.bottom)return false;
    const u=T.MathUtils.clamp(((x-p.x)*p.dx+(z-p.z)*p.dz)/p.len**2,0,1);
-   return Math.hypot(x-p.x-p.dx*u,z-p.z-p.dz*u)<4.4
+   return (x-p.x-p.dx*u)**2+(z-p.z-p.dz*u)**2<4.4**2
   })
  }
  for(let i=0;i<1360;i++){
@@ -1507,17 +1522,28 @@ function countryside(W){
   if(sin(x*.115)+cos(z*.139)>.3||i%6===0)plant(x,z,4+rnd()*10,x<0&&z<0?rnd()<.54:rnd()<.13);
   else {sprite(g,'prop',1,x,.34,z,1.8,1.1,pick([0x93b279,0xd89470,0x9ae8e6]));rnd()}
  }
- for(const side of [-1,1]){
-  for(let i=-164;i<165;i+=2.75){
-   plant(i,5+side*(118+rnd()*4),9+rnd()*13,false);
-   if(Math.abs(i)<125)plant(side*(155+rnd()*4),5+i,9+rnd()*13,false)
-  }
-  for(let i=-160;i<=160;i+=12){
-   const h=6+rnd()*7;
-   gem(g,i,0,5+side*137,25,h,18,0x405469,1);
-   if(Math.abs(i)<130)gem(g,side*174,0,5+i,19,h,24,0x405469,1)
-  }
+ // A cell stores positions only. Recycle visible tree sprites as the rider moves.
+ W.thickets=new Map();W.forestPool=[];W.forestCell=null;
+ const oldSeed=seed;seed=175193;
+ for(let i=0;i<22200;i++){
+  const x=(rnd()-.5)*1536,z=(rnd()-.5)*1152;
+  if(!farFromTown(x,z)||reserved(x,z))continue;
+  const wood=sin(x*.054)+cos(z*.079)+sin((x+z)*.031);
+  if(wood<-.36&&rnd()>.135)continue;
+  const h=5.7+11*rnd(),leaf=z> -235&&rnd()<.51;
+  const key=Math.floor(x/32)*1024+Math.floor(z/32);
+  if(!W.thickets.has(key))W.thickets.set(key,[]);
+  W.thickets.get(key).push([x,elevation(x,z)+h*.46,z,h,leaf?x*z>0?1:2:0]);
+  for(let a=Math.floor((x-1)/8);a<=Math.floor((x+1)/8);a++)
+   for(let b=Math.floor((z-1)/8);b<=Math.floor((z+1)/8);b++){
+    const k=a*1024+b;
+    if(!W.groves.has(k))W.groves.set(k,[]);
+    W.groves.get(k).push([x,z])
+   }
  }
+ W.canopy=[sprite(scene,'prop',0,0,0,0,1,1,0x98b2a1),sprite(scene,'autumn',1,0,0,0,1),sprite(scene,'autumn',0,0,0,0,1)].map(s=>{s.visible=false;return s.material});
+ seed=oldSeed;
+ roadCountry(W);
  W.beacons=shrines.map(({x,z},i)=>{
   if(i===0){
    sprite(g,'travel',3,x,7,z-6.5,16,14.3,0xffffff,true);
@@ -2299,4 +2325,139 @@ function buildPress(W){
  }
  W.sealLight=halo(scene,0,2.18,-23.68,4.28,0xff7744,.73);
  for(const x of [-1.74,1.74])taper(g,x,1.36,-23.84,.94)
+}
+
+function showForest(W,x,z){
+ const a=Math.floor(x/16),b=Math.floor(z/16),id=a*1024+b;
+ if(W.forestCell===id)return;
+ W.forestCell=id;
+ const pool=W.forestPool;
+ let count=0;
+ for(let i=Math.floor(a/2)-5;i<=Math.floor(a/2)+5;i++){
+  for(let j=Math.floor(b/2)-5;j<=Math.floor(b/2)+5;j++){
+   const grove=W.thickets.get(i*1024+j);
+   if(!grove)continue;
+   for(const [tx,ty,tz,h,type] of grove){
+    if((tx-a*16-8)**2+(tz-b*16-8)**2>135**2)continue;
+    if(!pool[count])pool.push(add(W.scene,new T.Sprite(W.canopy[type])));
+    const tree=pool[count++];tree.visible=true;tree.material=W.canopy[type];
+    tree.position.set(tx,ty,tz);tree.scale.set(type?h:.8*h,h,1)
+   }
+  }
+ }
+ for(let k=count;k<pool.length;k++)pool[k].visible=false
+}
+
+function roadCountry(W){
+ const {base:g,wall,lamp,scene}=W;
+ // Road signs sit at the actual forks, outside the horse's clearance.
+ for(const [x,z,yaw,name] of [[48,91,-2.85,'Reedcross'],[145,39,-1.42,'Reedcross'],[122,193,-1.34,'Pilgrim Ford'],[289,56,-.86,'Copper Gate'],[-126,56,1.23,'Red Viaduct'],[30,-136,0,'Northglass']]){
+  const post=group(g,x,0,z);post.rotation.y=yaw;
+  box(post,0,1.69,0,.22,4.41,.22,oak);
+  box(post,0,2.82,0,3.94,.88,.23,oak);
+  for(const s of [-1,1])tablet(post,0,2.82,.124*s,3.84,name,s<0?PI:0);
+  wall(x,z,.22,.22,0)
+ }
+ for(const b of reedHomes){
+  townHouse(W,b);
+  W.interiors.at(-1).position.y=elevation(b.x,b.z);
+  box(g,b.x,-.018,301.54,2.42,.13,3.26,tiled(2,3,paving))
+ }
+ box(g,566,-.017,300,47,.14,3.4,tiled(47,3,setts));
+ // A timber quay backed by willows. Piles and low boats sit along the banks.
+ for(const side of [-1,1]){
+  const x=565+side*13;
+  const pond=group(g,x,0,290);
+  cyl(pond,0,.054,0,1,1,.043,0x285474,40).scale.set(9.3,.043,4.45);
+  for(let k=0;k<50;k++){
+   const a=k*2.4;
+   box(pond,8*cos(a)*sin(a*.46),.085,3.46*sin(a),.32+.44*cos(a)**2,.01,.055,0x80a3b0);
+   if(k%2)sprite(pond,'prop',1,9.34*cos(a),.47,4.39*sin(a),1.65,1.4,0x9fbe75)
+  }
+  for(let k=0;k<11;k++)box(pond,0,.16,k*.51,2.47,.22,.48,oak);
+  for(const s of [-1,1]){
+   cyl(pond,1.1*s,.37,0,.092,.11,1.04,oak);
+   cyl(pond,1.1*s,.37,4.4,.092,.11,1.04,oak)
+  }
+  for(let j=-3;j<=3;j++){
+   const plank=group(pond,3.12,.26,j*.49);
+   box(plank,0,0,0,1.65-j*j*.12,.29,.54,oak);
+   for(const s of [-1,1])box(plank,s*(.78-.061*j*j),.21,0,.14,.35,.62,oak,0,-s*j*.17)
+  }
+  for(const dz of [284,294,298])lamp(565+side*3.92,2.32,dz,true);
+  for(const z of [285,296,313])sprite(g,'autumn',1,565+side*23,5.41,z,12,11.65)
+ }
+ for(let k=-1;k<=1;k++){
+  const x=565+k*8;
+  for(const s of [-1,1]){
+   box(g,x+s*3.94,2.26,297,.14,4.52,.16,oak);
+   for(let i=0;i<5;i++){
+    const u=i*.64+.35;
+    box(g,x+s*u,3.73+.05*u*u,297,.48,.68,.076,i%2?0xbc8436:0x225066,0,s*.08)
+   }
+  }
+  box(g,x,4.46,297,8,.12,.13,oak);
+  if(!k)for(const s of [-1,1])tablet(g,x,3.91,297+s*.12,4.91,'Reedcross',s>0?0:PI)
+ }
+ W.roadFires=posts.map(([name,x,z],i)=>{
+  const site=group(g,x,0,z);
+  const h=elevation(x,z);
+  // Keep the crossing clear. Each plinth stands on the south verge.
+  const plinth=group(site,0,0,7);
+  for(const y of [.13,.38,.62])cyl(plinth,0,y,0,1.44-y,1.58-y,.26,steel,12);
+  cyl(plinth,0,1.13,0,.84,.58,.82,tiled(2,1,bronze),16);
+  hoop(plinth,0,1.49,0,.84,.075,gold).rotation.x=PI/2;
+  wall(x,z+7,1.58,1.58,0);
+  const flame=group(scene,x,h+1.93,z+7);
+  gem(flame,0,0,0,.28,.66,.28,fire,1);
+  halo(flame,0,0,0,4.8,0xffb12d,.74);
+  for(const s of [-1,1]){
+   tablet(plinth,0,1.08,s*.85,2.74,name,s<0?PI:0);
+   lamp(x+4.6*s,2.6,z+8,true)
+  }
+  if(i===0||i===1){
+   const tower=group(site,0,0,-11);
+   const height=i?13:9;
+   for(const y of [0,height*.56,height]){
+    cyl(tower,0,y,0,3.38,3.51,.48,tiled(8,1,stone),12)
+   }
+   cyl(tower,0,height*.5,0,3,3.15,height,tiled(17,height,stone),12);
+   for(let j=0;j<12;j++){
+    const a=j*TAU/12;
+    box(tower,3*sin(a),height+.76,3*cos(a),.87,1.12,.76,steel,0,a);
+    box(tower,3.07*sin(a),height-2.14,3.07*cos(a),.34,1.58,.21,light,0,a)
+   }
+   if(i)cyl(tower,0,height+3,0,.08,3.24,6.2,tiled(10,7,shingles),12);
+   wall(x,z-11,6.1,6.1,0)
+  }else if(i===2){
+   for(const s of [-1,1])for(let k=-2;k<=2;k++){
+    sprite(site,'autumn',k%2?1:0,s*11,4.36,k*5,9,9.3);
+    wall(x+s*11,z+k*5,.67,.67,0)
+   }
+   for(const side of [-1,1])bench(site,side*3.5,9,3)
+  }else{
+   const span=group(site);
+   span.rotation.y=i===4?.89:PI/2;
+   const bays=i===3?[-10,0,10]:[0];
+   for(const dx of bays){
+    for(const side of [-1,1]){
+     const a=dx+side*5;
+     post(span,a,0,5.3,.72);wall(x+a*cos(span.rotation.y),z-a*sin(span.rotation.y),1.3,1.3,0);
+     for(const side of [-1,1]){
+      box(span,a,4.36,.84*side,.97,2.54,.075,i===5?0xa12f21:0x99291a);
+      box(span,a,4.58,.897*side,.14,1.98,.05,gold);
+      box(span,a,4.98,.899*side,.72,.14,.05,gold)
+     }
+    }
+    arch(span,dx,5.26,0,5,.95);
+    box(span,dx,8.9,0,10.11,.8,1.76,tiled(10,1,stone))
+   }
+   box(span,0,6.13,0,4.78,.95,.2,oak);
+   for(const s of [-1,1]){
+    box(span,s*1.72,7.42,0,.1,2.6,.12,iron);
+    tablet(span,0,6.13,s*.119,4.72,name,s<0?PI:0)
+   }
+  }
+  return flame
+ })
 }

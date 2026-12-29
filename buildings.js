@@ -62,6 +62,12 @@ export const moves=[
  Object.assign(b,{x,z});return old
 });
 export const candleFarm=(x,z)=>Math.abs(x-8)<25&&z>82&&z<121;
+export const reedHomes=[
+ {title:'Warden’s Rest',x:553,z:306,face:-1,color:0x934e39,kind:'study',loft:true},
+ {title:'Reed Cottage',x:564,z:306,face:-1,color:0x486450,kind:'home'},
+ {title:'The Heron Inn',x:575,z:306,face:-1,color:0x2f5871,kind:'inn',loft:true},
+ {title:'Netmaker’s Hall',x:587,z:306,face:-1,color:0x80472d,kind:'home'}
+];
 export const farmhouses=[
  {title:'Barley Mill',x:-11,z:106,face:-1,color:0x923f32,kind:'mill',loft:true},
  {title:'Wax House',x:26,z:106,face:-1,color:0x975423,kind:'home'},
@@ -81,12 +87,13 @@ export function churchHeight(x,z){
  return Math.abs(x)<=half&&z<foot&&z>=-7.57?Math.min(dais,(foot-z)*riser/tread):0
 }
 export function buildingAt(x,z,pad=0){
+ if(z>302-pad&&z<310+pad)return reedHomes.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
  if(z>102-pad&&z<119+pad)return farmhouses.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad);
  if(z< -32-pad||z>44+pad||Math.abs(x)>38+pad)return;
  return buildings.find(b=>Math.abs(x-b.x)<3.2+pad&&Math.abs(z-b.z)<3.2+pad)
 }
 export function doorwayAt(x,z){
- return (z>95?farmhouses:buildings).find(b=>Math.abs(x-b.x)<1.85&&Math.abs(z-b.z-b.face*3.2)<1.85)
+ return (z>270?reedHomes:z>95?farmhouses:buildings).find(b=>Math.abs(x-b.x)<1.85&&Math.abs(z-b.z-b.face*3.2)<1.85)
 }
 export const stair={edge:1.12,foot:1.72,head:-1.62,rise:3.86,steps:17};
 export function levelAt(b,x,z,upper){
